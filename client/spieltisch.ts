@@ -14,7 +14,7 @@ import { korkenPill } from './shop';
 import { BillardBoard } from './billard';
 import { groupOf } from '../shared/billard';
 import { werChip, werDraft, werHtml, wireWer } from './werbinich';
-import { WALL, avatarHtml, esc, keepScroll, scarf, segmented, stepper, toast, wantedChip, wettHtml, wireControls, wireWette } from './ui';
+import { WALL, avatarHtml, esc, keepScroll, scarf, segmented, stepper, toast, wantedChip, wireControls } from './ui';
 
 const GAME_TITLE: Record<TableGame, string> = { maexchen: '🎲 Mäxchen', dart: '🎯 Dart', billard: '🎱 Billard', werbinich: '🤔 Wer bin ich?' };
 /** Aussehen und Texte des Menüs je Spiel (aufgebaut wie das Leberschuss-Menü). */
@@ -303,7 +303,6 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
     const host = t.host === me();
     const winner = t.winner ? t.players.find((p) => p.id === t.winner) : null;
     const playing = t.players.some((p) => p.id === me());
-    const wette = t.wette && t.phase !== 'lobby' ? `<div class="card stack">${wettHtml(t.wette, a?.name ?? '', !playing)}</div>` : '';
     keepScroll(app, `table-${t.code}`);
     const left = secsLeft();
     app.innerHTML = `<div class="screen">${WALL}
@@ -336,7 +335,6 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
           ${t.solo && lastOpts ? '<button class="btn primary" id="again" type="button">🔁 Nochmal</button>' : ''}
           ${t.tourney && act.turnier ? '<button class="btn primary" id="toturnier" type="button">🏆 Zum Turnierbaum</button>' : ''}</div>`
           : `<div class="card stack">${t.game === 'maexchen' ? maexHtml() : t.game === 'billard' ? billHtml() : t.game === 'werbinich' ? werHtml(t, me(), nameOf, wd) : dartHtml()}</div>`}
-      ${wette}
       <div class="card stack"><h3>📜 Verlauf</h3><ul class="tlog">${t.log.slice().reverse().map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
         <button class="btn ghost" id="leave" type="button">${t.watching ? '👀 Zuschauen beenden' : t.phase === 'play' && !t.players.find((p) => p.id === me())?.lives && t.game === 'maexchen' ?'🚪 Tisch verlassen' : t.phase === 'play' ? '🏳️ Aufgeben und gehen' : '🚪 Tisch verlassen'}</button></div></div>`;
     wireTable();
@@ -397,7 +395,6 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
     app.querySelector<HTMLButtonElement>('[data-a="believe"]')?.addEventListener('click', () => move({ type: 'decide', reveal: false }));
     app.querySelector<HTMLButtonElement>('[data-a="reveal"]')?.addEventListener('click', () => move({ type: 'decide', reveal: true }));
     app.querySelectorAll<HTMLButtonElement>('[data-say]').forEach((b) => (b.onclick = () => move({ type: 'announce', value: Number(b.dataset.say) })));
-    wireWette(app, (option, amount) => { call('st:bet', { option, amount }); });
     // Dart
     const c = app.querySelector<HTMLCanvasElement>('#board');
     if (c && t.phase === 'play') {

@@ -13,7 +13,7 @@ import { AuthError, avatarUrl, byId, dekoOf, lookOf, recordGame } from './accoun
 import { rewardLeberschuss } from './shop';
 import { creditGame, tischLabelOf } from './stammtische';
 import { bountyOn, gameEncounter } from './klau';
-import { dropMarket, openMarket, placeBet, settleMarket, wettView } from './wetten';
+import { dropMarket, openMarket, settleMarket } from './wetten';
 
 export interface ServerPlayer {
   token: string;
@@ -139,6 +139,11 @@ export class Room {
   rand: () => number = Math.random;
   /** Sonderregel der laufenden Runde (Chaos-Runden). */
   chaos: Chaos | null = null;
+  /**
+   * Turnierspiel (1 gegen 1): Nur die beiden Gegner bekommen Plätze (allowed[0] Rot, allowed[1] Blau), das Spiel
+   * startet von selbst, sobald beide da sind. done() bekommt das Konto des Siegers (null = abgebrochen).
+   */
+  tourney: { name: string; allowed: [string, string]; done: (winner: string | null) => void; started: () => void; fired?: boolean } | null = null;
   /** Leberknaller, die gerade zählen: Korken auf dem roten Feld eines Teams (für das Wegschnippen). */
   private liveLk: { corkId: string; team: Team; pen: number; by: Seat; own: boolean }[] = [];
 
@@ -175,14 +180,44 @@ export class Room {
       }
       existing.standIn = false;
       this.syncTwins(existing);
-      return withProfile(existing);
+      const back = withProfile(existing);
+      this.tourneySeat(back);
+      return back;
     }
     const p: ServerPlayer = { token: token || randomUUID(), id: randomUUID().slice(0, 8), name, seat: null, connected: true, socketId, offlineSince: 0, bot: null };
     this.players.push(p);
     if (!this.hostId || !this.players.some((x) => x.id === this.hostId)) this.hostId = p.id;
     this.addLog(`${name} ist beigetreten.`);
-    return withProfile(p);
+    const np = withProfile(p);
+    this.tourneySeat(np);
+    return np;
   }
+
+  /** Turnier: Gegner auf ihren festen Platz setzen; sind beide da, geht es gleich los. */
+  private tourneySeat(p: ServerPlayer) {
+    const t = this.tourney;
+    if (!t || this.phase !== 'lobby' || !p.accountId) return;
+    const i = t.allowed.indexOf(p.accountId);
+    if (i < 0) return; // Zuschauer
+    if (!p.seat) this.takeSeat(p, i === 0 ? 'rot1' : 'blau1', true);
+    const seated = t.allowed.every((id) => this.players.some((x) => x.accountId === id && x.seat && !x.twinOf));
+    if (!seated) { this.addLog(`🏆 ${t.name}: Warte auf den Gegner …`); return; }
+    this.announce('🏆 TURNIERSPIEL', 'gold', 'Gleich geht es los', true);
+    this.later(2500, () => {
+      if (this.phase !== 'lobby' || this.disposed) return;
+      try { this.begin(); t.started(); } catch (e) { console.error('Turnierstart', e); }
+    });
+  }
+
+  /** Turnier: Ergebnis melden (nur einmal). */
+  private tourneyDone(winner: string | null) {
+    const t = this.tourney;
+    if (!t || t.fired) return;
+    t.fired = true;
+    t.done(winner);
+  }
+  /** Turnier: Raum ohne Ergebnis schließen (Nicht-Erscheinen, Absage). */
+  walkover() { if (this.tourney) this.tourney.fired = true; }
 
   addBot(seat: Seat, level: BotLevel): ServerPlayer {
     if (this.bySeat(seat)) throw new GameError('Der Platz ist schon besetzt.');
@@ -198,6 +233,7 @@ export class Room {
 
   /** Lobby: der Host setzt einen Bot auf einen freien Platz (ohne Angabe: den ersten freien; im 1 gegen 1 ein freies Team). */
   addLobbyBot(p: ServerPlayer, seat: Seat | null, level: BotLevel) {
+    if (this.tourney) throw new GameError('Im Turnier spielen keine Bots.');
     if (p.id !== this.hostId) throw new GameError('Nur der Host holt Bots dazu.');
     if (this.phase !== 'lobby') throw new GameError('Bots kommen nur in der Lobby dazu.');
     const free = (s: Seat) => !this.bySeat(s) && (this.settings.mode !== '1v1' || !this.bySeat(MATE[s]));
@@ -301,8 +337,9 @@ export class Room {
     return this.players.filter((p) => p.connected && !p.bot && !p.twinOf).length;
   }
 
-  takeSeat(p: ServerPlayer, seat: Seat | null) {
+  takeSeat(p: ServerPlayer, seat: Seat | null, internal = false) {
     if (this.phase !== 'lobby') throw new GameError('Das Spiel läuft schon.');
+    if (this.tourney && !internal) throw new GameError('Im Turnier sind die Plätze fest.');
     if (p.twinOf) throw new GameError('Ungültiger Spieler.');
     const solo1v1 = this.settings.mode === '1v1';
     const mine = (x: ServerPlayer) => x === p || x.twinOf === p.id;
@@ -316,6 +353,7 @@ export class Room {
   }
 
   setSettings(p: ServerPlayer, input: Partial<RoomSettings>) {
+    if (this.tourney) throw new GameError('Im Turnier sind die Regeln fest.');
     if (p.id !== this.hostId) throw new GameError('Nur der Host kann das einstellen.');
     if (this.phase !== 'lobby' && this.phase !== 'gameOver') throw new GameError('Einstellungen gehen nur vor dem Spiel.');
     const next = cleanSettings(input, this.settings);
@@ -436,12 +474,14 @@ export class Room {
 
   // ---------- Spielstart ----------
   start(p: ServerPlayer) {
+    if (this.tourney) throw new GameError('Das Turnierspiel startet von selbst, sobald beide da sind.');
     if (p.id !== this.hostId) throw new GameError('Nur der Host kann starten.');
     this.begin();
   }
 
   /** Revanche: gleiche Plätze, gleiche Einstellungen. Startet, sobald alle Menschen am Tisch wollen. */
   rematch(p: ServerPlayer) {
+    if (this.tourney) throw new GameError('Im Turnier gibt es keine Revanche.');
     if (this.phase !== 'gameOver') throw new GameError('Das Spiel läuft noch.');
     if (!p.seat) throw new GameError('Zuschauer können keine Revanche fordern.');
     if (!this.rematchVotes.includes(p.id)) {
@@ -485,9 +525,17 @@ export class Room {
     const hiderSeat = SEATS[Math.floor(Math.random() * 4)];
     this.hand = { hiderSeat, guessingTeam: otherTeam(seatTeam(hiderSeat)), hidden: false, guess: null, actual: null, correct: null };
     this.hiddenHand = null;
-    // Zuschauer dürfen in den ersten 90 Sekunden auf ein Team wetten
-    if (!this.solo) openMarket(this.betKey, 'Welches Team gewinnt?', [{ id: 'rot', label: 'Team Rot' }, { id: 'blau', label: 'Team Blau' }],
-      this.players.filter((p) => p.seat && p.accountId).map((p) => p.accountId!));
+    // Wettbüro: in den ersten Minuten darf auf ein Team gewettet werden
+    if (!this.solo) {
+      const names = (team: Team) => this.players.filter((p) => p.seat && !p.twinOf && seatTeam(p.seat) === team).map((p) => p.name).join(' & ');
+      openMarket(this.betKey, {
+        kind: this.tourney ? 'turnier' : 'spiel',
+        title: this.tourney ? `🏆 ${this.tourney.name}` : `🍺 Leberschuss · Raum ${this.code}`,
+        sub: `${this.tourney ? '🍺 Leberschuss · ' : this.settings.mode === '1v1' ? '1 gegen 1 · ' : '2 gegen 2 · '}${names('rot')} gegen ${names('blau')}`,
+        watch: { code: this.code, game: 'leberschuss' },
+      }, [{ id: 'rot', label: `Rot: ${names('rot')}` }, { id: 'blau', label: `Blau: ${names('blau')}` }],
+        this.players.filter((p) => p.seat && p.accountId).map((p) => p.accountId!));
+    }
     this.phase = 'handHide';
     this.addLog(`${this.nameOf(hiderSeat)} versteckt einen Kronkorken in einer Hand.`);
     this.broadcast();
@@ -1030,6 +1078,8 @@ export class Room {
       // Kronkorken für die Kneipe
       rewardLeberschuss(pl.accountId, ranked, won, stats.points);
     }
+    // Turnier: Sieger weitermelden
+    if (this.tourney) this.tourneyDone(this.players.find((x) => x.seat && !x.twinOf && seatTeam(x.seat) === team)?.accountId ?? null);
     // Kopfgeld: wer mit einem Gesuchten gespielt hat, darf ihn danach zur Schlägerei auffordern
     if (!this.solo) gameEncounter(this.players.filter((p) => p.seat && !p.bot && p.accountId).map((p) => p.accountId!));
   }
@@ -1051,6 +1101,7 @@ export class Room {
   }
 
   backToLobby(p: ServerPlayer) {
+    if (this.tourney) throw new GameError('Das Turnierspiel ist vorbei.');
     if (p.id !== this.hostId) throw new GameError('Nur der Host kann das.');
     this.clearTimers();
     this.dropVotes();
@@ -1076,15 +1127,6 @@ export class Room {
   }
 
   get betKey() { return `room:${this.code}`; }
-  /** Zuschauer (ohne Platz) setzen Korken auf ein Team. */
-  bet(p: ServerPlayer, option: unknown, amount: unknown) {
-    const a = p.accountId ? byId(p.accountId) : null;
-    if (!a || p.bot) throw new GameError('Dafür brauchst du ein Konto.');
-    if (p.seat) throw new GameError('Wer mitspielt, wettet nicht.');
-    try { placeBet(a, this.betKey, option, amount); } catch (e) { throw e instanceof AuthError ? new GameError(e.message) : e; }
-    this.broadcast();
-  }
-
   // ---------- Bots ----------
   private scheduleBots() {
     if (this.botTimer || this.disposed) return;
@@ -1316,7 +1358,7 @@ export class Room {
       rematch: this.phase === 'gameOver' ? this.rematchVotes : [],
       chaos: this.chaos,
       stats: this.gameStats,
-      wette: this.solo ? null : wettView(this.betKey),
+      tourney: this.tourney?.name ?? null,
     };
   }
 
@@ -1388,6 +1430,8 @@ export class Room {
   }
 
   dispose() {
+    // Turnierraum verschwindet ohne Ergebnis (z. B. alle weg): das Los entscheidet
+    this.tourneyDone(this.phase === 'gameOver' && this.winner ? this.players.find((x) => x.seat && !x.twinOf && seatTeam(x.seat) === this.winner)?.accountId ?? null : null);
     this.disposed = true;
     dropMarket(this.betKey);
     this.clearTimers();

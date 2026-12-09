@@ -1,6 +1,5 @@
 // Kleine UI-Helfer für alle Bildschirme.
 import { Team } from '../shared/types';
-import { WETTE, type WettView } from '../shared/korken';
 
 /** Knopftext als Symbol + Wort, damit am Handy nur das Symbol bleibt ("🎵 Musik" → 🎵). */
 export function iconLabel(text: string, extra = ''): string {
@@ -13,7 +12,6 @@ export const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 export const TEAM_NAME: Record<Team, string> = { rot: 'Rot', blau: 'Blau' };
-
 
 let toastBox: HTMLElement | null = null;
 export function toast(text: string, kind: 'big' | 'error' | 'info' = 'big') {
@@ -208,46 +206,3 @@ export function keepScroll(root: HTMLElement, view: string) {
   });
 }
 
-// ---------------------------------------------------------------- Zuschauer-Wetten
-let wettAmount = WETTE.stakes[1]!;
-/** Wett-Panel (Totalisator). myName: eigener Name (zum Finden der eigenen Wette); canBet: ich schaue nur zu. */
-export function wettHtml(w: WettView, myName: string, canBet: boolean): string {
-  const pool = w.options.reduce((n, o) => n + o.sum, 0);
-  const left = Math.max(0, Math.ceil((w.closes - Date.now()) / 1000));
-  const open = w.result === null && left > 0;
-  const mine = w.bets.find((b) => b.name === myName);
-  const label = (id: string) => w.options.find((o) => o.id === id)?.label ?? '?';
-  const state = w.result === '' ? (pool ? 'Wette aufgehoben – alle Einsätze zurück' : 'Keine Wetten abgegeben')
-    : w.result ? `Ausgang: <b>${esc(label(w.result))}</b>`
-    : open ? `Wetten noch <b data-wclock="${w.closes}">${left}</b> s offen` : 'Wetten geschlossen – das Spiel läuft';
-  const rows = w.options.map((o) => `<li class="${w.result === o.id ? 'won' : ''} ${mine?.option === o.id ? 'mine' : ''}">
-      <span class="wl"><b>${esc(o.label)}</b><small>${o.n ? `${o.n} ${o.n === 1 ? 'Wette' : 'Wetten'} · ${kk(o.sum)}` : 'noch keiner'}</small></span>
-      <span class="wq" title="Auszahlung je gesetztem Korken">${o.quote ? `×${o.quote.toLocaleString('de-DE')}` : '–'}</span>
-      ${open && canBet && !mine ? `<button class="btn small primary" data-wopt="${esc(o.id)}" type="button">Setzen</button>` : ''}</li>`).join('');
-  let foot = '';
-  if (mine) {
-    foot = `<p class="wmine">Dein Tipp: ${kk(mine.amount)} auf <b>${esc(label(mine.option))}</b>${mine.win === undefined ? '' : w.result === '' ? ' – zurück' : mine.win ? ` – <b class="wwin">+${kk(mine.win)}</b> gewonnen 🎉` : ' – leider daneben'}</p>`;
-  } else if (open && canBet) {
-    foot = `<div class="wamt"><span>Einsatz</span>${WETTE.stakes.map((n) => `<button class="btn small ${n === wettAmount ? 'on' : ''}" data-wamt="${n}" type="button">${n}</button>`).join('')}</div>`;
-  } else if (!canBet && w.result === null) foot = '<p class="muted small-note" style="margin:0">Wer mitspielt, wettet nicht.</p>';
-  return `<div class="wett"><div class="whead"><b>💰 ${esc(w.title)}</b><small>${state} · Topf ${kk(pool)}</small></div>
-    <ul class="wopts">${rows}</ul>${foot}
-    <p class="muted small-note" style="margin:0">Zuschauer wetten untereinander: Wer richtig liegt, teilt sich den Topf (5 % an die Bank). Ohne Gegenwette gibt es den Einsatz zurück.</p></div>`;
-}
-/** Knöpfe im Wett-Panel verdrahten. */
-export function wireWette(root: HTMLElement, bet: (option: string, amount: number) => void) {
-  root.querySelectorAll<HTMLButtonElement>('[data-wamt]').forEach((b) => (b.onclick = () => {
-    wettAmount = Number(b.dataset.wamt);
-    root.querySelectorAll<HTMLButtonElement>('[data-wamt]').forEach((x) => x.classList.toggle('on', x === b));
-  }));
-  root.querySelectorAll<HTMLButtonElement>('[data-wopt]').forEach((b) => (b.onclick = () => { b.disabled = true; bet(b.dataset.wopt!, wettAmount); }));
-}
-// Countdown der Wetten (alle Panels auf der Seite)
-setInterval(() => {
-  if (document.hidden) return;
-  document.querySelectorAll<HTMLElement>('[data-wclock]').forEach((el) => {
-    const s = Math.max(0, Math.ceil((Number(el.dataset.wclock) - Date.now()) / 1000));
-    el.textContent = String(s);
-    if (!s) el.closest('.wett')?.querySelectorAll<HTMLButtonElement>('[data-wopt],[data-wamt]').forEach((b) => (b.disabled = true));
-  });
-}, 1000);

@@ -235,8 +235,6 @@ export interface TableView {
   /** Zuschauer: wie viele schauen zu, schaue ich nur zu? */
   watchers?: number;
   watching?: boolean;
-  /** Zuschauer-Wette (nur Online-Tische). */
-  wette?: WettView | null;
   code: string;
   game: TableGame;
   mode?: DartMode;
@@ -491,16 +489,146 @@ export interface KlauResult { ok: boolean; next: KlauChallenge | null; amount?: 
 /** amount = zurückgeholt bzw. Kopfgeld, back = an die Beklauten zurück (nur Kopfgeld). */
 export interface BrawlResult { won: boolean; hits: number; chance: number; amount: number; back?: number; view: KlauView }
 
-// ---------------------------------------------------------------- Zuschauer-Wetten (Totalisator)
-/** Zuschauer wetten in den ersten Minuten eines Online-Spiels. Wer richtig liegt, teilt sich den ganzen Topf
- *  (die Bank behält 5 %). Es entstehen keine neuen Korken – gewettet wird nur untereinander. */
-export const WETTE = { stakes: [5, 10, 25, 50, 100], openMs: 90_000, cut: 0.05 };
-export interface WettOption { id: string; label: string; /** Zahl der Wetten und Summe darauf. */ n: number; sum: number; /** Aktuelle Quote (Auszahlung je Korken), null = noch keiner drauf. */ quote: number | null }
-export interface WettView {
+// ---------------------------------------------------------------- Wettbüro (Totalisator)
+/** Im Wettbüro wettet man auf laufende Online-Spiele, Turniere und Fehden. Wer richtig liegt, teilt sich den ganzen Topf
+ *  (die Bank behält 5 %). Es entstehen keine neuen Korken – gewettet wird nur untereinander.
+ *  openMs: so lange nach Spielbeginn darf gewettet werden; Turniersieger und Fehden haben eigene Fristen. */
+export const WETTE = { stakes: [5, 10, 25, 50, 100, 250], openMs: 3 * 60_000, turnierMs: 15 * 60_000, cut: 0.05 };
+export type WettKind = 'spiel' | 'turnier' | 'fehde';
+/** Eine Wette im Wettbüro. */
+export interface WettMarket {
+  key: string;
+  kind: WettKind;
   title: string;
-  options: WettOption[];
+  sub: string;
+  opened: number;
   closes: number;
   /** null = läuft noch, '' = abgebrochen (alles zurück), sonst die Gewinner-Option. */
   result: string | null;
-  bets: { name: string; option: string; amount: number; win?: number }[];
+  pool: number;
+  options: WettOption[];
+  /** Eigene Wette. */
+  mine: { option: string; amount: number; win?: number } | null;
+  /** Ich spiele mit (darf nicht wetten). */
+  player: boolean;
+  /** Zum Zuschauen: Raum-/Tischcode und Spiel. */
+  watch?: { code: string; game: TableGame | 'leberschuss' };
+}
+export interface WettOption { id: string; label: string; /** Zahl der Wetten und Summe darauf. */ n: number; sum: number; /** Aktuelle Quote (Auszahlung je Korken), null = noch keiner drauf. */ quote: number | null }
+
+// ---------------------------------------------------------------- Kneipen-Lotto (5 aus 30, jeden Abend um 20 Uhr)
+/** Ein Schein kostet 10 Korken; 30 % davon wandern in den Jackpot (5 Richtige), der Rest an die Bank.
+ *  2–4 Richtige gibt es fest von der Bank. Liegt bei der Ziehung niemand richtig, wächst der Jackpot weiter. */
+export const LOTTO = {
+  pick: 5, max: 30, price: 10, perDraw: 5, seed: 1000, jackpotShare: 0.3, drawHour: 20,
+  prizes: { 2: 15, 3: 100, 4: 1500 } as Record<number, number>,
+};
+export interface LottoTicket { id: string; nums: number[]; draw: number; hits?: number; win?: number }
+export interface LottoDraw { draw: number; nums: number[]; jackpot: number; tickets: number; winners: { name: string; hits: number; win: number }[] }
+export interface LottoView {
+  /** Zeitpunkt der nächsten Ziehung. */
+  next: number;
+  jackpot: number;
+  /** Verkaufte Scheine für die nächste Ziehung. */
+  sold: number;
+  /** Eigene Scheine (nächste Ziehung und die letzte). */
+  tickets: LottoTicket[];
+  history: LottoDraw[];
+}
+/** Nächste Ziehung nach `now` (20 Uhr Ortszeit des Servers). */
+export function lottoNext(now: number): number {
+  const d = new Date(now);
+  d.setHours(LOTTO.drawHour, 0, 0, 0);
+  if (d.getTime() <= now) d.setDate(d.getDate() + 1);
+  return d.getTime();
+}
+/** Gewinn für so viele Richtige (5 = Jackpot, kommt extra). */
+export const lottoPrize = (hits: number) => LOTTO.prizes[hits] ?? 0;
+
+// ---------------------------------------------------------------- Rubbellose
+/** Vier Lose: 6 Felder freirubbeln – dreimal derselbe Betrag gewinnt ihn. Gewinnchancen je 100.000 Lose. */
+export type RubbelId = 'durst' | 'kronkorken' | 'fass' | 'stammtisch';
+export interface RubbelLos { id: RubbelId; name: string; icon: string; price: number; top: number; text: string; prizes: { win: number; per100k: number }[] }
+export const RUBBEL: RubbelLos[] = [
+  { id: 'durst', name: 'Kleiner Durst', icon: '🍺', price: 5, top: 100, text: 'Das Feierabend-Los · bis 100 Korken',
+    prizes: [{ win: 5, per100k: 25_000 }, { win: 10, per100k: 12_000 }, { win: 25, per100k: 2_500 }, { win: 100, per100k: 400 }] },
+  { id: 'kronkorken', name: 'Kronkorken-Glück', icon: '🍾', price: 10, top: 500, text: 'Der Klassiker · bis 500 Korken',
+    prizes: [{ win: 10, per100k: 20_000 }, { win: 20, per100k: 10_000 }, { win: 50, per100k: 3_000 }, { win: 100, per100k: 1_000 }, { win: 500, per100k: 100 }] },
+  { id: 'fass', name: 'Goldenes Fass', icon: '🛢️', price: 25, top: 2500, text: 'Für Mutige · bis 2.500 Korken',
+    prizes: [{ win: 25, per100k: 18_000 }, { win: 50, per100k: 12_000 }, { win: 100, per100k: 3_000 }, { win: 500, per100k: 400 }, { win: 2500, per100k: 40 }] },
+  { id: 'stammtisch', name: 'Stammtisch-Jackpot', icon: '👑', price: 50, top: 10000, text: 'Das große Los · bis 10.000 Korken',
+    prizes: [{ win: 50, per100k: 18_000 }, { win: 100, per100k: 10_000 }, { win: 250, per100k: 3_000 }, { win: 1000, per100k: 500 }, { win: 10000, per100k: 30 }] },
+];
+/** Erwartete Auszahlung je eingesetztem Korken. */
+export const rubbelRtp = (l: RubbelLos) => l.prizes.reduce((s, p) => s + (p.win * p.per100k) / 100_000, 0) / l.price;
+export interface RubbelResult { id: RubbelId; cells: number[]; win: number; korken: number }
+
+// ---------------------------------------------------------------- Pferderennen (im Automaten)
+/** Sechs Pferde mit festen Quoten (Auszahlung inkl. Einsatz). Gewinnchance ∝ 1/Quote, Bank behält rund 16 %. */
+export const HORSES = [
+  { name: 'Schaumkrone', quote: 2.5, color: '#ffd27a' },
+  { name: 'Hopfenblitz', quote: 3.5, color: '#7be07b' },
+  { name: 'Zapfhahn', quote: 5, color: '#3fc6ff' },
+  { name: 'Bierdeckel', quote: 7, color: '#ff6b8b' },
+  { name: 'Kronkorken', quote: 10, color: '#d38cff' },
+  { name: 'Letzte Runde', quote: 15, color: '#ff9a4d' },
+];
+export const HORSE_BETS = [5, 10, 25, 50, 100];
+/** Gewinnchance je Pferd (Summe 1). */
+export const horseChance = (i: number) => (1 / HORSES[i].quote) / HORSES.reduce((s, h) => s + 1 / h.quote, 0);
+export interface RaceResult {
+  horse: number;
+  bet: number;
+  /** Zieleinlauf: Pferde-Nummern vom Ersten bis zum Letzten. */
+  order: number[];
+  /** Laufzeit je Pferd in ms (Index = Pferd). */
+  times: number[];
+  win: number;
+  korken: number;
+}
+
+// ---------------------------------------------------------------- Hausbrauerei (unter dem Tresen)
+/** Eigenes Bier brauen: Rezept wählen, Malz, Hopfen und Maischtemperatur einstellen – je näher am Ideal, desto besser.
+ *  Nach der Brauzeit wird abgefüllt: verkaufen (Korken je nach Güte) oder an den Zapfhahn hängen
+ *  (die nächsten Gäste am Zapfmeister geben mehr Trinkgeld). Neue Rezepte gibt es mit Erfahrung. */
+export type BierId = 'helles' | 'pils' | 'weizen' | 'dunkel' | 'ipa' | 'bock';
+export interface BierRezept {
+  id: BierId; name: string; icon: string; text: string;
+  cost: number; hours: number; sell: number;
+  /** Ideal: Malz 1–5, Hopfen 1–5, Temperatur °C. */
+  malz: number; hopfen: number; temp: number;
+  /** So viele Sude braucht man vorher. */
+  unlock: number;
+}
+export const BIERE: BierRezept[] = [
+  { id: 'helles', name: 'Kneipen-Helles', icon: '🍺', text: 'Mild und süffig – das Bier für jeden Tag', cost: 20, hours: 1, sell: 30, malz: 3, hopfen: 2, temp: 66, unlock: 0 },
+  { id: 'pils', name: 'Hauspils', icon: '🍻', text: 'Herb und klar', cost: 30, hours: 2, sell: 46, malz: 2, hopfen: 4, temp: 64, unlock: 2 },
+  { id: 'weizen', name: 'Hefeweizen', icon: '🌾', text: 'Fruchtig, trüb, Banane im Abgang', cost: 40, hours: 3, sell: 62, malz: 3, hopfen: 1, temp: 68, unlock: 5 },
+  { id: 'dunkel', name: 'Dunkles', icon: '🟤', text: 'Malzig mit Röstaroma', cost: 50, hours: 5, sell: 82, malz: 5, hopfen: 2, temp: 70, unlock: 10 },
+  { id: 'ipa', name: 'Kneipen-IPA', icon: '🍊', text: 'Viel Hopfen, viel Charakter', cost: 60, hours: 6, sell: 100, malz: 3, hopfen: 5, temp: 65, unlock: 15 },
+  { id: 'bock', name: 'Starkbier-Bock', icon: '🐐', text: 'Stark, vollmundig, lange gereift', cost: 90, hours: 10, sell: 160, malz: 5, hopfen: 3, temp: 69, unlock: 25 },
+];
+export const BRAU = {
+  /** Preis für den 2. und 3. Sudkessel. */
+  kessel: [0, 300, 800],
+  temp: { min: 60, max: 75 },
+  /** Hausbier am Zapfhahn: so viele Gäste lang mehr Trinkgeld; Bonus = Güte (50–100 %) → +10 bis +50 %. */
+  tapServes: 25,
+};
+/** Güte 0–100 aus den Einstellungen (ohne Zufall). */
+export function brauQuality(r: BierRezept, malz: number, hopfen: number, temp: number): number {
+  const miss = Math.abs(malz - r.malz) * 12 + Math.abs(hopfen - r.hopfen) * 12 + Math.abs(temp - r.temp) * 5;
+  return Math.max(40, 100 - miss);
+}
+/** Verkaufspreis eines fertigen Suds. */
+export const brauSell = (r: BierRezept, q: number) => Math.round((r.sell * q) / 100);
+/** Trinkgeld-Bonus (Anteil) für Hausbier mit Güte q. */
+export const tapBonus = (q: number) => Math.round(10 + ((Math.max(50, q) - 50) / 50) * 40) / 100;
+export interface BrauSud { slot: number; bier: BierId; quality: number; started: number; ready: number }
+export interface BrauView {
+  kessel: number;
+  sude: BrauSud[];
+  brewed: number;
+  tap: { bier: BierId; quality: number; left: number } | null;
+  best: Partial<Record<BierId, number>>;
 }

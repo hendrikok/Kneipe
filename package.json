@@ -8,7 +8,7 @@
     "build": "vite build",
     "start": "NODE_ENV=production tsx server/index.ts",
     "typecheck": "tsc --noEmit",
-    "test": "KNEIPE_NO_SAVE=1 tsx server/selftest.ts && KNEIPE_NO_SAVE=1 tsx server/roomtest.ts && KNEIPE_NO_SAVE=1 tsx server/korkentest.ts",
+    "test": "KNEIPE_NO_SAVE=1 tsx server/selftest.ts && KNEIPE_NO_SAVE=1 tsx server/roomtest.ts && KNEIPE_NO_SAVE=1 tsx server/korkentest.ts && KNEIPE_NO_SAVE=1 tsx server/turniertest.ts && KNEIPE_NO_SAVE=1 tsx server/pokertest.ts",
     "bots": "tsx server/bots.ts"
   },
   "dependencies": {

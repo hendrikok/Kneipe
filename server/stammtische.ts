@@ -17,6 +17,7 @@ import {
 } from '../shared/korken';
 import { Account, AuthError, addKorken, avatarUrl, byId, dekoOf, refreshBoard, setTischLabel, takeKorken } from './accounts';
 import { DATA_DIR, MEMORY_ONLY } from './datadir';
+import { openMarket, settleMarket } from './wetten';
 
 const FILE = path.join(DATA_DIR, 'stammtische.json');
 /** So viele Chat-Nachrichten bleiben pro Stammtisch liegen. */
@@ -428,6 +429,9 @@ export function answerFehde(a: Account, rawId: unknown, ja: boolean, now = Date.
   book(t, a.name, `Fehde-Einsatz gegen ${o?.name ?? '?'}`, -f.stake);
   f.state = 'laeuft';
   f.end = now + f.hours * 3600_000;
+  // Wettbüro: Wer gewinnt die Fehde? (Mitglieder der beiden Stammtische wetten nicht; ein Drittel der Zeit lang offen)
+  if (o) openMarket(`fehde:${f.id}`, { kind: 'fehde', title: `⚔️ Fehde: ${o.icon} ${o.name} gegen ${t.icon} ${t.name}`, sub: `${f.hours} Stunden · Punkte aus Online-Spielen · Topf ${fmtKorken(f.stake * 2)}`, openMs: (f.hours * 3600_000) / 3 },
+    [{ id: o.id, label: `${o.icon} ${o.name}` }, { id: t.id, label: `${t.icon} ${t.name}` }], [...o.members, ...t.members], now);
   const msg = `⚔️ Die Fehde läuft! ${f.hours} Stunden lang zählen alle Punkte aus Online-Spielen. Im Topf: ${fmtKorken(f.stake * 2)}.`;
   info(t, msg);
   if (o) info(o, `${msg} (${t.icon} ${t.name} hat angenommen)`);
@@ -465,6 +469,8 @@ export function sweepFehden(now = Date.now()): Tisch[] {
     db.fehden = db.fehden.filter((x) => x !== f);
     const pot = f.stake * 2;
     const win = gone ? (ta ?? tb) : f.pa > f.pb ? ta! : f.pb > f.pa ? tb! : null;
+    // Wettbüro abrechnen (ein Stammtisch weg oder unentschieden: Einsätze zurück)
+    settleMarket(`fehde:${f.id}`, gone || !win ? null : win.id, now);
     if (win) {
       const lose = win === ta ? tb : ta;
       win.kasse += pot; win.points += gone ? 0 : FEHDE_POINTS;

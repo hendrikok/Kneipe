@@ -1,6 +1,5 @@
 import type { Brew } from './looks';
 import type { SimEvent } from './physics';
-import type { WettView } from './korken';
 // Gemeinsame Typen und Konstanten für Client und Server.
 
 export type Team = 'rot' | 'blau';
@@ -368,8 +367,8 @@ export interface GameState {
   chaos: Chaos | null;
   /** Bilanz pro Platz in diesem Spiel. */
   stats: Partial<Record<Seat, SeatStats>>;
-  /** Zuschauer-Wette (nur Online-Spiele). */
-  wette?: WettView | null;
+  /** Turnierspiel: Name (Runde) – Plätze fest, startet von selbst. */
+  tourney?: string | null;
 }
 
 export interface ShotAnimation {

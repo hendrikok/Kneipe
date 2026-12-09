@@ -7,8 +7,10 @@ import {
   type TickerView, type TurnierGame, type TurnierMatch, type TurnierSplit, type TurnierState, type TurnierView,
 } from '../shared/events';
 import { Account, AuthError, addKorken, avatarUrl, byId, takeKorken } from './accounts';
-import { createTourneyTable, tableByCode } from './spieltische';
+import { createTourneyTable, tableByCode, type Table } from './spieltische';
 import { jsonStore } from './store';
+import { openMarket, settleMarket } from './wetten';
+import { WETTE } from '../shared/korken';
 
 interface Turnier {
   id: string;
@@ -29,6 +31,29 @@ interface Turnier {
   rounds: TurnierMatch[][];
   result: { place: number; id: string; name: string; prize: number }[];
   created: number;
+}
+
+/** Ein Turnierspiel, egal ob Spieltisch oder Leberschuss-Raum. */
+export interface TourneyMatch { code: string; /** Konto-IDs der Spieler, die schon am Tisch sind. */ present(): string[]; /** Spiel ohne Ergebnis schließen. */ walkover(): void }
+type MatchDone = (winner: string | null) => void;
+type RoomMaker = (name: string, ids: [string, string], done: MatchDone, started: () => void) => TourneyMatch;
+/** Leberschuss-Räume macht index.ts auf (dort liegen die Räume). */
+let leber: { make: RoomMaker; get: (code: string) => TourneyMatch | null } | null = null;
+export function setLeberschussTourney(l: typeof leber) { leber = l; }
+
+const tableMatch = (t: Table): TourneyMatch => ({ code: t.code, present: () => t.players.filter((p) => !p.bot).map((p) => p.id), walkover: () => t.walkover() });
+function makeMatch(game: TurnierGame, name: string, ids: [string, string], done: MatchDone, started: () => void): TourneyMatch {
+  if (game === 'leberschuss') {
+    if (!leber) throw new Error('Leberschuss-Turnierräume sind nicht eingerichtet.');
+    return leber.make(name, ids, done, started);
+  }
+  return tableMatch(createTourneyTable(game, name, ids, done, started));
+}
+function getMatch(game: TurnierGame, code: string | null): TourneyMatch | null {
+  if (!code) return null;
+  if (game === 'leberschuss') return leber?.get(code) ?? null;
+  const t = tableByCode(code);
+  return t ? tableMatch(t) : null;
 }
 
 const store = jsonStore<{ list: Turnier[] }>('turniere.json', { list: [] });
@@ -88,7 +113,8 @@ export function cancelTurnier(id: unknown) {
   if (!active(t)) throw new AuthError('Das Turnier ist schon vorbei.');
   t.state = 'abgesagt';
   refundAll(t, 'abgesagt');
-  for (const m of t.rounds.flat()) if (m.code && m.state !== 'fertig') tableByCode(m.code)?.walkover();
+  settleMarket(`turniersieger:${t.id}`, null);
+  for (const m of t.rounds.flat()) if (m.code && m.state !== 'fertig') getMatch(t.game, m.code)?.walkover();
   for (const id of [...t.players, ...t.watchers]) notify.emitTo(id, 'turnier', { id: t.id, text: `Das Turnier „${t.name}" wurde abgesagt.` });
   changed();
 }
@@ -174,6 +200,9 @@ function begin(t: Turnier, now: number) {
     else { m.a = pl(seeds[k++]); m.b = pl(seeds[k++]); }
   }
   t.state = 'laeuft';
+  // Wettbüro: Wer gewinnt das ganze Turnier? (Teilnehmer wetten nicht)
+  openMarket(`turniersieger:${t.id}`, { kind: 'turnier', title: `🏆 ${t.name}: Wer gewinnt das Turnier?`, sub: `${TURNIER_GAME_NAME[t.game]} · ${t.players.length} Spieler · K.-o.`, openMs: WETTE.turnierMs },
+    t.players.map((id) => ({ id, label: nameOf(id) })), t.players, now);
   for (const id of [...t.players, ...t.watchers]) notify.emitTo(id, 'turnier', { id: t.id, text: `🏆 „${t.name}" geht los!` });
   for (const m of t.rounds[0]) {
     if (!m.b) decide(t, m, m.a!.id, 'Freilos', now);
@@ -185,7 +214,7 @@ function begin(t: Turnier, now: number) {
 function ready(t: Turnier, m: TurnierMatch, now: number) {
   if (m.state !== 'wartet' || !m.a || !m.b) return;
   const round = roundName(t, m.r);
-  const table = createTourneyTable(t.game, `${t.name} · ${round}`, [m.a.id, m.b.id],
+  const table = makeMatch(t.game, `${t.name} · ${round}`, [m.a.id, m.b.id],
     (winner) => decide(t, m, winner ?? coin(m), winner ? undefined : 'Abbruch – das Los entscheidet', Date.now()),
     () => { m.state = 'laeuft'; m.deadline = null; changed(); });
   m.code = table.code;
@@ -223,6 +252,7 @@ function decide(t: Turnier, m: TurnierMatch, winner: string, note: string | unde
 function finishTurnier(t: Turnier) {
   t.state = 'fertig';
   const final = t.rounds[t.rounds.length - 1][0];
+  settleMarket(`turniersieger:${t.id}`, final.winner);
   // Wer nicht erschienen ist, bekommt keinen Preis (sein Anteil geht an den Sieger)
   const loserOf = (m: TurnierMatch) => (m.a && m.b && !m.note?.startsWith('kampflos') ? (m.winner === m.a.id ? m.b.id : m.a.id) : null);
   const places: string[][] = [[final.winner!]];
@@ -257,19 +287,19 @@ export function sweepTurniere(now = Date.now()) {
     if (t.state !== 'laeuft') continue;
     for (const m of t.rounds.flat()) {
       if (m.state === 'bereit' && m.deadline && now >= m.deadline) {
-        const table = m.code ? tableByCode(m.code) : null;
-        const here = table ? table.players.filter((p) => !p.bot).map((p) => p.id) : [];
+        const table = getMatch(t.game, m.code);
+        const here = table ? table.present() : [];
         const w = here.length === 1 ? here[0] : coin(m);
         table?.walkover();
         decide(t, m, w, here.length === 1 ? 'kampflos (Gegner nicht erschienen)' : 'keiner erschienen – das Los entscheidet', now);
         any = true;
-      } else if (m.state === 'bereit' && m.code && !tableByCode(m.code)) {
+      } else if (m.state === 'bereit' && m.code && !getMatch(t.game, m.code)) {
         // Tisch weg (z. B. Server-Neustart), gespielt wurde noch nicht: neu aufmachen
         m.state = 'wartet';
         m.code = null;
         ready(t, m, now);
         any = true;
-      } else if (m.state === 'laeuft' && m.code && !tableByCode(m.code)) {
+      } else if (m.state === 'laeuft' && m.code && !getMatch(t.game, m.code)) {
         decide(t, m, coin(m), 'Tisch weg – das Los entscheidet', now);
         any = true;
       }

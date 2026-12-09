@@ -63,6 +63,10 @@ interface Listener {
   ticker?: () => void;
   /** Kneipen-Turnier: Stand hat sich geändert (match = mein Spiel ist bereit). */
   turnier?: (m: TurnierPush) => void;
+  /** Kurzer Hinweis vom Server (z. B. Lotto-Gewinn). */
+  notice?: (m: { text: string }) => void;
+  /** Poker-Abend hat sich geändert (neu laden). */
+  poker?: (m: { id: string }) => void;
   /** Private Nachricht. */
   dm?: (m: { with: string; msg: import('../shared/events').DmMsg; name: string; avatar: string | null }) => void;
   /** Der andere hat meine Nachrichten gelesen. */
@@ -97,6 +101,8 @@ socket.on('korken', (m: { korken: number; delta: number; why: string }) => liste
 socket.on('klau', (m: KlauPush) => listeners.forEach((l) => l.klau?.(m)));
 socket.on('ticker', () => listeners.forEach((l) => l.ticker?.()));
 socket.on('turnier', (m: TurnierPush) => listeners.forEach((l) => l.turnier?.(m)));
+socket.on('notice', (m: { text: string }) => listeners.forEach((l) => l.notice?.(m)));
+socket.on('poker', (m: { id: string }) => listeners.forEach((l) => l.poker?.(m)));
 socket.on('dm', (m: Parameters<NonNullable<Listener['dm']>>[0]) => listeners.forEach((l) => l.dm?.(m)));
 socket.on('dmSeen', (m: { by: string; upTo: number }) => listeners.forEach((l) => l.dmSeen?.(m)));
 socket.on('presence', (m: Presence) => listeners.forEach((l) => l.presence?.(m)));

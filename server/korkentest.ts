@@ -585,38 +585,46 @@ happy.setHappyOverride(false);
   const f = tische.fehdeOf(t2.id)!;
   tische.answerFehde(w2, f.id, true, now);
   check('Fehde: angenommen → läuft, beide Einsätze im Topf', f.state === 'laeuft' && t2.kasse === k2 - 100);
+  // Wettbüro: Außenstehende wetten auf die Fehde, Mitglieder nicht
+  const fz1 = await fresh('Fehdezocker1'), fz2 = await fresh('Fehdezocker2');
+  const fkey = `fehde:${f.id}`;
+  check('Wettbüro: Fehde steht zum Wetten bereit, Mitglieder dürfen nicht', wetten.marketView(fkey)?.kind === 'fehde' && /Stammtische/.test(err(() => wetten.placeBet(w1, fkey, t1.id, 10, now))) && wetten.marketView(fkey, w1.id)?.player === true);
+  wetten.placeBet(fz1, fkey, t1.id, 50, now); wetten.placeBet(fz2, fkey, t2.id, 50, now);
+  const spaet = await fresh('Zuspät');
+  check('Wettbüro: Fehde-Wette nach einem Drittel der Zeit geschlossen', /geschlossen/.test(err(() => wetten.placeBet(spaet, fkey, t1.id, 10, now + 9 * 3600_000))));
   tische.creditGame(w1.id, true, 30);
   tische.creditGame(w2.id, false, 10);
   check('Fehde: Punkte aus Online-Spielen zählen', f.pa === 30 + TISCH_WIN_BONUS && f.pb === 10);
   tische.sweepFehden(now + 23 * 3600_000);
   check('Fehde: läuft bis zum Ende', tische.fehdeOf(t1.id) === f);
   tische.sweepFehden(now + 25 * 3600_000);
+  check('Wettbüro: Fehde abgerechnet – richtiger Tipp bekommt den Topf (95 von 100)', wetten.marketView(fkey)?.result === t1.id && fz1.korken === 100 - 50 + 95 && fz2.korken === 50, { fz1: fz1.korken, fz2: fz2.korken });
   check('Fehde: Sieger bekommt beide Einsätze und Ranglisten-Punkte', !tische.fehdeOf(t1.id) && t1.kasse === k1 + 100 && t2.kasse === k2 - 100 && t1.points === p1 + 30 + TISCH_WIN_BONUS + FEHDE_POINTS, { k: t1.kasse, p: t1.points - p1 });
   tische.challengeFehde(w2, t1.id, 50, 48, now);
   tische.sweepFehden(now + 25 * 3600_000);
   check('Fehde: nicht angenommen → nach 24 Stunden Einsatz zurück', !tische.fehdeOf(t2.id) && t2.kasse === k2 - 100);
 }
 
-// ---------- Zuschauer-Wetten ----------
+// ---------- Wettbüro ----------
 {
   const p = await fresh('Wettspieler'), s1 = await fresh('Zocker Eins'), s2 = await fresh('Zocker Zwei'), s3 = await fresh('Zocker Drei'), s4 = await fresh('Zocker Vier');
   const now = Date.now();
-  wetten.openMarket('test:1', 'Wer gewinnt?', [{ id: 'x', label: 'X' }, { id: 'y', label: 'Y' }], [p.id], now);
+  wetten.openMarket('test:1', { kind: 'spiel', title: 'Wer gewinnt?' }, [{ id: 'x', label: 'X' }, { id: 'y', label: 'Y' }], [p.id], now);
   check('Wetten: Mitspieler wetten nicht', /mitspielt/.test(err(() => wetten.placeBet(p, 'test:1', 'x', 10, now))));
   wetten.placeBet(s1, 'test:1', 'x', 50, now); wetten.placeBet(s2, 'test:1', 'y', 25, now); wetten.placeBet(s3, 'test:1', 'x', 25, now);
-  check('Wetten: einmal pro Spiel, nur erlaubte Einsätze, nach 90 s zu', /schon gewettet/.test(err(() => wetten.placeBet(s1, 'test:1', 'y', 10, now))) && /Ungültiger/.test(err(() => wetten.placeBet(s4, 'test:1', 'x', 7, now)))
+  check('Wetten: einmal pro Spiel, nur erlaubte Einsätze, nach 3 Minuten zu', /schon gewettet/.test(err(() => wetten.placeBet(s1, 'test:1', 'y', 10, now))) && /Ungültiger/.test(err(() => wetten.placeBet(s4, 'test:1', 'x', 7, now)))
     && /geschlossen/.test(err(() => wetten.placeBet(s4, 'test:1', 'x', 10, now + WETTE.openMs + 1))));
-  const wv = wetten.wettView('test:1')!;
+  const wv = wetten.marketView('test:1')!;
   check('Wetten: Quoten aus dem Topf (95 von 100)', wv.options[0]!.quote === 1.27 && wv.options[1]!.quote === 3.8, wv.options);
   wetten.settleMarket('test:1', 'y');
   check('Wetten: Gewinner teilt sich den Topf, Verlierer sind ihren Einsatz los', s2.korken === 100 - 25 + 95 && s1.korken === 50 && s3.korken === 75, { s1: s1.korken, s2: s2.korken, s3: s3.korken });
-  wetten.openMarket('test:2', 'Wer?', [{ id: 'x', label: 'X' }, { id: 'y', label: 'Y' }], [], now);
+  wetten.openMarket('test:2', { kind: 'spiel', title: 'Wer?' }, [{ id: 'x', label: 'X' }, { id: 'y', label: 'Y' }], [], now);
   wetten.placeBet(s1, 'test:2', 'x', 10, now);
   wetten.settleMarket('test:2', 'x');
-  wetten.openMarket('test:3', 'Wer?', [{ id: 'x', label: 'X' }, { id: 'y', label: 'Y' }], [], now);
+  wetten.openMarket('test:3', { kind: 'spiel', title: 'Wer?' }, [{ id: 'x', label: 'X' }, { id: 'y', label: 'Y' }], [], now);
   wetten.placeBet(s3, 'test:3', 'y', 25, now);
   wetten.dropMarket('test:3');
-  check('Wetten: ohne Gegenwette oder bei Abbruch gibt es den Einsatz zurück', s1.korken === 50 && s3.korken === 75 && wetten.wettView('test:2')?.result === '');
+  check('Wetten: ohne Gegenwette oder bei Abbruch gibt es den Einsatz zurück', s1.korken === 50 && s3.korken === 75 && wetten.marketView('test:2')?.result === '');
 
   // Am Spieltisch: Zuschauer wetten, wer bei Mäxchen gewinnt
   const a = await fresh('Tischzocker'), b = await fresh('Tischgegner'), c = await fresh('Kiebitz'), e = await fresh('Kiebitzin');
@@ -628,7 +636,17 @@ happy.setHappyOverride(false);
   wetten.placeBet(c, t.betKey, a.id, 25); wetten.placeBet(e, t.betKey, b.id, 25);
   check('Wetten: Spieler am Tisch dürfen nicht', /mitspielt/.test(err(() => wetten.placeBet(b, t.betKey, a.id, 10))));
   t.leave(a.id);
-  check('Wetten: Spiel vorbei → abgerechnet (wer aufgibt, verliert)', t.view(c.id).wette?.result === b.id && e.korken === 100 - 25 + 47 && c.korken === 75, { c: c.korken, e: e.korken });
+  check('Wetten: Spiel vorbei → abgerechnet (wer aufgibt, verliert)', wetten.marketView(t.betKey, c.id)?.result === b.id && wetten.marketView(t.betKey, e.id)?.mine?.win === 47 && e.korken === 100 - 25 + 47 && c.korken === 75, { c: c.korken, e: e.korken });
+  resetTables();
+  // Wettbüro-Liste: offene Wetten oben, Mitspieler sind markiert
+  const t3 = createTable(c, { game: 'dart', stake: 0, public: true });
+  t3.add(e);
+  t3.start(c.id);
+  const list = wetten.wettbuero(c.id);
+  check('Wettbüro: laufendes Spiel steht in der Liste (offen zuerst), Mitspieler markiert', list[0]?.key === t3.betKey && list[0].kind === 'spiel' && /Dart · Tisch/.test(list[0].title) && list[0].player === true && list.some((x) => x.result === b.id), list.map((x) => x.title));
+  wetten.placeBet(a, t3.betKey, c.id, 10);
+  wetten.recoverWetten();
+  check('Wettbüro: nach einem Neustart gibt es offene Spiel-Wetten zurück', wetten.marketView(t3.betKey)?.result === '' && a.korken >= 0);
   resetTables();
   wetten.resetWetten();
 }
@@ -864,6 +882,100 @@ happy.setHappyOverride(false);
   inv.forgetInvites(a.id);
   check('Einladungen: Absender weg → Einladung weg', inv.invitesOf(b.id, alive).length === 0);
   check('Einladungen: eigene Einstellung für Handy-Mitteilungen (Standard an)', push.prefsOf(b.id).invite === true && push.setPrefs(b, { invite: false }).invite === false && push.prefsOf(b.id).dm === true);
+}
+
+// ---------- Glücksspiel: Kneipen-Lotto, Rubbellose, Pferderennen ----------
+{
+  const { LOTTO, RUBBEL, HORSES, rubbelRtp, horseChance, lottoNext } = await import('../shared/korken');
+  const lotto = await import('./lotto');
+  const { rubbel, horseRace } = await import('./casino');
+  lotto.resetLotto();
+  const p = await fresh('Lottospieler'), q2 = await fresh('Lottozweit');
+  p.korken = 1000; q2.korken = 1000;
+  const now = Date.now();
+  const j0 = lotto.lottoJackpot();
+  lotto.buyLotto(p, [1, 2, 3, 4, 5], now);
+  lotto.buyLotto(p, [1, 2, 3, 4, 6], now);
+  lotto.buyLotto(q2, 'quick', now);
+  check('Lotto: Schein kostet 10, 30 % in den Jackpot', p.korken === 980 && lotto.lottoJackpot() === j0 + 9);
+  check('Lotto: nur gültige Tipps, keiner doppelt', /genau 5/.test(err(() => lotto.buyLotto(p, [1, 2, 3, 4], now))) && /genau 5/.test(err(() => lotto.buyLotto(p, [1, 1, 2, 3, 4], now)))
+    && /genau 5/.test(err(() => lotto.buyLotto(p, [0, 2, 3, 4, 31], now))) && /schon abgegeben/.test(err(() => lotto.buyLotto(p, [5, 4, 3, 2, 1], now))));
+  for (const n of [[7, 8, 9, 10, 11], [7, 8, 9, 10, 12], [7, 8, 9, 10, 13]]) lotto.buyLotto(p, n, now);
+  check('Lotto: höchstens 5 Scheine pro Ziehung', /Höchstens 5/.test(err(() => lotto.buyLotto(p, [20, 21, 22, 23, 24], now))));
+  const next = lotto.lottoView(p, now).next;
+  check('Lotto: Ziehung um 20 Uhr', new Date(next).getHours() === 20 && next > now && next - now <= 24 * 3600_000 && new Date(lottoNext(next)).getHours() === 20 && lottoNext(next) > next);
+  check('Lotto: vor der Zeit wird nicht gezogen', lotto.sweepLotto(now) === null);
+  const before = p.korken, jack = lotto.lottoJackpot();
+  const d = lotto.sweepLotto(next, [1, 2, 3, 4, 5])!;
+  check('Lotto: 5 Richtige knacken den Jackpot, 4 Richtige 1500, danach Jackpot neu', !!d && p.korken === before + jack + 1500 && lotto.lottoJackpot() === LOTTO.seed && d.winners[0].hits === 5, { k: p.korken - before, jack, j: lotto.lottoJackpot(), w: d.winners });
+  const v = lotto.lottoView(p, next + 1);
+  check('Lotto: eigene Scheine der letzten Ziehung mit Treffern sichtbar, nächste Ziehung einen Tag später', v.tickets.length === 5 && v.tickets.some((t) => t.hits === 5 && t.win === jack) && v.next === lottoNext(next + 1) && v.history[0].nums.join() === '1,2,3,4,5');
+  lotto.resetLotto();
+
+  check('Rubbellose: vier Lose, jedes mit eigenen Gewinnen, Auszahlung 60–75 %', RUBBEL.length === 4 && new Set(RUBBEL.map((l) => l.top)).size === 4 && RUBBEL.every((l) => rubbelRtp(l) > 0.6 && rubbelRtp(l) < 0.75), RUBBEL.map(rubbelRtp));
+  const r = await fresh('Rubbler');
+  r.korken = 100000;
+  let ok = true, paid = 0, spent = 0;
+  for (let i = 0; i < 300; i++) {
+    const los = RUBBEL[i % 4];
+    const before = r.korken;
+    const res = rubbel(r, los.id);
+    spent += los.price; paid += res.win;
+    const cnt = new Map<number, number>(); res.cells.forEach((c) => cnt.set(c, (cnt.get(c) ?? 0) + 1));
+    const triples = [...cnt].filter(([, n]) => n >= 3);
+    if (res.cells.length !== 6 || r.korken !== before - los.price + res.win || (res.win ? triples.length !== 1 || triples[0][0] !== res.win || triples[0][1] !== 3 : triples.length) || !res.cells.every((c) => los.prizes.some((p) => p.win === c))) ok = false;
+    if (i === 250) r.korken = 100000;
+    r.eco.staked = 0;
+  }
+  check('Rubbellose: 6 Felder, Gewinn genau dann, wenn ein Betrag dreimal da ist', ok);
+  check('Rubbellose: unbekanntes Los abgelehnt', /gibt es nicht/.test(err(() => rubbel(r, 'gold'))));
+
+  check('Pferderennen: Chancen summieren sich zu 1, Bank behält rund 16 %', Math.abs(HORSES.reduce((s, _, i) => s + horseChance(i), 0) - 1) < 1e-9 && Math.abs(HORSES.reduce((s, h, i) => s + horseChance(i) * h.quote, 0) / HORSES.length - 0.8367) < 0.01);
+  const h = await fresh('Wettreiter');
+  let raceOk = true;
+  for (let i = 0; i < 40; i++) {
+    h.korken = 500; h.eco.staked = 0;
+    const res = horseRace(h, i % 6, 10);
+    const sorted = [...res.order].every((x, k, o) => k === 0 || res.times[o[k - 1]] < res.times[x]);
+    if (new Set(res.order).size !== 6 || !sorted || res.win !== (res.order[0] === i % 6 ? Math.floor(10 * HORSES[i % 6].quote) : 0) || h.korken !== 490 + res.win) raceOk = false;
+  }
+  check('Pferderennen: Zieleinlauf passt zu den Laufzeiten, Gewinn = Einsatz × Quote', raceOk);
+  check('Pferderennen: nur gültige Pferde und Einsätze', /gibt es nicht/.test(err(() => horseRace(h, 6, 10))) && /Ungültiger/.test(err(() => horseRace(h, 0, 7))));
+}
+
+// ---------- Hausbrauerei ----------
+{
+  const { BIERE, BRAU, brauSell, tapBonus } = await import('../shared/korken');
+  const brau = await import('./brauerei');
+  const a = await fresh('Braumeister');
+  a.korken = 2000;
+  const now = Date.now();
+  const h = BIERE[0];
+  check('Brauerei: gesperrte Rezepte und falsche Werte abgelehnt', /erst nach/.test(err(() => brau.brew(a, { bier: 'bock', slot: 0, malz: 3, hopfen: 3, temp: 66 }, now)))
+    && /Malz und Hopfen/.test(err(() => brau.brew(a, { bier: 'helles', slot: 0, malz: 9, hopfen: 3, temp: 66 }, now)))
+    && /Sudkessel/.test(err(() => brau.brew(a, { bier: 'helles', slot: 1, malz: 3, hopfen: 2, temp: 66 }, now))));
+  let v = brau.brew(a, { bier: 'helles', slot: 0, malz: h.malz, hopfen: h.hopfen, temp: h.temp }, now);
+  check('Brauerei: Sud braut, Zutaten bezahlt, Ideal-Einstellung = Güte 95–100', a.korken === 2000 - h.cost && v.sude[0].quality >= 95 && v.sude[0].ready === now + h.hours * 3600_000);
+  check('Brauerei: Kessel besetzt, vor der Zeit nicht abfüllbar', /schon etwas/.test(err(() => brau.brew(a, { bier: 'helles', slot: 0, malz: 3, hopfen: 2, temp: 66 }, now))) && /noch nicht fertig/.test(err(() => brau.bottle(a, 0, 'verkaufen', now + 1000))));
+  const q = v.sude[0].quality, k0 = a.korken;
+  const r1 = brau.bottle(a, 0, 'verkaufen', now + h.hours * 3600_000);
+  check('Brauerei: verkaufen bringt Korken nach Güte, Sud zählt, Bestwert gemerkt', r1.got === brauSell(h, q) && a.korken === k0 + r1.got && r1.view.brewed === 1 && r1.view.best.helles === q && !r1.view.sude.length);
+  v = brau.brew(a, { bier: 'helles', slot: 0, malz: 1, hopfen: 5, temp: 75 }, now);
+  check('Brauerei: weit vom Rezept = schlechte Güte (mindestens 40)', v.sude[0].quality <= 50 && v.sude[0].quality >= 40, v.sude[0].quality);
+  const r2 = brau.bottle(a, 0, 'zapfen', now + h.hours * 3600_000);
+  check('Brauerei: an den Zapfhahn → Hausbier für ' + BRAU.tapServes + ' Gäste', r2.got === 0 && r2.view.tap?.left === BRAU.tapServes);
+  const extra = brau.tapExtra(a, 10);
+  check('Brauerei: Hausbier gibt Extra-Trinkgeld und zählt Gäste herunter', extra === Math.round(10 * tapBonus(r2.view.tap!.quality)) && brau.brauView(a).tap?.left === BRAU.tapServes - 1 && tapBonus(100) === 0.5 && tapBonus(50) === 0.1);
+  for (let i = 0; i < BRAU.tapServes; i++) brau.tapExtra(a, 10);
+  check('Brauerei: Fass leer → kein Hausbier mehr', brau.brauView(a).tap === null && brau.tapExtra(a, 10) === 0);
+  const k1 = a.korken;
+  brau.buyKessel(a); brau.buyKessel(a);
+  check('Brauerei: zwei weitere Sudkessel (300 + 800), dann ist Schluss', a.korken === k1 - 1100 && brau.brauView(a).kessel === 3 && /passen nicht/.test(err(() => brau.buyKessel(a))));
+  brau.brew(a, { bier: 'helles', slot: 2, malz: 3, hopfen: 2, temp: 66 }, now);
+  brau.dump(a, 2);
+  check('Brauerei: wegschütten leert den Kessel', !brau.brauView(a).sude.length);
+  acct.resetProgress(a);
+  check('Brauerei: Konto zurücksetzen setzt auch die Brauerei zurück', brau.brauView(a).kessel === 1 && brau.brauView(a).brewed === 0);
 }
 
 resetTables();

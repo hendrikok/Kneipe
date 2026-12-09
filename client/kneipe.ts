@@ -6,6 +6,7 @@
 import { TISCH_ROLES, type AccountView } from '../shared/types';
 import { DAILY_BONUS, fmtKorken, numKorken, type Wanted } from '../shared/korken';
 import { KK, WALL, avatarHtml, esc, keepScroll, ownDeko, scarf, tischChip, toast } from './ui';
+import { ticker, when } from './ticker';
 
 export interface Spot {
   id: string;
@@ -36,13 +37,21 @@ export const KATEGORIEN: Kategorie[] = [
       { id: 'billard', icon: '🎱', name: 'Billard', text: '8-Ball · 1 gegen 1 · online oder gegen Bots', status: 'live' },
       { id: 'maexchen', icon: '🎲', name: 'Mäxchen', text: 'Würfeln, ansagen, bluffen · bis 6 am Tisch · online oder gegen Bots', status: 'live' },
       { id: 'werbinich', icon: '🤔', name: 'Wer bin ich?', text: 'Jeder denkt sich eine Figur für den Nachbarn aus · Ja/Nein-Fragen · 2 bis 8', status: 'live' },
-      { id: 'automaten', icon: '🎰', name: 'Glücksspielautomaten', text: 'Kneipen-Walze, Blackjack und Roulette – um Korken', status: 'live' },
+    ],
+  },
+  {
+    id: 'gluecksspiel', icon: '🍀', name: 'Glücksspiel',
+    spots: [
+      { id: 'automaten', icon: '🎰', name: 'Glücksspielautomaten', text: 'Kneipen-Walze, Blackjack, Roulette und Pferderennen – um Korken', status: 'live' },
+      { id: 'lotto', icon: '🎱', name: 'Kneipen-Lotto', text: '5 aus 30 · Ziehung jeden Abend um 20 Uhr · wachsender Jackpot', status: 'live' },
+      { id: 'rubbel', icon: '🎟️', name: 'Rubbellose', text: 'Vier Lose von 5 bis 50 Korken · bis 10.000 Korken freirubbeln', status: 'live' },
     ],
   },
   {
     id: 'tresen', icon: '🍻', name: 'Tresen',
     spots: [
       { id: 'tresen', icon: '🍺', name: 'Zapfmeister', text: 'Zapf für deine Stammgäste · Trinkgeld, neue Gäste und Upgrades', status: 'live' },
+      { id: 'brauerei', icon: '🛢️', name: 'Hausbrauerei', text: 'Eigenes Bier brauen · verkaufen oder an den Zapfhahn hängen', status: 'live' },
     ],
   },
   {
@@ -50,17 +59,36 @@ export const KATEGORIEN: Kategorie[] = [
     spots: [
       { id: 'quiz', icon: '🧠', name: 'Kneipenquiz', text: 'Jede Woche · Stammtische gegeneinander · Topf für die besten 3', status: 'live' },
       { id: 'turnier', icon: '🏆', name: 'Kneipen-Turnier', text: 'Vom Wirt geplant · K.-o., 1 gegen 1 · Preisgeld für die Besten', status: 'live' },
+      { id: 'poker', icon: '🃏', name: 'Poker-Abend', text: 'Texas Hold\'em · vom Wirt angekündigt · die Besten teilen sich den Topf', status: 'live' },
+      { id: 'wettbuero', icon: '🎟️', name: 'Wettbüro', text: 'Wetten auf laufende Spiele, Turniere und Fehden · Topf für die Richtigen', status: 'live' },
     ],
   },
 ];
 const katName = (k: Kategorie, i: number) => k.name ?? `Kategorie ${i + 1}`;
+
+// Kategorien auf- und zuklappen (gemerkt im Browser); neu: nur „Spiele“ ist offen
+const KAT_KEY = 'kneipe-kategorien-offen';
+const openKats = (): Set<string> => { try { const x = JSON.parse(localStorage.getItem(KAT_KEY) ?? 'null'); if (Array.isArray(x)) return new Set(x.map(String)); } catch { /* neu */ } return new Set(['spiele']); };
+const saveKats = (s: Set<string>) => localStorage.setItem(KAT_KEY, JSON.stringify([...s]));
+
+/** Blinkender Punkt ganz oben: ein angekündigter oder laufender Poker-Abend. */
+export function paintPokerSpot(app: HTMLElement) {
+  const box = app.querySelector<HTMLElement>('#pokerspot');
+  if (!box) return;
+  const p = ticker()?.poker;
+  if (!p) { box.innerHTML = ''; box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+  const html = `<button class="btn primary big spot pokerspot" data-go="poker" type="button"><span class="newdot" aria-hidden="true"></span>🃏 ${esc(p.name)}
+    <small>${p.state === 'laeuft' ? (p.myTurn ? '▶ Du bist am Zug!' : '🔴 Poker-Abend läuft gerade') : `Poker-Abend · ${when(p.start)} Uhr · ${p.count}/${p.max} Plätze${p.me ? ' · ✓ du bist dabei' : p.buyIn ? ` · Buy-in ${p.buyIn} Korken` : ' · gratis'}`}</small></button>`;
+  if (box.innerHTML !== html) box.innerHTML = html;
+}
 
 /** Logo der Kneipe im Stil des Leberschuss-Logos. */
 export const KNEIPE_LOGO = `<div class="brand"><span class="leber">KNEIPE</span></div>`;
 
 export interface KneipeActions {
   /** Zu einer Seite der App (login, account, friends, support, tische = Stammtische, menu = Leberschuss). */
-  go: (to: 'login' | 'account' | 'friends' | 'support' | 'tische' | 'menu' | 'shop' | 'dart' | 'billard' | 'automaten' | 'tresen' | 'quiz' | 'admin' | 'klau' | 'turnier' | 'maexchen' | 'werbinich' | 'nachrichten') => void;
+  go: (to: 'login' | 'account' | 'friends' | 'support' | 'tische' | 'menu' | 'shop' | 'dart' | 'billard' | 'automaten' | 'tresen' | 'quiz' | 'admin' | 'klau' | 'turnier' | 'maexchen' | 'werbinich' | 'nachrichten' | 'wettbuero' | 'lotto' | 'rubbel' | 'poker' | 'brauerei') => void;
   /** Tagesbonus abholen. */
   bonus: () => void;
   /** „Bald verfügbar“ anklicken (nur Betreiber). */
@@ -90,15 +118,17 @@ export function renderKneipe(app: HTMLElement, a: AccountView | null, act: Kneip
     : `<button class="btn spot soon ${admin ? 'open' : ''}" data-spot="${s.id}" type="button" ${admin ? '' : 'aria-disabled="true"'}>
         <span class="sname">${s.icon} ${esc(s.name)}</span><span class="tag">${admin ? `🔧 ${s.progress ?? 0} %` : 'Bald verfügbar'}</span><small>${esc(s.text)}</small></button>`;
   keepScroll(app, 'kneipe');
+  const open = openKats();
   app.innerHTML = `
   <div class="screen">${WALL}
     <div class="logo">${KNEIPE_LOGO}${scarf('★ Komm rein, setz dich ★')}<p class="tagline">Spiele, Freunde und ein Bier – alles an einem Tresen</p></div>
     <div class="card stack">${acct}</div>
+    <div class="card stack pokerbox hidden" id="pokerspot"></div>
     <div class="card stack wantedcard hidden" id="wanted"></div>
-    ${KATEGORIEN.map((k, i) => `<div class="card stack kat">
-      <h3>${k.icon} ${esc(katName(k, i))}${k.name ? '' : ' <span class="tag">Name folgt</span>'}</h3>
-      ${k.spots.map(spot).join('')}
-    </div>`).join('')}
+    ${KATEGORIEN.map((k, i) => `<details class="card kat" data-kat="${k.id}" ${open.has(k.id) ? 'open' : ''}>
+      <summary><h3>${k.icon} ${esc(katName(k, i))}${k.name ? '' : ' <span class="tag">Name folgt</span>'}</h3><span class="katpeek" aria-hidden="true">${k.spots.map((s) => s.icon).join('')}</span><span class="katarrow" aria-hidden="true">▾</span></summary>
+      <div class="stack katbody">${k.spots.map(spot).join('')}</div>
+    </details>`).join('')}
     <div class="card stack">
       ${a ? `<button class="btn ghost" data-go="support" type="button">${admin ? '📥 Postfach<span class="sbadge"></span>' : '💬 Hilfe & Vorschläge'}</button>`
         : '<button class="btn ghost" data-go="support" type="button">💬 Hilfe & Vorschläge<small>Mit Konto</small></button>'}
@@ -106,7 +136,14 @@ export function renderKneipe(app: HTMLElement, a: AccountView | null, act: Kneip
     </div>
     <p class="footnote">Hier wird nur virtuell getrunken. Im echten Leben: Wasser zwischendurch und Prost mit Verstand. 🍺</p>
   </div>`;
-  app.querySelectorAll<HTMLButtonElement>('[data-go]').forEach((b) => (b.onclick = () => act.go(b.dataset.go as Parameters<KneipeActions['go']>[0])));
+  paintPokerSpot(app);
+  app.querySelectorAll<HTMLDetailsElement>('details[data-kat]').forEach((d) => d.addEventListener('toggle', () => {
+    const s = openKats();
+    if (d.open) s.add(d.dataset.kat!); else s.delete(d.dataset.kat!);
+    saveKats(s);
+  }));
+  app.querySelector<HTMLElement>('#pokerspot')!.onclick = (e) => { if ((e.target as HTMLElement).closest('[data-go]')) act.go('poker'); };
+  app.querySelectorAll<HTMLButtonElement>('[data-go]:not(#pokerspot [data-go])').forEach((b) => (b.onclick = () => act.go(b.dataset.go as Parameters<KneipeActions['go']>[0])));
   app.querySelector<HTMLButtonElement>('#bonus')?.addEventListener('click', act.bonus);
   void paintWanted(app);
   app.querySelectorAll<HTMLButtonElement>('[data-spot]').forEach((b) => (b.onclick = () => {

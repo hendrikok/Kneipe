@@ -8,6 +8,7 @@ import {
 import { Account, AuthError, addKorken, saveAccounts, takeKorken } from './accounts';
 import { happyFactor } from './happyhour';
 import { rng } from './casino';
+import { tapExtra } from './brauerei';
 
 interface Shift { id: string; orders: Order[]; served: number[]; tips: number; started: number; lastServe: number }
 const shifts = new Map<string, Shift>();
@@ -80,7 +81,9 @@ export function serve(a: Account, shiftId: unknown, orderId: unknown, quality: u
   s.lastServe = Date.now();
   s.served.push(o.id);
   const g = GUESTS.find((x) => x.id === o.guest)!;
-  const tip = tipFor(g, q, a.tresen.up.glaeser ?? 0) * happyFactor();
+  const base = tipFor(g, q, a.tresen.up.glaeser ?? 0) * happyFactor();
+  // Hausbier am Zapfhahn: mehr Trinkgeld
+  const tip = base + tapExtra(a, base);
   s.tips += tip;
   if (tip) addKorken(a, tip, '');
   const done = s.served.length >= s.orders.length;

@@ -1,13 +1,14 @@
 // Glücksspielautomaten in der Ecke: ein Automat zum Auswählen (wie ein einarmiger Bandit),
-// darin Kneipen-Walze (3×3, bis 5 Linien, Joker, Freirunden, Risikoleiter), Blackjack und Roulette.
+// darin Kneipen-Walze (3×3, bis 5 Linien, Joker, Freirunden, Risikoleiter), Blackjack, Roulette und Pferderennen.
 // Gespielt wird nur um Korken – die gibt es nie für Geld und man kann sie nicht auszahlen lassen.
 // Alle Ergebnisse würfelt der Server aus; der Browser zeigt sie nur an.
 import {
-  BJ_BETS, ROU_CHIPS, ROU_MAX, ROU_RED, ROU_WHEEL, SLOT_BETS, SLOT_FACE, SLOT_FREE, SLOT_LINES, SLOT_LINE_COUNTS, SLOT_PAY, SLOT_RISK_MAX, SLOT_SYMS,
+  BJ_BETS, HORSES, HORSE_BETS, horseChance, type RaceResult, ROU_CHIPS, ROU_MAX, ROU_RED, ROU_WHEEL, SLOT_BETS, SLOT_FACE, SLOT_FREE, SLOT_LINES, SLOT_LINE_COUNTS, SLOT_PAY, SLOT_RISK_MAX, SLOT_SYMS,
   STAKE_LIMIT_DAY, cardLabel, fmtKorken, handValue, rouKey, rouPay, type BlackjackView, type Card, type RouKind, type SlotSym,
 } from '../shared/korken';
-import { api, currentAccount } from './auth';
-import { korkenCall, korkenPill, paintKorken } from './shop';
+import type { AccountView } from '../shared/types';
+import { api, currentAccount, patchAccount } from './auth';
+import { holdKorken, korkenCall, korkenPill, paintKorken } from './shop';
 import { WALL, esc, keepScroll, kk, toast } from './ui';
 
 const LIMIT_NOTE = `Höchstens ${fmtKorken(STAKE_LIMIT_DAY)} Einsatz pro Tag an den Automaten. Korken sind nur Spielgeld: nicht kaufbar, nicht auszahlbar.`;
@@ -15,12 +16,13 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const bulbs = (n: number) => `<span class="bulbs" aria-hidden="true">${'<i></i>'.repeat(n)}</span>`;
 
 // ---------------------------------------------------------------- Auswahl-Automat
-type Pick = 'slots' | 'blackjack' | 'roulette';
+type Pick = 'slots' | 'blackjack' | 'roulette' | 'pferde';
 export interface AutomatenActions { back: () => void; go: (to: Pick | 'shop') => void }
 const GAMES: { id: Pick; icon: string; name: string; text: string }[] = [
   { id: 'slots', icon: '🎰', name: 'Kneipen-Walze', text: '3×3 Walzen · bis 5 Linien · Joker · Freirunden · Risikoleiter' },
   { id: 'blackjack', icon: '🃏', name: 'Blackjack', text: 'Gegen die Bank · Blackjack zahlt 3:2 · Verdoppeln' },
   { id: 'roulette', icon: '🎡', name: 'Roulette', text: 'Europäisch, eine Null · Zahl zahlt 35:1 · bis 500 pro Dreh' },
+  { id: 'pferde', icon: '🏇', name: 'Pferderennen', text: 'Sechs Pferde · Favorit oder Außenseiter · bis 15-fach' },
 ];
 const PICK_KEY = 'kneipe-automat-wahl';
 
@@ -574,4 +576,84 @@ export function renderRoulette(app: HTMLElement, back: () => void): () => void {
   draw();
   api<{ last: number[] }>('/api/roulette').then((v) => { if (alive && v.last.length && !lastNums.length) { lastNums = v.last; draw(); } }).catch(() => {});
   return stop;
+}
+
+// ---------------------------------------------------------------- Pferderennen
+const HORSE_KEY = 'kneipe-pferd';
+const HBET_KEY = 'kneipe-pferd-einsatz';
+export function renderPferde(app: HTMLElement, back: () => void): () => void {
+  let horse = Math.min(HORSES.length - 1, Math.max(0, Number(localStorage.getItem(HORSE_KEY)) || 0));
+  let bet = Number(localStorage.getItem(HBET_KEY)) || 10;
+  if (!HORSE_BETS.includes(bet)) bet = 10;
+  let race: RaceResult | null = null;
+  let running = false;
+  let alive = true;
+  let raf = 0;
+  const pct = (i: number) => `${Math.round(horseChance(i) * 1000) / 10} %`;
+
+  const draw = () => {
+    if (!alive) return;
+    const a = currentAccount();
+    if (!a) return back();
+    keepScroll(app, 'pferde');
+    const place = (i: number) => (race && !running ? race.order.indexOf(i) + 1 : 0);
+    app.innerHTML = `<div class="screen">${WALL}
+      <div class="card stack"><div class="hrow"><h2 style="margin:0">🏇 Pferderennen</h2>${korkenPill(a)}</div>
+        <div class="track" id="track">${HORSES.map((h, i) => `<div class="lane ${i === horse ? 'mine' : ''}">
+          <span class="lnum" style="background:${h.color}">${i + 1}</span>
+          <span class="runner" data-h="${i}" style="--c:${h.color}"><span class="hemo">🏇</span></span>
+          ${place(i) ? `<span class="hplace p${place(i)}">${place(i)}.</span>` : ''}</div>`).join('')}<span class="finish"></span></div>
+        <p class="rres" id="hres" aria-live="polite">${race && !running ? (race.win ? `🎉 ${esc(HORSES[race.horse].name)} gewinnt! <b>+${fmtKorken(race.win)}</b>` : `${esc(HORSES[race.order[0]].name)} gewinnt. Dein Pferd wurde ${race.order.indexOf(race.horse) + 1}.`) : running ? 'Und los geht’s …' : 'Wähl ein Pferd und setz Korken.'}</p>
+        <div class="hpick">${HORSES.map((h, i) => `<button type="button" class="hbtn ${i === horse ? 'on' : ''}" data-horse="${i}" ${running ? 'disabled' : ''}>
+          <span class="lnum" style="background:${h.color}">${i + 1}</span><b>${esc(h.name)}</b><small>Quote ${h.quote.toLocaleString('de-DE')} · ${pct(i)}</small></button>`).join('')}</div>
+        <label class="field">Einsatz</label>
+        <div class="seg chips">${HORSE_BETS.map((c) => `<button type="button" class="${c === bet ? 'on' : ''}" data-hbet="${c}" ${running ? 'disabled' : ''}>${kk(c)}</button>`).join('')}</div>
+        <button class="btn primary big" id="hgo" type="button" ${running ? 'disabled' : ''}>🏁 ${esc(HORSES[horse].name)} · ${bet} Korken → ${fmtKorken(Math.floor(bet * HORSES[horse].quote))}</button>
+      </div>
+      <div class="card stack"><p class="muted small-note" style="margin:0">Gewinnt dein Pferd, bekommst du Einsatz × Quote. Favoriten gewinnen öfter, Außenseiter zahlen mehr. ${LIMIT_NOTE}</p>
+        <button class="btn ghost" id="back" type="button">← Zum Automaten</button></div></div>`;
+    app.querySelector<HTMLButtonElement>('#back')!.onclick = () => { alive = false; cancelAnimationFrame(raf); back(); };
+    app.querySelectorAll<HTMLButtonElement>('[data-horse]').forEach((b) => (b.onclick = () => { horse = Number(b.dataset.horse); localStorage.setItem(HORSE_KEY, String(horse)); race = null; draw(); }));
+    app.querySelectorAll<HTMLButtonElement>('[data-hbet]').forEach((b) => (b.onclick = () => { bet = Number(b.dataset.hbet); localStorage.setItem(HBET_KEY, String(bet)); draw(); }));
+    app.querySelector<HTMLButtonElement>('#hgo')!.onclick = go;
+    if (race && !running) place0();
+  };
+  /** Nach dem Rennen: alle Pferde im Ziel. */
+  const place0 = () => app.querySelectorAll<HTMLElement>('.runner').forEach((r) => (r.style.left = 'calc(100% - 40px)'));
+
+  const go = async () => {
+    if (running) return;
+    running = true;
+    race = null;
+    draw();
+    let r: RaceResult;
+    try {
+      const x = await api<RaceResult & { me: AccountView }>('/api/pferde/race', { horse, bet });
+      holdKorken(x.korken - x.win); // Gewinn erst im Ziel zeigen
+      patchAccount(x.me);
+      r = x;
+    }
+    catch (e) { running = false; toast((e as Error).message, 'error'); return draw(); }
+    if (!alive) return;
+    const speed = reduced() ? 8 : 1;
+    const phase = HORSES.map(() => Math.random() * 6);
+    const t0 = performance.now();
+    const runners = [...app.querySelectorAll<HTMLElement>('.runner')];
+    const end = Math.max(...r.times);
+    const frame = (now: number) => {
+      if (!alive) return;
+      const t = (now - t0) * speed;
+      runners.forEach((el, i) => {
+        const u = Math.min(1, t / r.times[i]);
+        const p = Math.min(1, u + 0.06 * Math.sin(Math.PI * u) * Math.sin(t / (380 + i * 55) + phase[i]));
+        el.style.left = `calc(${(p * 100).toFixed(2)}% - ${(p * 40).toFixed(1)}px)`;
+        el.classList.toggle('gallop', u < 1);
+      });
+      if (t < end + 300) raf = requestAnimationFrame(frame);
+      else { race = r; running = false; holdKorken(null); if (r.win) toast(`🏇 ${HORSES[r.horse].name} gewinnt – +${fmtKorken(r.win)}!`, 'big'); draw(); }
+    };
+    raf = requestAnimationFrame(frame);
+  };
+  draw();
+  return () => { alive = false; cancelAnimationFrame(raf); holdKorken(null); };
 }

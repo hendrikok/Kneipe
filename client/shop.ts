@@ -7,13 +7,16 @@ import { listen } from './net';
 import { KK, WALL, esc, keepScroll, toast } from './ui';
 
 /** Korken-Stand als kleines Schild (data-korken wird live aktualisiert). */
-export const korkenPill = (a: AccountView | null) => (a ? `<span class="kpill" title="Deine Korken">${KK}<span data-korken>${numKorken(a.korken)}</span></span>` : '');
+let held: number | null = null;
+export const korkenPill = (a: AccountView | null) => (a ? `<span class="kpill" title="Deine Korken">${KK}<span data-korken>${numKorken(held ?? a.korken)}</span></span>` : '');
 
 /** Alle Korken-Schilder auf der Seite neu beschriften. */
 export function paintKorken() {
   const a = currentAccount();
-  if (a) document.querySelectorAll('[data-korken]').forEach((el) => (el.textContent = numKorken(a.korken)));
+  if (a) document.querySelectorAll('[data-korken]').forEach((el) => (el.textContent = numKorken(held ?? a.korken)));
 }
+/** Anzeige kurz auf einem Stand festhalten (Rubbellos noch nicht aufgedeckt, Rennen läuft noch), null = wieder echt. */
+export function holdKorken(n: number | null) { held = n; paintKorken(); }
 
 // Gewinne, Runden vom Stammtisch usw. kommen live: Stand übernehmen und kurz zeigen
 listen({

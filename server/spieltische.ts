@@ -9,7 +9,7 @@ import {
 import { Account, AuthError, addKorken, avatarUrl, byId, saveAccounts, today } from './accounts';
 import { rng, stake as takeStake } from './casino';
 import { bountyOn, gameEncounter } from './klau';
-import { dropMarket, openMarket, settleMarket, wettView } from './wetten';
+import { dropMarket, openMarket, settleMarket } from './wetten';
 import { happyFactor } from './happyhour';
 import { WER_MAX_LEN, WER_Q_LEN, correctFigur, guessIn, randomFigur, sameFigur } from '../shared/werbinich';
 import { BillardState, applyShot, botShot, canPlace, cueSpot, rack, simulate } from '../shared/billard';
@@ -28,6 +28,7 @@ const OFFLINE_MS = 6_000;
 const BOT_MS = () => 900 + rng(900);
 const MAX_PLAYERS = { maexchen: 6, dart: 4, billard: 2, werbinich: 8 };
 const GAME_NAME: Record<TableGame, string> = { maexchen: 'Mäxchen', dart: 'Dart', billard: 'Billard', werbinich: 'Wer bin ich?' };
+const GAME_ICON: Record<TableGame, string> = { maexchen: '🎲', dart: '🎯', billard: '🎱', werbinich: '🤔' };
 const BOT_NAMES = ['Hotte', 'Uschi', 'Günni', 'Moni', 'Ede', 'Rita', 'Kalle', 'Hanne'];
 const SCATTER = { human: 0.055, leicht: 0.16, mittel: 0.1, schwer: 0.065 } as const;
 /** Bonus-Korken bei Dart-Siegen (zusätzlich zum Topf, mit Tageslimit). */
@@ -246,8 +247,13 @@ export class Table {
       else { p.rest = this.mode === '301' ? DART_START : 0; p.darts = 0; }
     }
     if (!this.solo) {
-      openMarket(this.betKey, 'Wer gewinnt?',
-        this.players.map((p) => ({ id: p.id, label: p.name })), this.players.filter((p) => !p.bot).map((p) => p.id));
+      // Wettbüro: wer gewinnt?
+      openMarket(this.betKey, {
+        kind: this.tourney ? 'turnier' : 'spiel',
+        title: this.tourney ? `🏆 ${this.tourney.name}` : `${GAME_ICON[this.game]} ${GAME_NAME[this.game]} · Tisch ${this.code}`,
+        sub: `${this.tourney ? `${GAME_ICON[this.game]} ${GAME_NAME[this.game]} · ` : ''}${this.players.map((p) => p.name).join(' gegen ')}`,
+        watch: { code: this.code, game: this.game },
+      }, this.players.map((p) => ({ id: p.id, label: p.name })), this.players.filter((p) => !p.bot).map((p) => p.id));
     }
     this.turn = rng(this.players.length);
     if (this.game === 'dart') this.turn = 0;
@@ -722,7 +728,7 @@ export class Table {
     const me = this.current();
     return {
       code: this.code, game: this.game, mode: this.game === 'dart' ? this.mode : undefined, host: this.host, stake: this.stake, pot: this.pot,
-      watchers: this.watchers.size, watching: this.watchers.has(forId), wette: this.solo ? null : wettView(this.betKey),
+      watchers: this.watchers.size, watching: this.watchers.has(forId),
       tourney: this.tourney?.name ?? null,
       phase: this.phase, solo: this.solo, isPublic: this.isPublic, max: MAX_PLAYERS[this.game], turn: this.phase === 'play' ? me?.id ?? null : null, deadline: this.deadline, winner: this.winner,
       log: this.log.slice(-12),

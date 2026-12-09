@@ -52,6 +52,14 @@ function paint() {
     const info = tu.state === 'laeuft' ? 'läuft gerade' : `${when(tu.start)} · ${tu.count}/${tu.max}${tu.fee ? ` · ${tu.fee} Korken` : ' · gratis'}`;
     parts.push(`<button class="tk turnier" type="button" data-tk="turnier" title="${esc(tu.name)} · ${TURNIER_GAME_NAME[tu.game]} · ${info}">🏆 <b class="tkname">${esc(tu.name)}</b><span class="tkinfo"><span class="tkg">${TURNIER_GAME_NAME[tu.game]} · </span>${info}</span>${action}</button>`);
   }
+  const po = t?.poker;
+  if (po) {
+    const action = po.state === 'laeuft'
+      ? po.myTurn ? '<span class="tkbtn hot">▶ Du bist dran!</span>' : `<span class="tkbtn">${po.me ? 'Zum Tisch' : 'Zuschauen'}</span>`
+      : po.me ? '<span class="tkok">✓ dabei</span>' : `<span class="tkbtn">${po.count < po.max ? 'Platz nehmen' : 'Ansehen'}</span>`;
+    const info = po.state === 'laeuft' ? 'läuft gerade' : `${when(po.start)} · ${po.count}/${po.max}${po.buyIn ? ` · ${po.buyIn} Korken` : ' · gratis'}`;
+    parts.push(`<button class="tk poker blink" type="button" data-tk="poker" title="${esc(po.name)} · Texas Hold'em · ${info}">🃏 <b class="tkname">${esc(po.name)}</b><span class="tkinfo"><span class="tkg">Texas Hold'em · </span>${info}</span>${action}</button>`);
+  }
   const show = parts.length > 0 && !hidden;
   bar.classList.toggle('hidden', !show);
   document.body.classList.toggle('has-topbar', show);
@@ -69,7 +77,7 @@ async function refresh() {
 }
 
 /** Leiste anlegen; openTurnier öffnet die Turnierseite. */
-export function initTicker(openTurnier: () => void) {
+export function initTicker(openTurnier: () => void, openPoker: () => void = () => {}) {
   bar = document.createElement('div');
   bar.id = 'topbar';
   bar.className = 'topbar hidden';
@@ -87,11 +95,15 @@ export function initTicker(openTurnier: () => void) {
     const h = data?.happy;
     if (h?.until) toast(`🍻 Happy Hour${h.special ? ' – vom Wirt ausgerufen' : ''}! Doppelte Korken für Leberschuss, Dart-Bonus, Trinkgeld und Tagesbonus – bis ${hhmm(h.until)} Uhr. (Fest: ${HAPPY_TEXT})`, 'info');
   };
-  bar.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-tk="turnier"]')) openTurnier(); });
+  bar.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.closest('[data-tk="turnier"]')) openTurnier();
+    else if (t.closest('[data-tk="poker"]')) openPoker();
+  });
   // Mehrere Anstöße kurz hintereinander (Leiste + Turnier-Nachricht) = ein Abruf
   let soon: ReturnType<typeof setTimeout> | null = null;
   const refreshSoon = () => { if (!soon) soon = setTimeout(() => { soon = null; void refresh(); }, 200); };
-  listen({ ticker: refreshSoon, turnier: refreshSoon });
+  listen({ ticker: refreshSoon, turnier: refreshSoon, poker: refreshSoon });
   onAuth(refresh);
   setInterval(() => { if (!document.hidden) paint(); }, 30_000);
   setInterval(() => { if (!document.hidden) void refresh(); }, 5 * 60_000);

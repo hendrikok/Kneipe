@@ -6,6 +6,7 @@ import { START_KORKEN } from '../shared/korken';
 import { KK, WALL, esc, toast } from './ui';
 import { korkenCall, paintKorken } from './shop';
 import { HAPPY, HAPPY_TEXT, TURNIER_BONUS_MAX, TURNIER_FEE_MAX, TURNIER_GAMES, TURNIER_GAME_NAME, TURNIER_SIZES, TURNIER_SPLIT_TEXT, type HappyView, type TurnierSplit, type TurnierView } from '../shared/events';
+import { POKER, pokerSplit, type PokerView } from '../shared/poker';
 import { refreshTicker, ticker, when } from './ticker';
 
 interface AdminTisch { id: string; name: string; icon: string; kasse: number; members: number }
@@ -16,6 +17,8 @@ export function renderAdmin(app: HTMLElement, back: () => void): () => void {
   let v: AdminView | null = null;
   let turniere: TurnierView[] = [];
   const loadTurniere = () => api<{ list: TurnierView[] }>('/api/turnier').then((r) => { turniere = r.list; draw(); }).catch(() => {});
+  let abende: PokerView[] = [];
+  const loadPoker = () => api<{ list: PokerView[] }>('/api/poker').then((r) => { abende = r.list; draw(); }).catch(() => {});
 
   const draw = () => {
     if (!alive) return;
@@ -40,6 +43,7 @@ export function renderAdmin(app: HTMLElement, back: () => void): () => void {
         <button class="btn primary" type="submit">🎁 In die Kasse legen</button>` : '<p class="muted" style="margin:0">Es gibt noch keinen Stammtisch.</p>'}</form>
       ${happyCard()}
       ${turnierCard()}
+      ${pokerCard()}
       <div class="card stack"><h3>🧹 Eigenes Konto zurücksetzen</h3>
         <p class="muted">Setzt <b>nur dein Konto</b> auf Anfang: ${START_KORKEN} Korken, alles Gekaufte (Accessoires, Korken, Flaschen, Walzen-Designs) weg, Statistik und Titel auf null, Tresen neu, Tagesbonus wieder frei. Deinen Stammtisch verlässt du (bist du allein, ist er weg), das Quiz dieser Woche darfst du nochmal spielen. Name, Passwort, Anmeldung, Freunde und <b>alle Betreiber-Rechte bleiben</b>.</p>
         <button class="btn ghost" id="resetself" type="button">🧹 Mein Konto zurücksetzen</button></div>
@@ -56,6 +60,7 @@ export function renderAdmin(app: HTMLElement, back: () => void): () => void {
     }));
     app.querySelector<HTMLButtonElement>('#back')!.onclick = () => { stop(); back(); };
     wireTurnier();
+    wirePoker();
     app.querySelector<HTMLButtonElement>('#resetself')!.onclick = async () => {
       if (!confirm('Dein Konto wirklich auf Anfang setzen? Korken, Gekauftes, Statistik und Stammtisch sind danach weg – das lässt sich nicht rückgängig machen. Die Betreiber-Rechte bleiben.')) return;
       try {
@@ -159,9 +164,62 @@ export function renderAdmin(app: HTMLElement, back: () => void): () => void {
     act('data-tstart', '/api/admin/turnier/start', (t) => `„${t.name}" jetzt sofort starten (${t.players.length} angemeldet)?`, '▶ Turnier gestartet');
     act('data-tcancel', '/api/admin/turnier/cancel', (t) => `„${t.name}" absagen? Alle bekommen ihr Startgeld zurück.`, 'Turnier abgesagt');
   };
+  /** Poker-Abend planen: Name, Datum + Uhrzeit, Plätze, Buy-in, Extra-Preisgeld, Ansage. */
+  const pokerCard = () => {
+    const d = new Date(Date.now() + 86_400_000);
+    d.setHours(20, 0, 0, 0);
+    const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const open = abende.filter((p) => p.state === 'geplant' || p.state === 'laeuft');
+    return `<form class="card stack" id="fpoker"><h3>🃏 Poker-Abend planen</h3>
+      <p class="muted" style="margin:0">Texas Hold'em als Turnier: Alle starten mit ${POKER.chips} Spielchips, die Blinds steigen alle ${POKER.levelMs / 60_000} Minuten, wer blank ist, fliegt raus. Der Abend blinkt bei allen oben auf der Startseite. Preisgeld: bis 3 Spieler alles an den Sieger, 4–5: 70/30, ab 6: 60/30/10.</p>
+      <label class="field" for="poname">Name</label>
+      <input id="poname" class="text" maxlength="40" placeholder="z. B. Freitags-Pokerrunde" required>
+      <div class="row2"><div><label class="field" for="poday">Datum</label><input id="poday" class="text" type="date" value="${day}" required></div>
+        <div><label class="field" for="potime">Uhrzeit</label><input id="potime" class="text" type="time" value="20:00" required></div></div>
+      <div class="row2"><div><label class="field" for="pomax">Plätze</label><select id="pomax" class="text">${POKER.sizes.map((n) => `<option value="${n}" ${n === 6 ? 'selected' : ''}>${n} Spieler</option>`).join('')}</select></div>
+        <div><label class="field" for="pobuy">Buy-in (Korken)</label><input id="pobuy" class="text" type="number" inputmode="numeric" min="0" max="${POKER.buyInMax}" value="50" required></div></div>
+      <label class="field" for="pobonus">Extra vom Wirt (Korken)</label><input id="pobonus" class="text" type="number" inputmode="numeric" min="0" max="${POKER.bonusMax}" value="0">
+      <label class="field" for="potext">Ansage (optional)</label>
+      <input id="potext" class="text" maxlength="200" placeholder="z. B. Krawatte Pflicht!">
+      <button class="btn primary" type="submit">📣 Poker-Abend ankündigen</button>
+      ${open.length ? `<div class="divider">geplant & laufend</div>${open.map((p) => `<div class="aturnier"><div><b>${esc(p.name)}</b><small>${when(p.start)} Uhr · ${p.players.length}/${p.max} · Buy-in ${p.buyIn} · Topf ${p.prize} (${pokerSplit(Math.max(2, p.players.length)).join('/')} %)${p.state === 'laeuft' ? ' · läuft' : ''}</small></div>
+        <div class="row">${p.state === 'geplant' ? `<button class="btn small" type="button" data-pstart="${p.id}">▶ Jetzt starten</button>` : ''}<button class="btn small ghost" type="button" data-pcancel="${p.id}">Absagen</button></div></div>`).join('')}` : ''}
+    </form>`;
+  };
+  const wirePoker = () => {
+    const f = app.querySelector<HTMLFormElement>('#fpoker');
+    if (!f) return;
+    const val = (id: string) => f.querySelector<HTMLInputElement | HTMLSelectElement>(`#${id}`)!.value;
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      const start = new Date(`${val('poday')}T${val('potime')}`).getTime();
+      const body = { name: val('poname'), start, max: Number(val('pomax')), buyIn: Number(val('pobuy')), bonus: Number(val('pobonus') || 0), text: val('potext') };
+      if (!confirm(`„${body.name}“ für ${when(start)} Uhr ankündigen? Alle sehen es sofort oben.`)) return;
+      try {
+        abende = (await api<{ list: PokerView[] }>('/api/admin/poker', body)).list;
+        await refreshTicker();
+        toast('📣 Poker-Abend angekündigt', 'info');
+        draw();
+      } catch (err) { toast((err as Error).message, 'error'); }
+    };
+    const act = (sel: string, path: string, ask: (p: PokerView) => string, done: string) =>
+      f.querySelectorAll<HTMLButtonElement>(`[${sel}]`).forEach((b) => (b.onclick = async () => {
+        const p = abende.find((x) => x.id === b.getAttribute(sel));
+        if (!p || !confirm(ask(p))) return;
+        try {
+          abende = (await api<{ list: PokerView[] }>(path, { id: p.id })).list;
+          await refreshTicker();
+          toast(done, 'info');
+          draw();
+        } catch (err) { toast((err as Error).message, 'error'); }
+      }));
+    act('data-pstart', '/api/admin/poker/start', (p) => `„${p.name}“ jetzt sofort starten (${p.players.length} angemeldet)?`, '▶ Poker-Abend gestartet');
+    act('data-pcancel', '/api/admin/poker/cancel', (p) => `„${p.name}“ absagen? Alle bekommen ihr Buy-in zurück.`, 'Poker-Abend abgesagt');
+  };
   const stop = () => { alive = false; };
   draw();
   void loadTurniere();
+  void loadPoker();
   api<AdminView>('/api/admin').then((r) => { v = r; draw(); }).catch((e) => { toast((e as Error).message, 'error'); back(); });
   return stop;
 }

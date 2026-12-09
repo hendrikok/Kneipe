@@ -13,7 +13,7 @@ import { ShotInput } from './input';
 import { DrinkPanel, FAIL_SHORT } from './minigames';
 import { AimMsg, call, listen, me, mySeat, mySeats, net, request, socket } from './net';
 import { Aim, COLORS, View, draw, dropLayers } from './render';
-import { TEAM_NAME, avatarHtml, esc, iconLabel, toast, wettHtml, wireWette } from './ui';
+import { TEAM_NAME, avatarHtml, esc, iconLabel, toast } from './ui';
 
 export interface GameActions {
   /** Raum verlassen und zurück ins Menü. */
@@ -130,9 +130,8 @@ export class GameScreen {
   constructor(app: HTMLElement, s: GameState, private actions: GameActions) {
     app.innerHTML = `<div id="game"><canvas></canvas><div class="hud top"></div><div class="banner"></div>
       <div class="hud bottom"><div class="log"></div><div class="hint"></div>
-        <div class="hbtns"><button class="btn small ghost betbtn hidden" type="button" title="Als Zuschauer wetten">${iconLabel('💰 Wetten')}</button><button class="btn small ghost chatbtn" type="button" title="Chat"></button><button class="btn small ghost fcbtn hidden" type="button" title="Wie viele Schlücke braucht ein Spieler noch, bis sein Bier leer ist?">${iconLabel('🔮 Prognose')}</button><button class="btn small ghost reactbtn" type="button" title="Emoji werfen">${iconLabel('😀 Emojis')}</button><button class="btn small ghost musicbtn" type="button" title="Kurven-Radio (Spotify)"></button><button class="btn small ghost soundbtn" type="button" title="Sound und Ansagen"></button><button class="btn small ghost quit" type="button" title="Verlassen">${iconLabel('✕ Verlassen')}</button></div></div>
+        <div class="hbtns"><button class="btn small ghost chatbtn" type="button" title="Chat"></button><button class="btn small ghost fcbtn hidden" type="button" title="Wie viele Schlücke braucht ein Spieler noch, bis sein Bier leer ist?">${iconLabel('🔮 Prognose')}</button><button class="btn small ghost reactbtn" type="button" title="Emoji werfen">${iconLabel('😀 Emojis')}</button><button class="btn small ghost musicbtn" type="button" title="Kurven-Radio (Spotify)"></button><button class="btn small ghost soundbtn" type="button" title="Sound und Ansagen"></button><button class="btn small ghost quit" type="button" title="Verlassen">${iconLabel('✕ Verlassen')}</button></div></div>
       <div class="fcbar hidden"><div class="fctitle">🔮 Wie viele Schlücke noch bis leer?</div><div class="fcseats"></div><div class="fcout">Wähl einen Spieler.</div></div>
-      <div class="betbar hidden"></div>
       <div class="reactbar hidden">${REACTIONS.map((e) => `<button type="button" data-emoji="${e}">${e}</button>`).join('')}</div>
       <div class="ovl"></div><div class="callouts"></div><div class="floats"></div></div>`;
     this.root = app.querySelector('#game')!;
@@ -173,14 +172,6 @@ export class GameScreen {
       socket.emit('react', { emoji: b.dataset.emoji }, () => {});
       b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
     }));
-    // Zuschauer-Wette
-    const betBtn = this.root.querySelector<HTMLButtonElement>('.betbtn')!;
-    betBtn.onclick = () => {
-      const bb = this.root.querySelector<HTMLElement>('.betbar')!;
-      bb.classList.toggle('hidden');
-      betBtn.classList.toggle('on', !bb.classList.contains('hidden'));
-      this.paintWette();
-    };
     // Echt-Bier: Schluck-Prognose für einen ausgewählten Spieler
     this.fcBtn = this.root.querySelector<HTMLButtonElement>('.fcbtn')!;
     this.fcBar = this.root.querySelector<HTMLElement>('.fcbar')!;
@@ -233,7 +224,6 @@ export class GameScreen {
     window.addEventListener('resize', this.onResize);
     this.resize();
     this.render();
-    this.paintWette();
     this.raf = requestAnimationFrame(this.frame);
   }
 
@@ -287,30 +277,6 @@ export class GameScreen {
     }
     if (s.turn?.seat !== prev.turn?.seat || s.turn?.corkId !== prev.turn?.corkId) this.input.reset();
     this.render();
-    this.paintWette();
-  }
-
-  /** Wett-Knopf und -Panel: nur für Zuschauer (ohne Ecke) eines Online-Spiels. */
-  private wettKey = '';
-  private paintWette() {
-    const s = this.shown;
-    const w = s.wette;
-    const btn = this.root.querySelector<HTMLButtonElement>('.betbtn')!;
-    const bar = this.root.querySelector<HTMLElement>('.betbar')!;
-    const watcher = mySeats().length === 0;
-    const myName = me()?.name ?? '';
-    const show = !!w && watcher;
-    btn.classList.toggle('hidden', !show);
-    if (!show) { bar.classList.add('hidden'); this.wettKey = ''; return; }
-    const mine = w!.bets.find((b) => b.name === myName);
-    btn.classList.toggle('hot', w!.result === null && !mine && w!.closes > Date.now());
-    // Beim ersten Mal (Wette gerade auf) das Panel von selbst öffnen
-    const key = `${w!.closes}`;
-    if (key !== this.wettKey && w!.result === null && w!.closes > Date.now()) { bar.classList.remove('hidden'); btn.classList.add('on'); }
-    this.wettKey = key;
-    if (bar.classList.contains('hidden')) return;
-    bar.innerHTML = wettHtml(w!, myName, watcher);
-    wireWette(bar, (option, amount) => { call('bet', { option, amount }); });
   }
 
   /** Emoji fliegt von der Ecke des Absenders hoch. */

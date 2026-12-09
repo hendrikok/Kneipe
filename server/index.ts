@@ -10,15 +10,18 @@ import {
   Account, AuthError, DATA_DIR, acceptFriend, areFriends, avatarFile, avatarUrl, byId, byToken, changePassword, friendRequest, friendsView, leaderboardJson,
   addKorken, allNames, claimBonus, findByName, login, logout, register, removeAvatar, removeFriend, rename, resetProgress, setAvatar, setKorkenNotify, setLook, setSipsPerBeer, touchSeen, view,
 } from './accounts';
-import { bjDeal, bjDouble, bjHit, bjStand, blackjackState, collectRisk, forgetCasino, risiko, roulette, rouletteView, slotView, spin } from './casino';
+import { bjDeal, bjDouble, bjHit, bjStand, blackjackState, collectRisk, forgetCasino, horseRace, risiko, roulette, rouletteView, rubbel, slotView, spin } from './casino';
+import { buyLotto, lottoView, setLottoNotify, sweepLotto } from './lotto';
+import { cancelPoker, createPoker, joinPoker, leavePoker, pokerAct, pokerList, pokerTick, pokerTicker, recoverPoker, setPokerNotify, startPokerNow } from './poker';
 import { buy, equip, owns } from './shop';
 import { connectedChange, createTable, openTables, setTableEmit, sweepTables, tableByCode, tableOf, watchedBy } from './spieltische';
-import { placeBet } from './wetten';
+import { placeBet, recoverWetten, wettbuero } from './wetten';
 import { callHappy, happyFactor, happyNow, happyView } from './happyhour';
 import { forgetPush, hasPush, notify, prefsOf, publicKey as pushKey, setPrefs as setPushPrefs, subscribe as pushSubscribe, takeInbox, unsubscribe as pushUnsubscribe } from './push';
 import { blockDm, dmThread, dmUnread, dmView, readDm, sendDm } from './dms';
-import { cancelTurnier, createTurnier, joinTurnier, leaveTurnier, setTurnierNotify, startTurnierNow, sweepTurniere, turnierTicker, turniereView, watchTurnier } from './turnier';
+import { cancelTurnier, createTurnier, joinTurnier, leaveTurnier, setLeberschussTourney, setTurnierNotify, startTurnierNow, sweepTurniere, turnierTicker, turniereView, watchTurnier } from './turnier';
 import { buyGuest, buyUpgrade, collect, serve, startShift, tresenView } from './tresen';
+import { bottle, brauView, brew, buyKessel, dump } from './brauerei';
 import { answerQuiz, forgetQuiz, quizView, settle as settleQuiz, startQuiz } from './quiz';
 import { answerHeist, hitBrawl, hitHunt, klauOpen, klauView, setBounty, setKlauEmit, startBrawl, startHeist, startHunt, sweep as sweepKlau, wantedList } from './klau';
 import { deleteSupport, inbox, isAdmin, adminId, markRead, sendSupport, unread, unreadCount } from './support';
@@ -227,6 +230,10 @@ app.post('/api/dm/send', json, api((req, a) => {
   emitTo(a.id, 'dm', { with: to.id, msg, name: to.name, avatar: avatarUrl(to) });
   return { with: to.id, msg };
 }));
+// Wettbüro im Hinterzimmer: alle laufenden Wetten (Spiele, Turniere, Fehden) und wetten
+recoverWetten();
+app.get('/api/wettbuero', api((_req, a) => ({ list: wettbuero(a.id) })));
+app.post('/api/wettbuero/bet', json, api((req, a) => { placeBet(a, String(req.body?.key ?? ''), String(req.body?.option ?? ''), req.body?.amount); return { list: wettbuero(a.id), korken: a.korken }; }));
 // Einladungen-Ordner: ansehen (gilt als gelesen), einzelne wegwerfen, alle wegwerfen
 app.get('/api/invites', api((_req, a) => { const list = invitesOf(a.id, inviteAlive); markInvitesSeen(a.id); return { list }; }));
 app.post('/api/invites/dismiss', json, api((req, a) => { dismissInvite(a.id, req.body?.id, req.body?.code); return { list: invitesOf(a.id, inviteAlive) }; }));
@@ -241,6 +248,15 @@ app.post('/api/turnier/watch', json, api((req, a) => { watchTurnier(a, req.body?
 app.post('/api/admin/turnier', json, api((req, a) => { adminOnly(a); createTurnier(req.body ?? {}); return turniereView(a); }));
 app.post('/api/admin/turnier/cancel', json, api((req, a) => { adminOnly(a); cancelTurnier(req.body?.id); return turniereView(a); }));
 app.post('/api/admin/turnier/start', json, api((req, a) => { adminOnly(a); startTurnierNow(req.body?.id); return turniereView(a); }));
+// Poker-Abend: Betreiber plant, alle melden sich an und spielen
+const pokerOut = (a: Account | null) => ({ list: pokerList(a) });
+app.get('/api/poker', api((_req, a) => pokerOut(a ?? null), false));
+app.post('/api/poker/join', json, api((req, a) => { joinPoker(a, req.body?.id); return { ...pokerOut(a), me: meView(a) }; }));
+app.post('/api/poker/leave', json, api((req, a) => { leavePoker(a, req.body?.id); return { ...pokerOut(a), me: meView(a) }; }));
+app.post('/api/poker/act', json, api((req, a) => { pokerAct(a, req.body?.id, req.body?.action, req.body?.amount); return pokerOut(a); }));
+app.post('/api/admin/poker', json, api((req, a) => { adminOnly(a); createPoker(req.body ?? {}); return pokerOut(a); }));
+app.post('/api/admin/poker/cancel', json, api((req, a) => { adminOnly(a); cancelPoker(req.body?.id); return pokerOut(a); }));
+app.post('/api/admin/poker/start', json, api((req, a) => { adminOnly(a); startPokerNow(req.body?.id); return pokerOut(a); }));
 app.post('/api/shop/buy', json, api((req, a) => { buy(a, req.body?.id); pushFriends(a); return meView(a); }));
 app.post('/api/shop/equip', json, api((req, a) => { equip(a, req.body ?? {}); pushFriends(a); return meView(a); }));
 app.get('/api/slots', api((_req, a) => slotView(a)));
@@ -249,6 +265,11 @@ app.post('/api/slots/risiko', json, api((req, a) => ({ ...risiko(a, req.body?.ch
 app.post('/api/slots/collect', json, api((_req, a) => collectRisk(a)));
 app.get('/api/roulette', api((_req, a) => rouletteView(a)));
 app.post('/api/roulette/spin', json, api((req, a) => ({ ...roulette(a, req.body?.bets), me: meView(a) })));
+// Glücksspiel: Kneipen-Lotto, Rubbellose, Pferderennen (Automat)
+app.get('/api/lotto', api((_req, a) => lottoView(a)));
+app.post('/api/lotto/buy', json, api((req, a) => ({ ...buyLotto(a, req.body?.nums), me: meView(a) })));
+app.post('/api/rubbel/buy', json, api((req, a) => ({ ...rubbel(a, req.body?.id), me: meView(a) })));
+app.post('/api/pferde/race', json, api((req, a) => ({ ...horseRace(a, req.body?.horse, req.body?.bet), me: meView(a) })));
 app.get('/api/blackjack', api((_req, a) => ({ hand: blackjackState(a) })));
 app.post('/api/blackjack/deal', json, api((req, a) => ({ hand: bjDeal(a, req.body?.bet), me: meView(a) })));
 app.post('/api/blackjack/hit', json, api((_req, a) => ({ hand: bjHit(a), me: meView(a) })));
@@ -262,6 +283,12 @@ app.post('/api/tresen/upgrade', json, api((req, a) => { buyUpgrade(a, req.body?.
 app.post('/api/tresen/collect', json, api((_req, a) => ({ got: collect(a), view: tresenView(a) })));
 app.post('/api/tresen/shift', json, api((_req, a) => startShift(a)));
 app.post('/api/tresen/serve', json, api((req, a) => serve(a, req.body?.shift, req.body?.order, req.body?.quality)));
+// Hausbrauerei
+app.get('/api/brauerei', api((_req, a) => brauView(a)));
+app.post('/api/brauerei/brew', json, api((req, a) => ({ view: brew(a, req.body ?? {}), me: meView(a) })));
+app.post('/api/brauerei/bottle', json, api((req, a) => ({ ...bottle(a, req.body?.slot, req.body?.mode), me: meView(a) })));
+app.post('/api/brauerei/dump', json, api((req, a) => ({ view: dump(a, req.body?.slot), me: meView(a) })));
+app.post('/api/brauerei/kessel', json, api((_req, a) => ({ view: buyKessel(a), me: meView(a) })));
 
 // ---------------------------------------------------------------- Kneipenquiz
 app.get('/api/quiz', api((_req, a) => quizView(a)));
@@ -355,8 +382,29 @@ function pushTicker() {
   if (tickerTimer) return;
   tickerTimer = setTimeout(() => { tickerTimer = null; io.emit('ticker'); }, 400);
 }
-function tickerFor(a: Account | null): TickerView { return { happy: happyView(), turnier: turnierTicker(a) }; }
+function tickerFor(a: Account | null): TickerView { return { happy: happyView(), turnier: turnierTicker(a), poker: pokerTicker(a) }; }
 setTurnierNotify({ emitTo, changed: pushTicker });
+setLottoNotify((id, text) => emitTo(id, 'notice', { text }));
+setPokerNotify({ emitTo, changed: pushTicker });
+recoverPoker();
+setInterval(() => { try { pokerTick(); } catch (e) { console.error(e); } }, 1000).unref();
+// Leberschuss im Turnier: privater 1-gegen-1-Raum, nur die beiden Gegner bekommen Plätze
+const roomMatch = (r: Room) => ({
+  code: r.code,
+  present: () => r.players.filter((p) => p.seat && !p.bot && !p.twinOf && p.connected && p.accountId).map((p) => p.accountId!),
+  walkover: () => { r.walkover(); r.dispose(); rooms.delete(r.code); },
+});
+setLeberschussTourney({
+  make: (name, ids, done, started) => {
+    const code = newCode();
+    const r = new Room(code, (ev, payload) => io.to(code).emit(ev, payload));
+    r.settings = cleanSettings({ mode: '1v1', public: false });
+    r.tourney = { name, allowed: ids, done, started };
+    rooms.set(code, r);
+    return roomMatch(r);
+  },
+  get: (code) => { const r = rooms.get(code); return r?.tourney ? roomMatch(r) : null; },
+});
 // Korken-Stand live in alle Browser des Kontos (z. B. wenn der Wirt eine Runde schmeißt)
 // Stille Buchungen (Einsatz + Gewinn im selben Zug) werden zu einer Nachricht zusammengefasst
 const quietKorken = new Map<string, { a: Account; delta: number }>();
@@ -546,7 +594,6 @@ io.on('connection', (socket: Socket) => {
   act('lobby', (r, p) => r.backToLobby(p));
   act('rematch', (r, p) => r.rematch(p));
   act('react', (r, p, d) => r.react(p, String(d.emoji ?? '')));
-  act('bet', (r, p, d) => r.bet(p, String(d.option ?? ''), d.amount));
   act('chat', (r, p, d) => r.sendChat(p, String(d.text ?? '')));
   act('settings', (r, p, d) => { if (d.theme === 'neon' && r.settings.theme !== 'neon' && !owns(acc(), 'theme-neon')) delete d.theme; r.setSettings(p, d); });
   act('theme', (r, p, d) => { checkTheme(acc(), d.theme); r.setTheme(p, d.theme); });
@@ -583,12 +630,6 @@ io.on('connection', (socket: Socket) => {
   });
   st('st:mine', (a) => { const t = tableOf(a.id) ?? watchedBy(a.id); if (t) emitTo(a.id, 'st', t.view(a.id)); return { code: t?.code ?? null }; });
   st('st:leave', (a) => { tableOf(a.id)?.leave(a.id); watchedBy(a.id)?.unwatch(a.id); });
-  st('st:bet', (a, d) => {
-    const t = watchedBy(a.id);
-    if (!t) throw new AuthError('Wetten kann man nur als Zuschauer.');
-    placeBet(a, t.betKey, String(d.option ?? ''), d.amount);
-    t.push();
-  });
   st('st:start', (a) => { myTable(a).start(a.id); });
   st('st:bot', (a, d) => {
     const t = myTable(a);
@@ -636,7 +677,7 @@ io.on('connection', (socket: Socket) => {
 
 // Hänger auflösen (Spieler offline) und leere Räume aufräumen
 setInterval(() => rooms.forEach((r) => r.tick()), 3_000);
-setInterval(() => { sweepTables(); sweepKlau(); for (const t of sweepFehden()) pushTisch(t.members); }, 60_000);
+setInterval(() => { try { sweepLotto(); } catch (e) { console.error(e); } sweepTables(); sweepKlau(); for (const t of sweepFehden()) pushTisch(t.members); }, 60_000);
 // Happy Hour geht los oder ist vorbei: alle Browser holen sich die Leiste neu
 let wasHappy = happyNow();
 setInterval(() => { const h = happyNow(); if (h !== wasHappy) { wasHappy = h; pushTicker(); } try { sweepTurniere(); } catch (e) { console.error(e); } }, 15_000);

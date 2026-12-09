@@ -5,14 +5,15 @@ Eine Kneipe im Browser für Handy und PC. Das Hauptspiel ist **Leberschuss**, da
 ## Die Kneipe (Startbildschirm)
 
 - Beim Öffnen der Seite kommt man in die **Kneipe**. Hier meldet man sich an (**ein Konto für die ganze Kneipe**), findet ✉️ Nachrichten, 👥 Freunde, 🍻 Stammtische, ⚙️ Konto-Einstellungen und 💬 Hilfe & Vorschläge (beim Betreiber: 📥 Postfach).
-- **Leiste ganz oben:** steht ein Kneipen-Turnier an oder läuft eins, zeigt eine schmale Leiste auf jeder Seite Name, Zeit, Plätze und Startgeld – antippen öffnet die Turnierseite. Eine **Happy Hour** steht nur als kleines Schild oben rechts in der Ecke (antippen = Erklärung).
+- **Leiste ganz oben:** steht ein Kneipen-Turnier oder ein **🃏 Poker-Abend** an oder läuft einer (der Poker-Abend blinkt, auch als grüne Karte oben auf der Startseite), zeigt eine schmale Leiste auf jeder Seite Name, Zeit, Plätze und Startgeld – antippen öffnet die Turnierseite. Eine **Happy Hour** steht nur als kleines Schild oben rechts in der Ecke (antippen = Erklärung).
 - Unter dem Konto: der **Korken-Stand**, der **🎁 Tagesbonus** (einmal am Tag) und der **🛒 Korken-Shop**.
-- Drei Kategorien, alles für alle spielbar:
-  - **🎲 Spiele:** 🍺 Leberschuss (öffnet das Leberschuss-Menü), 🎯 Dart, 🎱 Billard, 🎲 Mäxchen, 🤔 Wer bin ich?, 🎰 Glücksspielautomaten.
+- Vier Kategorien zum **Auf- und Zuklappen** (▾; rechts stehen die Symbole als Vorschau, der Zustand wird im Browser gemerkt – neu ist nur „Spiele“ offen), alles für alle spielbar:
+  - **🎲 Spiele:** 🍺 Leberschuss (öffnet das Leberschuss-Menü), 🎯 Dart, 🎱 Billard, 🎲 Mäxchen, 🤔 Wer bin ich?.
+  - **🍀 Glücksspiel:** 🎰 Glücksspielautomaten, 🎱 Kneipen-Lotto, 🎟️ Rubbellose.
   - Jedes Spiel hat ein **Menü wie bei Leberschuss**: Online (offene Tische, Tisch erstellen, Code/Link), Solo gegen Bots (wo es Bots gibt), 📜 Regeln, ← Kneipe.
 - **🎯 Meistgesucht:** Wer ein Kopfgeld auf sich hat, steht mit Kopfgeld und Restzeit auf der Startseite – ohne Knopf oder Link: Man muss ihm in einem Spiel begegnen (siehe Klauen).
-  - **🍻 Tresen:** 🍺 Zapfmeister.
-  - **🚪 Hinterzimmer:** 🧠 Kneipenquiz, 🏆 Kneipen-Turnier.
+  - **🍻 Tresen:** 🍺 Zapfmeister, 🛢️ Hausbrauerei.
+  - **🚪 Hinterzimmer:** 🧠 Kneipenquiz, 🏆 Kneipen-Turnier, 🃏 Poker-Abend, 🎟️ Wettbüro.
 - Neue Bereiche können in `KATEGORIEN` (`client/kneipe.ts`) mit `status: 'bald'` eingetragen werden – dann sind sie „Bald verfügbar“, nur das Betreiber-Konto **Hendrik** kommt rein und sieht Fortschritt und Notizen.
 
 ## Korken (Spielgeld)
@@ -29,7 +30,13 @@ Eine Kneipe im Browser für Handy und PC. Das Hauptspiel ist **Leberschuss**, da
 - **Blackjack:** am grünen Filztisch gegen die Bank (6 Decks, neu gemischt pro Hand), Bank zieht bis 16. Gewinn 1:1, Blackjack 3:2, Verdoppeln mit den ersten zwei Karten. Einsatz 5–100.
 - **Roulette:** europäischer Kessel (0–36). Chips 1/5/10/25/50 auf Zahlen, Rot/Schwarz, Gerade/Ungerade, 1–18/19–36, Dutzende und Kolonnen setzen; Rückgängig, Löschen, Nochmal, ×2. Zahl 36×, Dutzend/Kolonne 3×, einfache Chancen 2× (Einsatz inklusive). Höchstens 500 pro Dreh; die letzten 12 Zahlen stehen daneben.
 - **Mäxchen:** Würfel-Bluff gegen 1–5 Bots oder online mit Freunden und dem Stammtisch (bis 6). Jeder hat 3 Bierdeckel. Ansagen müssen steigen (31 … 65, Päsche, Mäxchen 21). Glauben = selbst würfeln (Mäxchen glauben kostet einen Deckel), Aufdecken = wer falsch lag, gibt einen Deckel ab (beim Mäxchen zwei). Einsatz 0–100 pro Person in den Topf, der Sieger bekommt ihn; gegen Bots legt die Bank für die Bots dazu.
-- Höchstens **1500 Korken Einsatz pro Tag** an den Automaten (Mäxchen, Risikoleiter und Roulette eingeschlossen).
+- **Pferderennen:** sechs Pferde mit festen Quoten (2,5 bis 15); Gewinnchance je nach Quote, die Bank behält rund 16 %. Einsatz 5–100, das Rennen läuft als Animation, der Gewinn zeigt sich erst im Ziel.
+- Höchstens **1500 Korken Einsatz pro Tag** an den Automaten (Mäxchen, Risikoleiter, Roulette, Pferderennen, Lotto, Rubbellose und Wettbüro eingeschlossen).
+
+## 🍀 Kneipen-Lotto und Rubbellose
+
+- **Kneipen-Lotto:** 5 aus 30, Ziehung **jeden Abend um 20 Uhr** (Serverzeit). Ein Schein kostet 10 Korken (Quicktipp möglich), höchstens 5 pro Ziehung. 30 % jedes Scheins gehen in den **Jackpot** (Start 1000) für 5 Richtige – mehrere teilen; sonst wächst er weiter. 4 Richtige 1500, 3 Richtige 100, 2 Richtige 15. Gewinner bekommen einen Hinweis; gespeichert in `lotto.json`.
+- **Rubbellose:** vier Lose – Kleiner Durst (5 Korken, bis 100), Kronkorken-Glück (10, bis 500), Goldenes Fass (25, bis 2.500), Stammtisch-Jackpot (50, bis 10.000). 6 Felder mit Finger oder Maus freirubbeln (oder „Alles aufdecken“); dreimal derselbe Betrag gewinnt ihn. Auszahlung rund 66–70 %. Der Server legt das Los beim Kauf fest; Korken-Stand und Gewinn zeigen sich erst nach dem Aufdecken.
 
 ## 🎯 Dart
 
@@ -53,7 +60,7 @@ Eine Kneipe im Browser für Handy und PC. Das Hauptspiel ist **Leberschuss**, da
 
 ## 🏆 Kneipen-Turnier
 
-- Plant **nur der Betreiber** (🛠️ Betreiber → Kneipen-Turnier planen): Name, Spiel (Billard, Dart, Mäxchen), Datum, Uhrzeit, 4/8/16/32 Plätze, Startgeld (0–1000), Extra vom Wirt, Preisaufteilung (alles / 70-30 / 60-30-10) und ein Text. Dort auch ▶ Jetzt starten und Absagen (Startgeld zurück).
+- Plant **nur der Betreiber** (🛠️ Betreiber → Kneipen-Turnier planen): Name, Spiel (Leberschuss 1 gegen 1, Billard, Dart, Mäxchen), Datum, Uhrzeit, 4/8/16/32 Plätze, Startgeld (0–1000), Extra vom Wirt, Preisaufteilung (alles / 70-30 / 60-30-10) und ein Text. Dort auch ▶ Jetzt starten und Absagen (Startgeld zurück).
 - Alle sehen es in der Leiste oben und melden sich an (Startgeld wird abgebucht, Abmelden bis zum Start mit Erstattung). Ist es voll, kann man sich **zum Zuschauen** eintragen (rückt nach, wenn ein Platz frei wird).
 - Zur Startzeit wird ein **K.-o.-Baum** gelost (Freilose, wenn nötig; unter 2 Anmeldungen fällt es aus). Jedes Spiel läuft 1 gegen 1 an einem eigenen Tisch; wer dran ist, bekommt ein Fenster „Jetzt spielen“. Wer nach **5 Minuten** nicht da ist, verliert kampflos (und bekommt keinen Preis). Der Turnierbaum ist live auf der Turnierseite, laufende Spiele kann man anschauen.
 
@@ -66,17 +73,30 @@ Eine Kneipe im Browser für Handy und PC. Das Hauptspiel ist **Leberschuss**, da
 
 - Fest **Fr & Sa 20–22 Uhr**, dazu kann der Betreiber spontan eine ausrufen (+30/60/120 Min). Dann gibt es **doppelte Korken** für Leberschuss, Dart-Bonus, Trinkgeld und Tagesbonus. Angezeigt nur als kleines Schild oben in der Ecke.
 
-## 💰 Zuschauer-Wetten
+## 🃏 Poker-Abend
 
-- Bei Online-Spielen (Leberschuss-Räume, Mäxchen, Dart, Billard, Wer bin ich?) können **Zuschauer** in den ersten **90 Sekunden** Korken setzen: auf das Team, das gewinnt, bzw. auf den Sieger.
-- Zuschauer ist bei Leberschuss, wer im Raum ohne Ecke sitzt (Raum-Code eingeben, während das Spiel läuft; unten erscheint **💰 Wetten**). Laufende öffentliche Spieltische stehen mit **👀 Zuschauen** in der Liste, und wer mit Code einem laufenden Tisch beitritt, schaut zu.
-- **Totalisator:** Einsätze 5/10/25/50/100, eine Wette pro Spiel. Wer richtig liegt, teilt sich den Topf aller Wetten im Verhältnis der Einsätze (5 % an die Bank); die Quote steht live dabei. Ohne Gegenwette oder bei Abbruch gibt es den Einsatz zurück. Mitspieler wetten nicht, es entstehen keine neuen Korken, und die Einsätze zählen zum Tageslimit der Automaten.
+- Plant **nur der Betreiber** (🛠️ Betreiber → Poker-Abend planen): Name, Datum, Uhrzeit, 2–8 Plätze, Buy-in (0–500 Korken), Extra vom Wirt, Ansage. Danach blinkt er bei allen oben in der Leiste und als Karte auf der Startseite.
+- **Texas Hold'em als Turnier:** Jeder startet mit 1000 Spielchips, Blinds 10/20 und alle 5 Minuten höher. Passen, Schieben, Mitgehen, Erhöhen (Schieberegler, Min/Pot) und All-in; Side-Pots werden richtig aufgeteilt. 25 Sekunden Bedenkzeit (dann wird geschoben bzw. gepasst); wer zweimal nicht reagiert, gilt als abwesend und wird schnell weitergeschoben.
+- Wer keine Chips mehr hat, ist raus. **Preisgeld** (Buy-ins + Extra): bis 3 Spieler alles an den Sieger, 4–5: 70/30, ab 6: 60/30/10. Unter 2 Anmeldungen fällt der Abend aus, Buy-ins zurück. Der Stand liegt in `poker.json` und übersteht einen Neustart.
+
+## 🎟️ Wettbüro (Hinterzimmer)
+
+- Hier steht alles, worauf man gerade wetten kann: **laufende Online-Spiele** (Leberschuss-Räume, Mäxchen, Dart, Billard, Wer bin ich?), **Turnierspiele** und der **Turniersieger** sowie **Stammtisch-Fehden** – mit 👀 Zuschauen, wo es geht. Filter: Alles / Spiele / Turniere / Fehden.
+- **Totalisator:** Einsätze 5/10/25/50/100/250, eine Wette pro Sache. Wer richtig liegt, teilt sich den Topf im Verhältnis der Einsätze (5 % an die Bank); die Quote steht live dabei. Ohne Gegenwette oder bei Abbruch gibt es den Einsatz zurück.
+- Wetten sind offen: bei Spielen 3 Minuten nach Beginn, beim Turniersieger 15 Minuten, bei Fehden ein Drittel der Fehde-Dauer. Mitspieler (bei Fehden: Mitglieder der beiden Stammtische) wetten nicht. Abgerechnete Wetten bleiben 30 Minuten stehen. Gespeichert in `wetten.json`; offene Spiel-Wetten gehen nach einem Neustart zurück.
+- Die alten Wett-Knöpfe im Spiel und am Spieltisch gibt es nicht mehr.
 
 ## 🍺 Tresen: Zapfmeister
 
 - Eine **Schicht** hat 8 Bestellungen deiner Stammgäste. **Pils:** halten, Schaum setzen lassen, nachzapfen. **Weizen:** Glas beim Einschenken aufrichten. **Radler:** halb Bier, halb Limo. Je besser das Bier, desto mehr Trinkgeld.
 - **Stammgäste** (mehr Trinkgeld): Erwin (gratis), Gabi 150, Bernd 300, Doris 500, Kalle 800, der Professor 1200 (zahlt nur für sehr gute Biere).
 - **Upgrades:** Zapfanlage (mehr Spielraum, weniger Schaum), Glas-Designs (+10/20/35 % Trinkgeld), Aushilfe (5/12/25 Korken pro Stunde, auch offline – höchstens 8 Stunden, dann abholen).
+
+## 🛢️ Hausbrauerei (Tresen)
+
+- Sud ansetzen: Rezept wählen und **Malz**, **Hopfen** (je 1–5) und **Maischtemperatur** (60–75 °C) einstellen. Je näher am Rezept, desto höher die **Güte** (40–100 %, etwas Glück dabei); der Braumeister gibt nur grobe Tipps.
+- Rezepte: Kneipen-Helles (20 Korken, 1 h), Hauspils (ab 2 Suden), Hefeweizen (ab 5), Dunkles (ab 10), Kneipen-IPA (ab 15), Starkbier-Bock (ab 25, 10 h).
+- Fertig: **verkaufen** (Korken nach Güte) oder **an den Zapfhahn** – dann geben die nächsten 25 Gäste beim Zapfmeister +10 bis +50 % Trinkgeld. Bis zu 3 Sudkessel (2. für 300, 3. für 800 Korken).
 
 ## 🧠 Kneipenquiz (Hinterzimmer)
 
@@ -181,7 +201,9 @@ Die Tests prüfen:
 - Konten (Registrieren, Anmelden, Passwort- und Namensänderung, Profilbild, Freunde), öffentliche/private Lobbys;
 - Einstellungen und Spieler, die offline gehen;
 - Bot-Stärken, wer trinkt (Knöpfe, Würfeln, Vorschlag, Bedenkzeit, leeres Bier) und ein ganzes Bot-Spiel;
-- Korken-Spiele: Automaten, Mäxchen, Dart, Stammtisch-Kasse und Fehde, Tresen, Quiz, Klauen, Schlägerei, Kopfgeld (der Schnellste, Auszahlung, 48 Stunden) und Zuschauer-Wetten.
+- Korken-Spiele: Automaten, Mäxchen, Dart, Stammtisch-Kasse und Fehde, Tresen, Quiz, Klauen, Schlägerei, Kopfgeld (der Schnellste, Auszahlung, 48 Stunden) Wettbüro (Spiele, Turniere, Fehden), Lotto, Rubbellose, Pferderennen und Hausbrauerei;
+- Turniere: je ein komplettes 4er-Turnier mit allen Turnierspielen (Leberschuss, Billard, Dart, Mäxchen) wird wirklich durchgespielt (`turniertest.ts`);
+- Poker: Handbewertung, Heads-up-Regeln, Side-Pots, Bedenkzeit und ganze Abende mit 2–8 Zufallsspielern bis zum Sieger (`pokertest.ts`).
 
 ## Konten, Freunde und Extras
 
@@ -310,8 +332,9 @@ Der Kern des Kronkorkens bleibt in Teamfarbe. Jede der beiden Flaschen eines Leb
 shared/   Regeln, Einstellungen, Spielfeld-Geometrie, Physik (Client und Server)
 server/   Spielserver (Socket.IO), Spiellogik, Konten, Stammtische, Postfach, Bots, Rangliste, Tests;
           Korken: shop.ts, casino.ts (Walze, Blackjack, Roulette), spieltische.ts (Mäxchen, Dart, Billard, Wer bin ich?),
-          wetten.ts (Zuschauer-Wetten), turnier.ts (Kneipen-Turnier), dms.ts (private Nachrichten), happyhour.ts,
+          wetten.ts (Wettbüro), turnier.ts (Kneipen-Turnier), poker.ts (Poker-Abend), lotto.ts, brauerei.ts, dms.ts (private Nachrichten), happyhour.ts,
           klau.ts (Klauen, Schlägerei, Kopfgeld), tresen.ts, quiz.ts + quizfragen.ts
 client/   Oberfläche: Kneipe, Stammtische, Menü, Lobby, Canvas-Spielfeld, Trink-Minispiele, Übungsmodi,
-          Korken-Shop, Automaten (automaten.ts), Spieltische, Billard, Wer bin ich?, Turnier, Nachrichten, Tresen, Kneipenquiz
+          Korken-Shop, Automaten (automaten.ts), Spieltische, Billard, Wer bin ich?, Turnier, Nachrichten, Tresen, Kneipenquiz,
+          Wettbüro (wettbuero.ts), Lotto + Rubbellose (gluecksspiel.ts), Poker (poker.ts), Hausbrauerei (brauerei.ts)
 ```

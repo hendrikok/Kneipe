@@ -14,16 +14,20 @@ import { activeTitle } from '../shared/looks';
 import { currentAccount, loadFriends, loggedIn, onAuth, patchAccount, reloadAccount, restore, saveSipsPerBeer } from './auth';
 import { friendRow, renderAccount, renderFriends, renderLogin } from './account';
 import { loadUnread, renderSupport } from './support';
-import { KNEIPE_LOGO, renderKneipe, renderSoon } from './kneipe';
+import { KNEIPE_LOGO, paintPokerSpot, renderKneipe, renderSoon } from './kneipe';
 import { LobbyTischChat, TISCH_POINTS_TEXT, renderTische, unreadTisch } from './tische';
 import { claimBonus, renderShop } from './shop';
-import { renderAutomaten, renderBlackjack, renderRoulette, renderSlots } from './automaten';
+import { renderAutomaten, renderBlackjack, renderPferde, renderRoulette, renderSlots } from './automaten';
 import { renderTableGame } from './spieltisch';
 import { renderTresen } from './tresen';
 import { renderQuiz } from './quiz';
+import { renderWettbuero } from './wettbuero';
+import { renderLotto, renderRubbel } from './gluecksspiel';
+import { renderPoker } from './poker';
+import { renderBrauerei } from './brauerei';
 import { renderAdmin } from './admin';
 import { renderKlau } from './klau';
-import { hideTicker, initTicker } from './ticker';
+import { hideTicker, initTicker, onTicker } from './ticker';
 import { renderTurnier } from './turnier';
 import { renderDms } from './dms';
 import { paintInviteBadge, renderInvites } from './einladungen';
@@ -43,7 +47,7 @@ const activeTitleText = (a: AccountView) => { const t = activeTitle(a.all, a.tit
 const app = document.getElementById('app')!;
 
 type Route = 'kneipe' | 'soon' | 'menu' | 'online' | 'solo' | 'practice' | 'drinks' | 'leaderboard' | 'rules' | 'room' | 'profile' | 'login' | 'account' | 'friends' | 'support' | 'tische'
-  | 'shop' | 'automaten' | 'slots' | 'blackjack' | 'roulette' | 'maexchen' | 'dart' | 'billard' | 'werbinich' | 'tresen' | 'quiz' | 'admin' | 'klau' | 'turnier' | 'nachrichten' | 'einladungen';
+  | 'shop' | 'automaten' | 'slots' | 'blackjack' | 'roulette' | 'pferde' | 'maexchen' | 'dart' | 'billard' | 'werbinich' | 'tresen' | 'quiz' | 'admin' | 'klau' | 'turnier' | 'nachrichten' | 'einladungen' | 'wettbuero' | 'lotto' | 'rubbel' | 'poker' | 'brauerei';
 /** Private Nachrichten: dieses Gespräch gleich öffnen. */
 let dmWith = '';
 /** Tisch-Code aus einer Mäxchen- oder Dart-Einladung (beim nächsten Öffnen der Seite beitreten). */
@@ -140,6 +144,7 @@ function show(r: Route): void {
     case 'slots': pageCleanup = renderSlots(app, () => show('automaten')); return;
     case 'blackjack': pageCleanup = renderBlackjack(app, () => show('automaten')); return;
     case 'roulette': pageCleanup = renderRoulette(app, () => show('automaten')); return;
+    case 'pferde': pageCleanup = renderPferde(app, () => show('automaten')); return;
     case 'maexchen':
     case 'billard':
     case 'werbinich':
@@ -153,6 +158,11 @@ function show(r: Route): void {
     case 'admin': pageCleanup = renderAdmin(app, () => show('kneipe')); return;
     case 'turnier': pageCleanup = renderTurnier(app, { back: () => show('kneipe'), join: joinAny }); return;
     case 'klau': { const h = pendingHunt; pendingHunt = ''; pageCleanup = renderKlau(app, () => show('kneipe'), h || undefined); return; }
+    case 'wettbuero': pageCleanup = renderWettbuero(app, { back: () => show('kneipe'), watch: (code, game) => joinAny(code, game) }); return;
+    case 'brauerei': pageCleanup = renderBrauerei(app, () => show('kneipe')); return;
+    case 'poker': pageCleanup = renderPoker(app, () => show('kneipe')); return;
+    case 'lotto': pageCleanup = renderLotto(app, () => show('kneipe')); return;
+    case 'rubbel': pageCleanup = renderRubbel(app, () => show('kneipe')); return;
     case 'quiz': pageCleanup = renderQuiz(app, () => show('kneipe'), () => go('tische')); return;
   }
 }
@@ -163,8 +173,8 @@ function leave() {
 }
 
 /** Einladung zu Leberschuss (Raum) oder zu einem Spieltisch (Mäxchen, Dart) annehmen. */
-function joinAny(code: string, game?: TableGame) {
-  if (!game) return joinCode(code);
+function joinAny(code: string, game?: TableGame | 'leberschuss') {
+  if (!game || game === 'leberschuss') return joinCode(code);
   if (route === 'room' && net.state && net.state.phase !== 'lobby' && net.state.phase !== 'gameOver' && !confirm('Du bist gerade in einem Spiel. Trotzdem wechseln?')) return;
   if (route === 'room') leaveRoom();
   tableJoin = code;
@@ -226,6 +236,7 @@ listen({
     if (m.text) toast(m.text, 'info');
   },
   friends: () => { if (route === 'room' && net.state?.phase === 'lobby') refreshLobbyFriends(); },
+  notice: (m) => { toast(m.text, 'big'); buzz(); },
   // Klauen: Hinweis zeigen, Konto neu laden (Startseite zeigt „Du wurdest beklaut“)
   klau: (m) => {
     // Kopfgeld nach dem Spiel: Fenster „Herausfordern“ – der Schnellste bekommt ihn
@@ -278,6 +289,7 @@ function renderRoom() {
 }
 
 // ---------------------------------------------------------------- Kneipe (Startbildschirm)
+onTicker(() => { if (route === 'kneipe') paintPokerSpot(app); });
 function showKneipe() {
   const a = currentAccount();
   renderKneipe(app, a, {
@@ -347,7 +359,7 @@ function renderMenu() {
 }
 
 /** Seiten, für die man ein Konto braucht. */
-const NEEDS_ACCOUNT: Route[] = ['online', 'solo', 'profile', 'account', 'friends', 'room', 'support', 'tische', 'shop', 'automaten', 'slots', 'blackjack', 'roulette', 'maexchen', 'dart', 'billard', 'werbinich', 'tresen', 'quiz', 'admin', 'klau', 'turnier', 'nachrichten', 'einladungen'];
+const NEEDS_ACCOUNT: Route[] = ['online', 'solo', 'profile', 'account', 'friends', 'room', 'support', 'tische', 'shop', 'automaten', 'slots', 'blackjack', 'roulette', 'pferde', 'maexchen', 'dart', 'billard', 'werbinich', 'tresen', 'quiz', 'admin', 'klau', 'turnier', 'nachrichten', 'einladungen', 'wettbuero', 'lotto', 'rubbel', 'poker', 'brauerei'];
 /** Zu einer Seite wechseln; ohne Konto erst anmelden. */
 function go(to: Route): void {
   if (NEEDS_ACCOUNT.includes(to) && !loggedIn()) {
@@ -478,7 +490,9 @@ let qrOpen = false;
 
 function renderLobby(s: GameState) {
   const mine = mySeat();
-  const amHost = !!me()?.isHost;
+  // Turnierspiel: Plätze und Regeln stehen fest, es startet von selbst
+  const tour = s.tourney ?? null;
+  const amHost = !!me()?.isHost && !tour;
   const v1 = s.settings.mode === '1v1';
   const full = SEATS.every((seat) => s.players.some((p) => p.seat === seat));
   const botFree = SEATS.some((seat) => !s.players.some((p) => p.seat === seat) && (!v1 || !s.players.some((p) => p.seat === MATE[seat])));
@@ -507,7 +521,8 @@ function renderLobby(s: GameState) {
       ${amHost ? `<div class="botadd"><label class="field">🤖 Bot dazuholen${botFree ? '' : ' <small class="muted">– alles besetzt</small>'}</label>${segmented('addbot', BOT_LEVELS.map((l) => ({ value: l, label: LEVEL_LABEL[l] })), '', !botFree)}
         <p class="muted small-note" style="margin:0">Setzt sich auf die nächste freie ${v1 ? 'Seite' : 'Ecke'}. Mit Bots am Tisch zählt das Spiel wie ein Solo-Spiel (nicht für Rangliste und Stammtisch).</p></div>` : s.players.some((p) => p.bot && p.seat) ? '<p class="muted small-note" style="margin:0">🤖 Mit Bots am Tisch zählt das Spiel nicht für Rangliste und Stammtisch.</p>' : ''}
     </div>
-    <div class="card stack" id="invitecard"><h3>📣 Leute an den Tisch holen</h3>
+    ${tour ? `<div class="card stack center"><h2 style="margin:0">🏆 ${esc(tour)}</h2><p style="margin:0">${mine ? 'Du sitzt. Sobald dein Gegner da ist, geht es von selbst los.' : 'Du schaust zu. Das Spiel beginnt, sobald beide Gegner da sind.'}</p><p class="muted small-note" style="margin:0">Wer nach 5 Minuten nicht da ist, verliert kampflos.</p></div>` : ''}
+    <div class="card stack ${tour ? 'hidden' : ''}" id="invitecard"><h3>📣 Leute an den Tisch holen</h3>
       <label class="field">👥 Freunde</label><ul class="flist" id="lobbyfriends"><li class="muted">Lade…</li></ul>
       <label class="field">🍻 Stammtisch-Chat</label><div id="tischslot"></div>
       <div class="divider">oder per Link</div>
@@ -518,7 +533,7 @@ function renderLobby(s: GameState) {
     <div id="chatslot"></div>
     <div class="card stack">
       ${amHost ? `<button class="btn primary" id="start" type="button" ${full ? '' : 'disabled'}>${full ? 'Spiel starten' : v1 ? 'Warte auf 2 Spieler…' : 'Warte auf 4 Spieler…'}</button>` : `<p class="center muted" style="margin:0">Warte, bis der Host startet…</p>`}
-      ${mine ? '<button class="btn ghost" id="unseat" type="button">Zuschauen</button>' : ''}
+      ${mine && !tour ? '<button class="btn ghost" id="unseat" type="button">Zuschauen</button>' : ''}
       <button class="btn ghost" id="leave" type="button">Raum verlassen</button>
     </div>
   </div>`;
@@ -797,7 +812,7 @@ document.addEventListener('scroll', (e) => {
   document.body.classList.toggle('scroll-down', y > 60 && y > lastScrollY);
   lastScrollY = y;
 }, { capture: true, passive: true });
-initTicker(() => go('turnier'));
+initTicker(() => go('turnier'), () => go('poker'));
 // Abgemeldet (auch auf einem anderen Gerät, z. B. nach Passwortänderung): zurück ins Menü
 // (erst nach dem Start – beim Start baut restore() die erste Seite ohnehin auf, sonst zweimal)
 let started = false;

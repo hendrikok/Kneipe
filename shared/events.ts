@@ -15,9 +15,10 @@ export interface HappyView {
 }
 
 // ---------------------------------------------------------------- Kneipen-Turnier
-export type TurnierGame = Extract<TableGame, 'billard' | 'dart' | 'maexchen'>;
-export const TURNIER_GAMES: TurnierGame[] = ['billard', 'dart', 'maexchen'];
-export const TURNIER_GAME_NAME: Record<TurnierGame, string> = { billard: '🎱 Billard', dart: '🎯 Dart (301)', maexchen: '🎲 Mäxchen' };
+/** Turnierspiele: die Spieltische und Leberschuss (im 1 gegen 1, eigener privater Raum). */
+export type TurnierGame = Extract<TableGame, 'billard' | 'dart' | 'maexchen'> | 'leberschuss';
+export const TURNIER_GAMES: TurnierGame[] = ['leberschuss', 'billard', 'dart', 'maexchen'];
+export const TURNIER_GAME_NAME: Record<TurnierGame, string> = { leberschuss: '🍺 Leberschuss (1 gegen 1)', billard: '🎱 Billard', dart: '🎯 Dart (301)', maexchen: '🎲 Mäxchen' };
 export const TURNIER_SIZES = [4, 8, 16, 32];
 export const TURNIER_FEE_MAX = 1000;
 export const TURNIER_BONUS_MAX = 20_000;
@@ -69,6 +70,8 @@ export interface TurnierView {
 export interface TickerView {
   happy: HappyView;
   turnier: { id: string; name: string; game: TurnierGame; start: number; state: TurnierState; count: number; max: number; fee: number; me: 'spieler' | 'zuschauer' | null; myMatch: boolean } | null;
+  /** Nächster oder laufender Poker-Abend (blinkt oben). */
+  poker?: { id: string; name: string; start: number; state: 'geplant' | 'laeuft' | 'fertig' | 'abgesagt'; count: number; max: number; buyIn: number; me: boolean; myTurn: boolean } | null;
 }
 
 // ---------------------------------------------------------------- Private Nachrichten

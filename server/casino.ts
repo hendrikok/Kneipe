@@ -2,7 +2,7 @@
 // Einsätze zählen gegen das Tageslimit (STAKE_LIMIT_DAY), Gewinne kommen sofort in den Geldbeutel.
 import { randomInt } from 'node:crypto';
 import {
-  BJ_BETS, BlackjackView, Card, ROU_MAX, RouBet, RouKind, SLOT_BETS, SLOT_FREE, SLOT_LINE_COUNTS, SLOT_RISK_MAX, SLOT_STRIPS, STAKE_LIMIT_DAY, fmtKorken, handValue, isBlackjack, rouPay, slotEval, slotGrid,
+  BJ_BETS, BlackjackView, Card, HORSES, HORSE_BETS, RUBBEL, horseChance, type RaceResult, type RubbelResult, ROU_MAX, RouBet, RouKind, SLOT_BETS, SLOT_FREE, SLOT_LINE_COUNTS, SLOT_RISK_MAX, SLOT_STRIPS, STAKE_LIMIT_DAY, fmtKorken, handValue, isBlackjack, rouPay, slotEval, slotGrid,
 } from '../shared/korken';
 import { Account, AuthError, addKorken, saveAccounts, takeKorken, today } from './accounts';
 
@@ -173,4 +173,55 @@ export function bjDouble(a: Account): BlackjackView {
   h.player.push(draw(h));
   settle(a, h);
   return bjView(h);
+}
+
+// ---------------------------------------------------------------- Rubbellose
+/** Los kaufen: Der Server legt Gewinn und die 6 Felder fest (dreimal derselbe Betrag = Gewinn), der Browser rubbelt nur frei. */
+export function rubbel(a: Account, rawId: unknown): RubbelResult {
+  const los = RUBBEL.find((l) => l.id === rawId);
+  if (!los) throw new AuthError('Dieses Los gibt es nicht.');
+  stake(a, los.price, '');
+  let r = rng(100_000);
+  let win = 0;
+  for (const p of los.prizes) { if (r < p.per100k) { win = p.win; break; } r -= p.per100k; }
+  const amounts = los.prizes.map((p) => p.win);
+  const cells: number[] = [];
+  const count = new Map<number, number>();
+  const put = (x: number) => { cells.push(x); count.set(x, (count.get(x) ?? 0) + 1); };
+  if (win) for (let i = 0; i < 3; i++) put(win);
+  // Rest auffüllen: jeder andere Betrag höchstens zweimal (sonst wäre es ein zweiter Gewinn)
+  while (cells.length < 6) {
+    const free = amounts.filter((x) => x !== win && (count.get(x) ?? 0) < 2);
+    put(free[rng(free.length)]);
+  }
+  for (let i = cells.length - 1; i > 0; i--) { const j = rng(i + 1); [cells[i], cells[j]] = [cells[j], cells[i]]; }
+  // still buchen: Der Gewinn soll sich erst beim Freirubbeln zeigen
+  if (win) addKorken(a, win, '');
+  return { id: los.id, cells, win, korken: a.korken };
+}
+
+// ---------------------------------------------------------------- Pferderennen
+/** Auf ein Pferd setzen; der Server lost den Zieleinlauf (Gewinnchance ∝ 1/Quote) und die Laufzeiten aus. */
+export function horseRace(a: Account, rawHorse: unknown, rawBet: unknown): RaceResult {
+  const horse = Number(rawHorse);
+  const bet = Number(rawBet);
+  if (!Number.isInteger(horse) || horse < 0 || horse >= HORSES.length) throw new AuthError('Dieses Pferd gibt es nicht.');
+  if (!HORSE_BETS.includes(bet)) throw new AuthError('Ungültiger Einsatz.');
+  stake(a, bet, '');
+  // Zieleinlauf: nacheinander nach Gewinnchance ziehen
+  const left = HORSES.map((_, i) => i);
+  const order: number[] = [];
+  while (left.length) {
+    const w = left.map((i) => Math.round(horseChance(i) * 1_000_000));
+    let r = rng(w.reduce((s, x) => s + x, 0));
+    let k = 0;
+    while (r >= w[k]) { r -= w[k]; k++; }
+    order.push(left.splice(k, 1)[0]);
+  }
+  const times: number[] = [];
+  let t = 9000 + rng(1500);
+  for (const i of order) { times[i] = t; t += 120 + rng(700); }
+  const win = order[0] === horse ? Math.floor(bet * HORSES[horse].quote) : 0;
+  if (win) addKorken(a, win, ''); // still: zeigt sich erst im Ziel
+  return { horse, bet, order, times, win, korken: a.korken };
 }

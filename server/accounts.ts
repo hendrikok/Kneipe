@@ -9,7 +9,7 @@ import { promisify } from 'node:util';
 import zlib from 'node:zlib';
 import { BOTTLE_UNLOCK, Brew, BREWS, CORK_UNLOCK, Look, SHOP_BOTTLES, SHOP_CORKS, TITLES, activeTitle, emptyStats, reached, seasonOf, titleText } from '../shared/looks';
 import { AccountView, FriendInfo, FriendsView, NAME_MAX, NAME_MIN, PASS_MAX, PASS_MIN, PlayerStats, SIPS_PER_BEER_MAX, SIPS_PER_BEER_MIN, SeatStats, TischTag, checkName } from '../shared/types';
-import { DAILY_BONUS, SLOT_SKINS, START_KORKEN, SlotSkin, dayKey } from '../shared/korken';
+import { DAILY_BONUS, SLOT_SKINS, START_KORKEN, SlotSkin, dayKey, type BrauView } from '../shared/korken';
 
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 
@@ -51,6 +51,8 @@ export interface Account {
   eco: { bonusDay: string; day: string; staked: number; dart: number };
   /** Tresen: Stammgäste, Upgrades, letzte Abholung der Aushilfe. */
   tresen: { guests: string[]; up: Record<string, number>; collected: number };
+  /** Hausbrauerei: Sudkessel, laufende Sude, Hausbier am Zapfhahn. */
+  brau?: BrauView;
   /** Leberschuss: so viele Schlücke braucht man normalerweise für ein Bier (null = keine Angabe). */
   sipsPerBeer?: number | null;
 }
@@ -306,7 +308,7 @@ export function resetProgress(a: Account) {
   Object.assign(a, {
     all: emptyStats(a.name), online: emptyStats(a.name), cork: 'pils', bottle: 'pils', title: null,
     korken: START_KORKEN, items: [], deko: false, slotSkin: 'klassik', eco: { bonusDay: '', day: '', staked: 0, dart: 0 },
-    tresen: { guests: ['erwin'], up: {}, collected: Date.now() },
+    tresen: { guests: ['erwin'], up: {}, collected: Date.now() }, brau: undefined,
   });
   save(true);
 }
