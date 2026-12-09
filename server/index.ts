@@ -335,8 +335,11 @@ if (fs.existsSync(dist)) {
     res.type(path.extname(file));
     res.end(body);
   });
-  app.use(express.static(dist, { setHeaders: (res, p) => { if (p.startsWith(assets + path.sep)) res.setHeader('Cache-Control', forever); } }));
-  app.get(/^\/(?!api|socket\.io).*/, (_req, res) => res.sendFile(path.join(dist, 'index.html')));
+  // Alles andere (index.html, sw.js, Manifest, Icon) nie zwischenspeichern: Nach einem Update holt jeder Browser
+  // sofort den neuen Stand. Die Dateien unter /assets bekommen bei jedem Build neue Namen, sind also nie veraltet.
+  const fresh = (res: express.Response) => { res.setHeader('Cache-Control', 'no-store, max-age=0'); res.setHeader('Pragma', 'no-cache'); res.setHeader('Expires', '0'); };
+  app.use(express.static(dist, { etag: false, lastModified: false, setHeaders: (res, p) => { if (p.startsWith(assets + path.sep)) res.setHeader('Cache-Control', forever); else fresh(res); } }));
+  app.get(/^\/(?!api|socket\.io).*/, (_req, res) => { fresh(res); res.sendFile(path.join(dist, 'index.html'), { etag: false, lastModified: false }); });
 }
 
 const rooms = new Map<string, Room>();
