@@ -24,9 +24,10 @@ import { answerHeist, hitBrawl, hitHunt, klauOpen, klauView, setBounty, setKlauE
 import { deleteSupport, inbox, isAdmin, adminId, markRead, sendSupport, unread, unreadCount } from './support';
 import {
   abstimmen, answerRequest, audience, ausgeben, cancelRequest, createTisch, dissolveTisch, editTisch, einzahlen, kickMember, leaveTisch, myTisch, pendingOf, setRole,
-  adminKasse, adminTische, answerFehde, cancelFehde, challengeFehde, sweepFehden, postInvite, requestJoin, sendTischChat, setTischOnline, tischBoard, tischOf, tischPage,
+  adminKasse, adminTische, answerFehde, cancelFehde, challengeFehde, sweepFehden, inviteGameName, inviteTisch, requestJoin, sendTischChat, setTischOnline, tischBoard, tischOf, tischPage,
 } from './stammtische';
 import { TableGame } from '../shared/korken';
+import { addInvite, clearInvites, dismissInvite, invitesOf, invitesUnread, markInvitesSeen } from './invites';
 import type { TickerView } from '../shared/events';
 
 const PORT = Number(process.env.PORT) || 3001;
@@ -63,7 +64,7 @@ const api = (fn: Handler, auth = true) => async (req: express.Request, res: expr
 };
 const json = express.json({ limit: '4kb' });
 /** Eigenes Konto für den Browser – mit Betreiber-Kennzeichen fürs Support-Postfach und dem eigenen Stammtisch. */
-const meView = (a: Account) => ({ ...view(a), ...(isAdmin(a) ? { admin: true } : {}), ...myTisch(a), klauOpen: klauOpen(a), dmUnread: dmUnread(a) });
+const meView = (a: Account) => ({ ...view(a), ...(isAdmin(a) ? { admin: true } : {}), ...myTisch(a), klauOpen: klauOpen(a), dmUnread: dmUnread(a), invUnread: invitesUnread(a.id, inviteAlive) });
 // Bremse gegen Passwort-Raten und Massen-Anmeldungen (pro IP, im Speicher)
 const tries = new Map<string, { n: number; until: number }>();
 function tooMany(key: string, max: number, windowMs: number) {
@@ -226,6 +227,10 @@ app.post('/api/dm/send', json, api((req, a) => {
   emitTo(a.id, 'dm', { with: to.id, msg, name: to.name, avatar: avatarUrl(to) });
   return { with: to.id, msg };
 }));
+// Einladungen-Ordner: ansehen (gilt als gelesen), einzelne wegwerfen, alle wegwerfen
+app.get('/api/invites', api((_req, a) => { const list = invitesOf(a.id, inviteAlive); markInvitesSeen(a.id); return { list }; }));
+app.post('/api/invites/dismiss', json, api((req, a) => { dismissInvite(a.id, req.body?.id, req.body?.code); return { list: invitesOf(a.id, inviteAlive) }; }));
+app.post('/api/invites/clear', json, api((_req, a) => { clearInvites(a.id); return { list: [] }; }));
 app.post('/api/dm/read', json, api((req, a) => { const r = readDm(a, req.body?.with); emitTo(r.seenBy, 'dmSeen', { by: a.id, upTo: r.upTo }); return r; }));
 app.post('/api/dm/block', json, api((req, a) => { blockDm(a, req.body?.with, req.body?.on === true); return dmView(a); }));
 // Kneipen-Turnier: planen (nur Betreiber), anmelden, zuschauen
@@ -319,6 +324,23 @@ function pushFriends(a: Account) {
 const emitTo = (id: string, ev: string, payload?: unknown) => sockets.get(id)?.forEach((s) => s.emit(ev, payload));
 /** Hat das Konto die Kneipe gerade irgendwo sichtbar offen? (Dann reicht der Hinweis in der Seite, keine Handy-Mitteilung.) */
 const seenNow = (id: string) => [...(sockets.get(id) ?? [])].some((s) => !s.data.hidden);
+/** Lohnt eine Einladung noch? Raum / Spieltisch gibt es noch und er wartet auf Leute. */
+function inviteAlive(code: string, game?: TableGame): boolean {
+  if (game) return tableByCode(code)?.phase === 'lobby';
+  const r = rooms.get(code);
+  return !!r && !r.solo && r.phase === 'lobby';
+}
+/**
+ * Einladung zustellen: in den Einladungen-Ordner (auch offline), live als Fenster und – wenn die Kneipe gerade
+ * nicht offen ist – als Mitteilung aufs Handy. Gibt zurück, ob der Eingeladene gerade online ist.
+ */
+function deliverInvite(to: string, from: Account, code: string, game?: TableGame, via?: string): boolean {
+  const inv = addInvite(to, from.id, code, game, via);
+  if (!inv) return false;
+  emitTo(to, 'invited', inv);
+  if (!seenNow(to)) notify(to, 'invite', { title: `📨 Einladung von ${from.name}`, body: `${via ? `An den Stammtisch ${via}: ` : ''}${inviteGameName(game)} – komm an den Tisch ${code}!`, tag: `inv-${code}`, url: '/?go=einladungen' });
+  return online(to);
+}
 /** Online/offline an Freunde und Leute vom eigenen Stammtisch (die Seiten tauschen nur den Punkt aus). */
 function presence(a: Account, on: boolean) {
   const ids = new Set([...a.friends, ...(tischOf(a.id)?.members ?? [])]);
@@ -407,14 +429,12 @@ io.on('connection', (socket: Socket) => {
     if (on === true) { socket.join(ROOMLIST); socket.emit('rooms', openRooms()); } else socket.leave(ROOMLIST);
   });
 
+  // Freund einladen – auch offline: die Einladung wartet in seinem Einladungen-Ordner
   socket.on('invite', (d: { id?: string }, ack?: Ack) => {
     const a = acc(), friend = byId(String(d?.id ?? ''));
     if (!a || !friend || !areFriends(a, friend)) return ack?.({ ok: false, error: 'Nur Freunde kann man einladen.' });
     if (!room || room.solo) return ack?.({ ok: false, error: 'Du bist in keinem Online-Raum.' });
-    if (!online(friend.id)) return ack?.({ ok: false, error: `${friend.name} ist gerade nicht online.` });
-    const msg: InviteMsg = { from: a.name, avatar: avatarUrl(a), code: room.code };
-    sockets.get(friend.id)?.forEach((s) => s.emit('invited', msg));
-    ack?.({ ok: true });
+    ack?.({ ok: true, online: deliverInvite(friend.id, a, room.code) });
   });
 
   // Alle am eigenen Stammtisch einladen: Einladung im Stammtisch-Chat und Hinweis bei allen, die online sind
@@ -423,17 +443,15 @@ io.on('connection', (socket: Socket) => {
     if (!a) return ack?.({ ok: false, error: 'Bitte melde dich an.' });
     if (!room || room.solo) return ack?.({ ok: false, error: 'Du bist in keinem Online-Raum.' });
     try {
-      const { tisch, msg } = postInvite(a, room.code);
-      pushTisch(tisch.members, msg);
+      const tisch = inviteTisch(a);
       const here = new Set(room.players.map((p) => p.accountId).filter(Boolean));
-      const inv: InviteMsg = { from: a.name, avatar: avatarUrl(a), code: room.code, via: tischLabel(tisch) };
-      let reached = 0;
+      let reached = 0, sent = 0;
       for (const id of tisch.members) {
-        if (id === a.id || here.has(id) || !online(id)) continue;
-        sockets.get(id)?.forEach((s) => s.emit('invited', inv));
-        reached++;
+        if (id === a.id || here.has(id)) continue;
+        sent++;
+        if (deliverInvite(id, a, room.code, undefined, tischLabel(tisch))) reached++;
       }
-      ack?.({ ok: true, reached });
+      ack?.({ ok: true, reached, sent });
     } catch (e) {
       ack?.({ ok: false, error: e instanceof AuthError ? e.message : 'Unerwarteter Fehler.' });
       if (!(e instanceof AuthError)) console.error(e);
@@ -493,6 +511,7 @@ io.on('connection', (socket: Socket) => {
     if (!a) return ack({ ok: false, error: 'Bitte melde dich an.' });
     const r = rooms.get(String(code ?? '').trim().toUpperCase());
     if (!r) return ack({ ok: false, error: 'Diesen Raum gibt es nicht (mehr).' });
+    dismissInvite(a.id, undefined, r.code); // Einladung erledigt
     enter(r, a.name, token, ack, a.id);
   });
 
@@ -553,6 +572,7 @@ io.on('connection', (socket: Socket) => {
     if (!t || t.solo) throw new AuthError('Diesen Tisch gibt es nicht (mehr).');
     // Läuft das Spiel schon, schaut man zu (und darf wetten)
     if (tableOf(a.id) === t) t.push(); else if (t.phase === 'lobby') t.add(a); else t.watch(a);
+    dismissInvite(a.id, undefined, t.code); // Einladung erledigt
     return { code: t.code };
   });
   st('st:watch', (a, d) => {
@@ -586,19 +606,21 @@ io.on('connection', (socket: Socket) => {
   st('st:invite', (a, d) => {
     const t = myTable(a), friend = byId(String(d.id ?? ''));
     if (!friend || !areFriends(a, friend)) throw new AuthError('Nur Freunde kann man einladen.');
-    if (!online(friend.id)) throw new AuthError(`${friend.name} ist gerade nicht online.`);
-    const msg: InviteMsg = { from: a.name, avatar: avatarUrl(a), code: t.code, game: t.game };
-    emitTo(friend.id, 'invited', msg);
+    if (t.solo) throw new AuthError('An diesen Tisch kann man niemanden einladen.');
+    return { online: deliverInvite(friend.id, a, t.code, t.game as TableGame) };
   });
   st('st:inviteTisch', (a) => {
     const t = myTable(a);
-    const { tisch, msg } = postInvite(a, t.code, t.game as TableGame);
-    pushTisch(tisch.members, msg);
+    if (t.solo) throw new AuthError('An diesen Tisch kann man niemanden einladen.');
+    const tisch = inviteTisch(a);
     const here = new Set(t.players.map((p) => p.id));
-    const inv: InviteMsg = { from: a.name, avatar: avatarUrl(a), code: t.code, via: tischLabel(tisch), game: t.game };
-    let reached = 0;
-    for (const id of tisch.members) if (id !== a.id && !here.has(id) && online(id)) { emitTo(id, 'invited', inv); reached++; }
-    return { reached };
+    let reached = 0, sent = 0;
+    for (const id of tisch.members) {
+      if (id === a.id || here.has(id)) continue;
+      sent++;
+      if (deliverInvite(id, a, t.code, t.game as TableGame, tischLabel(tisch))) reached++;
+    }
+    return { reached, sent };
   });
 
   // Live-Vorschau beim Zielen/Verschieben für die anderen Spieler

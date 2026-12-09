@@ -17,6 +17,7 @@ import { FEHDE_POINTS, KLAU, KOPFGELD, WETTE } from '../shared/korken';
 import { TISCH_WIN_BONUS } from '../shared/types';
 import { BH, BR, BW, HEAD_X, applyShot, canPlace, simulate as billSim, type Balls, type BillardState } from '../shared/billard';
 import * as push from './push';
+import * as inv from './invites';
 import cryptoMod from 'node:crypto';
 import * as wetten from './wetten';
 import * as happy from './happyhour';
@@ -840,6 +841,29 @@ happy.setHappyOverride(false);
   t2.act(oth, { type: 'answer', answer: 'ja' });
   check('Wer bin ich: Abstimmung „zählt“ → erraten', t2.phase === 'over' && t2.winner === cur);
   resetTables();
+}
+
+// ---------- Einladungen-Ordner ----------
+{
+  const a = await fresh(), b = await fresh();
+  const open = new Set(['ABCD', 'WXYZ']);
+  const alive = (code: string) => open.has(code);
+  inv.addInvite(b.id, a.id, 'ABCD');
+  inv.addInvite(b.id, a.id, 'ABCD', undefined, '🍻 Die Durstigen');
+  inv.addInvite(b.id, a.id, 'WXYZ', 'maexchen');
+  check('Einladungen: gleiche Einladung ersetzt die alte, neueste zuerst', inv.invitesOf(b.id, alive).map((x) => x.code).join() === 'WXYZ,ABCD' && inv.invitesOf(b.id, alive)[1].via === '🍻 Die Durstigen' && inv.invitesOf(b.id, alive)[0].from === a.name);
+  check('Einladungen: an sich selbst geht nicht', inv.addInvite(a.id, a.id, 'ABCD') === null && inv.invitesOf(a.id, alive).length === 0);
+  check('Einladungen: 2 neue, nach dem Ansehen 0', inv.invitesUnread(b.id, alive) === 2 && (inv.markInvitesSeen(b.id, Date.now() + 1), inv.invitesUnread(b.id, alive) === 0));
+  open.delete('WXYZ');
+  check('Einladungen: Tisch zu → Einladung weg', inv.invitesOf(b.id, alive).map((x) => x.code).join() === 'ABCD');
+  check('Einladungen: nach 3 Stunden abgelaufen', inv.invitesOf(b.id, alive, Date.now() + 3 * 3600_000 + 1).length === 0);
+  inv.addInvite(b.id, a.id, 'ABCD');
+  inv.dismissInvite(b.id, undefined, 'abcd');
+  check('Einladungen: nach dem Beitreten erledigt', inv.invitesOf(b.id, alive).length === 0);
+  inv.addInvite(b.id, a.id, 'ABCD');
+  inv.forgetInvites(a.id);
+  check('Einladungen: Absender weg → Einladung weg', inv.invitesOf(b.id, alive).length === 0);
+  check('Einladungen: eigene Einstellung für Handy-Mitteilungen (Standard an)', push.prefsOf(b.id).invite === true && push.setPrefs(b, { invite: false }).invite === false && push.prefsOf(b.id).dm === true);
 }
 
 resetTables();

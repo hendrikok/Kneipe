@@ -799,8 +799,9 @@ const said = (room: Room, text: string) => room.publicState().announcements.some
   tische.sendTischChat(gast, '  Prost   zusammen! ');
   const page = tische.tischPage(gast, (id) => id === wirt.id);
   check('Stammtisch: Chat nur für Mitglieder, Nachricht kommt an', page.mine!.chat.at(-1)!.text === 'Prost zusammen!' && page.mine!.chat.at(-1)!.name === 'Durst' && /an keinem Stammtisch/.test(err(() => tische.sendTischChat(dritte, 'hallo'))) && page.mine!.members.find((m) => m.owner)!.online);
-  const inv = tische.postInvite(gast, 'ABCD');
-  check('Stammtisch: Spieleinladung im Chat, nicht zweimal sofort', inv.msg.kind === 'invite' && inv.msg.code === 'ABCD' && /warte kurz/.test(err(() => tische.postInvite(gast, 'ABCD'))));
+  const lastBefore = page.mine!.chat.at(-1)!.id;
+  const invT = tische.inviteTisch(gast);
+  check('Stammtisch: Spieleinladung geht an den Stammtisch, nicht in den Chat, nicht zweimal sofort', invT === t && tische.tischPage(gast, () => false).mine!.chat.at(-1)!.id === lastBefore && /warte kurz/.test(err(() => tische.inviteTisch(gast))) && tische.inviteGameName('maexchen') === 'Mäxchen' && tische.inviteGameName() === 'Leberschuss');
   tische.creditGame(gast.id, true, 7);
   tische.creditGame(wirt.id, false, 3);
   check('Stammtisch: Online-Spiele bringen Punkte (Sieg +5)', t.points === 15 && t.games === 2 && t.wins === 1 && tische.tischBoard()[0].id === t.id);

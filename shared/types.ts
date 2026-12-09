@@ -454,6 +454,8 @@ export interface AccountView {
   klauOpen?: number;
   /** Ungelesene private Nachrichten. */
   dmUnread?: number;
+  /** Neue Einladungen im Einladungen-Ordner. */
+  invUnread?: number;
 }
 /** Erlaubte Angabe „Schlücke pro Bier“. */
 export const SIPS_PER_BEER_MIN = 1;
@@ -466,7 +468,10 @@ export interface FriendsView { friends: FriendInfo[]; incoming: FriendInfo[]; ou
 /** Eine offene Lobby in der Liste „Online spielen“. */
 export interface RoomInfo { code: string; host: string; hostAvatar: string | null; players: number; seats: number; mode: GameMode; chaos: boolean }
 /** Einladung eines Freundes – oder über den Stammtisch-Chat (via = „🍻 Name“ des Stammtischs). */
-export interface InviteMsg { from: string; avatar: string | null; code: string; via?: string; /** Spieltisch (Mäxchen, Dart) statt Leberschuss-Raum. */ game?: import('./korken').TableGame }
+export interface InviteMsg { from: string; avatar: string | null; code: string; via?: string; /** Spieltisch (Mäxchen, Dart) statt Leberschuss-Raum. */ game?: import('./korken').TableGame;
+  /** Eintrag im Einladungen-Ordner. */ id?: string; at?: number }
+/** Einladung im Einladungen-Ordner. */
+export interface InviteView extends InviteMsg { id: string; at: number }
 
 // ---- Echt-Bier: Prognose, wie viele Schlücke ein Spieler noch bis zur leeren Flasche braucht ----
 /** Annahme für einen typischen Schluck, solange am Tisch noch keiner getrunken hat. */

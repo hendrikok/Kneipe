@@ -73,7 +73,9 @@ export function renderTische(app: HTMLElement, act: TischeActions): () => void {
     const t = v?.mine;
     if (!list || !t) return;
     const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
-    list.innerHTML = t.chat.length ? t.chat.map((m) => chatLine(m, me())).join('') : '<div class="muted cempty">Noch still am Stammtisch. Sag was! 🍺</div>';
+    // Spiel-Einladungen stehen nicht im Chat, sondern im Einladungen-Ordner (alte ausblenden)
+    const chat = t.chat.filter((m) => m.kind !== 'invite');
+    list.innerHTML = chat.length ? chat.map((m) => chatLine(m, me())).join('') : '<div class="muted cempty">Noch still am Stammtisch. Sag was! 🍺</div>';
     if (atBottom || list.scrollTop === 0) list.scrollTop = list.scrollHeight;
     list.querySelectorAll<HTMLButtonElement>('[data-join]').forEach((b) => (b.onclick = () => act.join(b.dataset.join!, (b.dataset.game || undefined) as TableGame | undefined)));
     list.querySelectorAll<HTMLButtonElement>('[data-tokasse]').forEach((b) => (b.onclick = () => { tab = 'kasse'; draw(); }));
@@ -403,7 +405,7 @@ export class LobbyTischChat {
     const input = this.el.querySelector<HTMLInputElement>('input');
     const typed = input?.value ?? '';
     const focused = !!input && document.activeElement === input;
-    const last = t.chat.slice(-4);
+    const last = t.chat.filter((m) => m.kind !== 'invite').slice(-4);
     this.el.innerHTML = `<div class="ltitle"><b>${t.icon} ${esc(t.name)}</b><small>${t.members.filter((m) => m.online).length} von ${t.members.length} online</small></div>
       <div class="clist tmini">${last.length ? last.map((m) => chatLine(m, a?.id)).join('') : '<div class="muted cempty">Noch still am Stammtisch.</div>'}</div>
       <form class="cform"><input class="text" maxlength="${TISCH_CHAT_MAX}" placeholder="An den Stammtisch…" autocomplete="off" enterkeyhint="send"><button class="btn small" type="submit">Senden</button></form>
@@ -426,7 +428,7 @@ export class LobbyTischChat {
       const b = e.currentTarget as HTMLButtonElement;
       b.disabled = true;
       const r = await call('inviteTisch');
-      if (r.ok) toast(r.reached ? `Einladung an den Stammtisch – ${r.reached} ${r.reached === 1 ? 'ist' : 'sind'} gerade online 🍻` : 'Einladung steht im Stammtisch-Chat 🍻', 'info');
+      if (r.ok) toast(r.sent ? `Einladung an den Stammtisch – liegt bei ${r.sent} im Einladungen-Ordner${r.reached ? `, ${r.reached} gerade online` : ''} 🍻` : 'Außer dir ist gerade keiner vom Stammtisch frei.', 'info');
       setTimeout(() => { if (b.isConnected) b.disabled = false; }, 30_000);
     };
   }

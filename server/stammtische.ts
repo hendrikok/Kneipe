@@ -340,15 +340,19 @@ export function sendTischChat(a: Account, raw: unknown): { tisch: Tisch; msg: Ti
 }
 
 /** Spieleinladung in den Stammtisch-Chat stellen. */
-export function postInvite(a: Account, code: string, game?: TableGame): { tisch: Tisch; msg: TischChatMsg } {
+/**
+ * Ganzen Stammtisch einladen: prüft nur (Mitglied? nicht zu oft?) und gibt den Stammtisch zurück.
+ * Die Einladungen selbst landen im Einladungen-Ordner jedes Mitglieds – nicht mehr im Chat.
+ */
+export function inviteTisch(a: Account): Tisch {
   const t = tischOf(a.id);
   if (!t) throw new AuthError('Du sitzt an keinem Stammtisch.');
   limit('invite:' + a.id, 1, 30_000, 'Die Einladung ist gerade erst raus – warte kurz.');
-  const what = game === 'maexchen' ? 'Mäxchen' : game === 'dart' ? 'Dart' : game === 'billard' ? 'Billard' : game === 'werbinich' ? 'Wer bin ich?' : 'Leberschuss';
-  const m = post(t, { from: a.id, name: a.name, text: `lädt zu ${what} ein – Tisch ${code}`, kind: 'invite', code, ...(game ? { game } : {}) });
-  save();
-  return { tisch: t, msg: msgView(m) };
+  return t;
 }
+/** Anzeigename eines Spiels in Einladungen. */
+export const inviteGameName = (game?: TableGame) =>
+  game === 'maexchen' ? 'Mäxchen' : game === 'dart' ? 'Dart' : game === 'billard' ? 'Billard' : game === 'werbinich' ? 'Wer bin ich?' : 'Leberschuss';
 
 function msgView(m: StoredMsg): TischChatMsg {
   const who = m.from ? byId(m.from) : null;

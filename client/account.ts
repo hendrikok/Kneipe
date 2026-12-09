@@ -164,16 +164,17 @@ const PUSH_TEXT: Record<Exclude<PushState['kind'], 'on' | 'off'>, string> = {
 };
 async function paintPush(el: HTMLElement) {
   let st: PushState;
-  try { st = await pushState(); } catch { st = { kind: 'off', prefs: { dm: true, tisch: true } }; }
+  try { st = await pushState(); } catch { st = { kind: 'off', prefs: { dm: true, tisch: true, invite: true } }; }
   if (!el.isConnected) return;
   const onoff = (name: string, on: boolean) => segmented(name, [{ value: 'an', label: 'An' }, { value: 'aus', label: 'Aus' }], on ? 'an' : 'aus');
   el.innerHTML = st.kind === 'on'
     ? `<p class="small-note" style="margin:0">✅ An auf diesem Gerät. Du bekommst eine Mitteilung, wenn du die Kneipe gerade nicht offen hast.</p>
       <div class="setting"><div><b>✉️ Private Nachrichten</b></div>${onoff('pdm', st.prefs.dm)}</div>
       <div class="setting"><div><b>🍻 Stammtisch-Chat</b></div>${onoff('ptisch', st.prefs.tisch)}</div>
+      <div class="setting"><div><b>📨 Einladungen zum Spielen</b></div>${onoff('pinv', st.prefs.invite ?? true)}</div>
       <button class="btn ghost" id="pushoff" type="button">🔕 Auf diesem Gerät ausschalten</button>`
     : st.kind === 'off'
-    ? `<p class="muted small-note" style="margin:0">Bekomm eine Mitteilung bei neuen privaten Nachrichten und im Stammtisch-Chat – auch wenn die Kneipe zu ist.</p>
+    ? `<p class="muted small-note" style="margin:0">Bekomm eine Mitteilung bei neuen privaten Nachrichten, im Stammtisch-Chat und bei Einladungen zum Spielen – auch wenn die Kneipe zu ist.</p>
       <button class="btn" id="pushon" type="button">🔔 Einschalten</button>`
     : `<p class="muted small-note" style="margin:0">${PUSH_TEXT[st.kind]}</p>`;
   el.querySelector<HTMLButtonElement>('#pushon')?.addEventListener('click', async (e) => {
@@ -181,8 +182,9 @@ async function paintPush(el: HTMLElement) {
     void paintPush(el);
   });
   el.querySelector<HTMLButtonElement>('#pushoff')?.addEventListener('click', async () => { await disablePush(); void paintPush(el); });
-  el.querySelectorAll<HTMLButtonElement>('[data-seg="pdm"], [data-seg="ptisch"]').forEach((b) => (b.onclick = async () => {
-    try { await setPushPrefs(b.dataset.seg === 'pdm' ? { dm: b.dataset.val === 'an' } : { tisch: b.dataset.val === 'an' }); } catch (x) { toast((x as Error).message, 'error'); }
+  el.querySelectorAll<HTMLButtonElement>('[data-seg="pdm"], [data-seg="ptisch"], [data-seg="pinv"]').forEach((b) => (b.onclick = async () => {
+    const on = b.dataset.val === 'an';
+    try { await setPushPrefs(b.dataset.seg === 'pdm' ? { dm: on } : b.dataset.seg === 'pinv' ? { invite: on } : { tisch: on }); } catch (x) { toast((x as Error).message, 'error'); }
     void paintPush(el);
   }));
 }

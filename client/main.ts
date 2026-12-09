@@ -26,6 +26,7 @@ import { renderKlau } from './klau';
 import { hideTicker, initTicker } from './ticker';
 import { renderTurnier } from './turnier';
 import { renderDms } from './dms';
+import { paintInviteBadge, renderInvites } from './einladungen';
 import type { TableGame } from '../shared/korken';
 import { qrSvg } from './qr';
 import type { GameScreen } from './game';
@@ -42,7 +43,7 @@ const activeTitleText = (a: AccountView) => { const t = activeTitle(a.all, a.tit
 const app = document.getElementById('app')!;
 
 type Route = 'kneipe' | 'soon' | 'menu' | 'online' | 'solo' | 'practice' | 'drinks' | 'leaderboard' | 'rules' | 'room' | 'profile' | 'login' | 'account' | 'friends' | 'support' | 'tische'
-  | 'shop' | 'automaten' | 'slots' | 'blackjack' | 'roulette' | 'maexchen' | 'dart' | 'billard' | 'werbinich' | 'tresen' | 'quiz' | 'admin' | 'klau' | 'turnier' | 'nachrichten';
+  | 'shop' | 'automaten' | 'slots' | 'blackjack' | 'roulette' | 'maexchen' | 'dart' | 'billard' | 'werbinich' | 'tresen' | 'quiz' | 'admin' | 'klau' | 'turnier' | 'nachrichten' | 'einladungen';
 /** Private Nachrichten: dieses Gespräch gleich öffnen. */
 let dmWith = '';
 /** Tisch-Code aus einer Mäxchen- oder Dart-Einladung (beim nächsten Öffnen der Seite beitreten). */
@@ -130,6 +131,7 @@ function show(r: Route): void {
       afterLogin !== 'kneipe' ? 'Dafür brauchst du ein Konto – eins für die ganze Kneipe.' : ''); return;
     case 'account': renderAccount(app, () => show('kneipe'), () => show('kneipe')); return;
     case 'friends': pageCleanup = renderFriends(app, () => show('kneipe'), (id) => { dmWith = id; go('nachrichten'); }); return;
+    case 'einladungen': pageCleanup = renderInvites(app, () => show('kneipe'), (code, game) => joinAny(code, game)); return;
     case 'nachrichten': { const w = dmWith; dmWith = ''; pageCleanup = renderDms(app, () => show('kneipe'), w || undefined); return; }
     case 'support': pageCleanup = renderSupport(app, () => show('kneipe')); return;
     case 'tische': pageCleanup = renderTische(app, { back: () => show('kneipe'), join: joinAny }); return;
@@ -190,7 +192,13 @@ listen({
     show('menu');
   },
   // Ein Freund (oder jemand vom Stammtisch) lädt ein: Beitreten wechselt in seinen Raum
-  invited: (m) => inviteBox(m.from, m.avatar, m.code, () => joinAny(m.code, m.game), m.via, m.game),
+  // Liegt außerdem im Einladungen-Ordner (Zahl am 📨-Knopf)
+  invited: (m) => {
+    if (route !== 'einladungen') inviteBox(m.from, m.avatar, m.code, () => joinAny(m.code, m.game), m.via, m.game);
+    buzz();
+    const a = currentAccount();
+    if (a && route !== 'einladungen') { patchAccount({ invUnread: (a.invUnread ?? 0) + 1 }); paintInviteBadge((a.invUnread ?? 0) + 1); }
+  },
   // Eigener Stammtisch: neue Nachricht → Zahl am Knopf (ohne Anfrage), sonst Konto neu laden
   tisch: (m) => {
     const a = currentAccount();
@@ -339,7 +347,7 @@ function renderMenu() {
 }
 
 /** Seiten, für die man ein Konto braucht. */
-const NEEDS_ACCOUNT: Route[] = ['online', 'solo', 'profile', 'account', 'friends', 'room', 'support', 'tische', 'shop', 'automaten', 'slots', 'blackjack', 'roulette', 'maexchen', 'dart', 'billard', 'werbinich', 'tresen', 'quiz', 'admin', 'klau', 'turnier', 'nachrichten'];
+const NEEDS_ACCOUNT: Route[] = ['online', 'solo', 'profile', 'account', 'friends', 'room', 'support', 'tische', 'shop', 'automaten', 'slots', 'blackjack', 'roulette', 'maexchen', 'dart', 'billard', 'werbinich', 'tresen', 'quiz', 'admin', 'klau', 'turnier', 'nachrichten', 'einladungen'];
 /** Zu einer Seite wechseln; ohne Konto erst anmelden. */
 function go(to: Route): void {
   if (NEEDS_ACCOUNT.includes(to) && !loggedIn()) {
@@ -575,12 +583,12 @@ function paintLobbyFriends() {
   const fs = lobbyFriends.friends;
   el.innerHTML = fs.length
     ? fs.map((f) => friendRow(f, here.has(f.name) ? '<span class="tag">am Tisch</span>'
-      : `<button class="btn small ${f.online ? 'primary' : 'ghost'}" data-invite="${f.id}" type="button" ${f.online ? '' : 'disabled title="offline"'}>Einladen</button>`)).join('')
+      : `<button class="btn small ${f.online ? 'primary' : 'ghost'}" data-invite="${f.id}" data-name="${esc(f.name)}" type="button" title="${f.online ? 'Einladung schicken' : 'Offline – die Einladung wartet im Einladungen-Ordner'}">Einladen</button>`)).join('')
     : '<li class="muted">Noch keine Freunde – unter 👥 in der Kneipe kannst du welche anfragen.</li>';
   el.querySelectorAll<HTMLButtonElement>('[data-invite]').forEach((b) => (b.onclick = async () => {
     b.disabled = true;
     const r = await call('invite', { id: b.dataset.invite });
-    if (r.ok) { b.textContent = 'Eingeladen ✓'; toast('Einladung verschickt', 'info'); } else b.disabled = false;
+    if (r.ok) { b.textContent = 'Eingeladen ✓'; toast(r.online ? 'Einladung verschickt' : `${b.dataset.name} ist offline – die Einladung wartet im Einladungen-Ordner 📨`, 'info'); } else b.disabled = false;
   }));
 }
 
@@ -802,17 +810,23 @@ onAuth(() => {
 app.innerHTML = `<div class="screen">${WALL}<div class="logo">${KNEIPE_LOGO}</div><div class="card center muted">Lade…</div></div>`;
 /** Kurzes Summen bei neuer Nachricht (wenn der Ton an ist). */
 const buzz = () => { if (soundOn() && 'vibrate' in navigator) try { navigator.vibrate(40); } catch { /* egal */ } };
-/** Link aus einer Handy-Mitteilung (?go=nachrichten&mit=… bzw. ?go=tische) öffnen. */
+/** Link aus einer Handy-Mitteilung (?go=nachrichten&mit=…, ?go=tische, ?go=einladungen) öffnen. */
 function openFromLink(search: string) {
   const q = new URLSearchParams(search);
   const to = q.get('go');
-  if (!loggedIn() || (to !== 'nachrichten' && to !== 'tische')) return false;
+  if (!loggedIn() || (to !== 'nachrichten' && to !== 'tische' && to !== 'einladungen')) return false;
   history.replaceState(null, '', location.pathname);
   if (to === 'nachrichten') dmWith = q.get('mit') ?? '';
   if (route === 'room' && net.session) return true; // mitten im Spiel nicht rausreißen
   go(to);
   return true;
 }
+// Nie zoomen. iOS-Safari ignoriert user-scalable=no beim Zwei-Finger-Zoom (Gesten-Ereignisse abfangen);
+// am PC: Strg/⌘ + Mausrad bzw. Trackpad-Zoom und Strg/⌘ + Plus/Minus/0.
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+window.addEventListener('wheel', (e) => { if (e.ctrlKey || e.metaKey) e.preventDefault(); }, { passive: false });
+window.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && ['+', '-', '=', '0', '_'].includes(e.key)) e.preventDefault(); });
 // Tipp auf eine Mitteilung, während die Kneipe schon offen ist: der Service Worker schickt den Link
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { const u = (e.data as { go?: string })?.go; if (u) openFromLink(new URL(u, location.origin).search); });
 restore().finally(() => {

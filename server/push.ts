@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import { AuthError, type Account } from './accounts';
 import { jsonStore } from './store';
 
-export interface PushPrefs { dm: boolean; tisch: boolean }
+export interface PushPrefs { dm: boolean; tisch: boolean; invite: boolean }
 interface Sub { endpoint: string; at: number }
 type Jwk = { kty?: string; crv?: string; d?: string; x?: string; y?: string };
 interface Note { title: string; body: string; tag: string; url: string; at: number }
@@ -46,9 +46,9 @@ export function vapidJwt(endpoint: string, now = Date.now()) {
 }
 
 // ---------------------------------------------------------------- Abos und Einstellungen
-export const prefsOf = (id: string): PushPrefs => ({ ...{ dm: true, tisch: true }, ...store.data.prefs[id] });
+export const prefsOf = (id: string): PushPrefs => ({ ...{ dm: true, tisch: true, invite: true }, ...store.data.prefs[id] });
 export function setPrefs(a: Account, p: Partial<PushPrefs>) {
-  store.data.prefs[a.id] = { ...prefsOf(a.id), ...(typeof p.dm === 'boolean' ? { dm: p.dm } : {}), ...(typeof p.tisch === 'boolean' ? { tisch: p.tisch } : {}) };
+  store.data.prefs[a.id] = { ...prefsOf(a.id), ...(typeof p.dm === 'boolean' ? { dm: p.dm } : {}), ...(typeof p.tisch === 'boolean' ? { tisch: p.tisch } : {}), ...(typeof p.invite === 'boolean' ? { invite: p.invite } : {}) };
   store.save();
   return prefsOf(a.id);
 }

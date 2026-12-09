@@ -51,7 +51,7 @@ body::after {
 }
 #app { position: fixed; inset: 0; }
 button, input { font: inherit; color: inherit; }
-button { touch-action: manipulation; }
+button { touch-action: pan-x pan-y; } /* kein Doppeltipp-/Zwei-Finger-Zoom */
 
 /* ---------- Bildschirme ---------- */
 .screen {
@@ -1633,7 +1633,6 @@ body.scroll-down #music:not([data-state='open']) .music-fab { transform: transla
 /* ---------------------------------------------------------------- Handy: nichts über den Rand, nichts seitwärts wischen
    Passt etwas nicht nebeneinander, rutscht es untereinander; lange Namen/Wörter brechen um statt rauszuragen. */
 .screen { overflow-x: hidden; overscroll-behavior-x: none; }
-.screen > * { max-width: 100%; }
 .flist, .rooms, .slist, .roles ul, .rank ol { grid-template-columns: minmax(0, 1fr); }
 .flist li, .rooms li, .slist li { min-width: 0; }
 .flist .fn b { white-space: normal; overflow-wrap: anywhere; }
@@ -1653,3 +1652,40 @@ img, svg, canvas, video { max-width: 100%; }
 /* Eingabe + Knopf nebeneinander nur, wenn Platz ist */
 .row { flex-wrap: wrap; }
 .row > .text { flex: 1 1 180px; min-width: 0; }
+
+/* ---------------------------------------------------------------- Einladungen-Ordner */
+.invbadge:not(:empty) { color: var(--rot); font-weight: bold; }
+.invlist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.invrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; background: rgba(0, 0, 0, 0.22); border-radius: 10px; padding: 9px 10px; border-left: 3px solid var(--amber); }
+.invrow .invtext { flex: 1 1 170px; min-width: 0; display: block; font-size: 15px; line-height: 1.4; overflow-wrap: break-word; }
+.invrow .invtext small { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); }
+.invrow .invbtns { display: flex; gap: 6px; margin-left: auto; }
+.nowrap { white-space: nowrap; }
+
+/* ---------------------------------------------------------------- Profilbilder: immer rund, nie gestreckt oder gequetscht */
+.ava { aspect-ratio: 1 / 1; min-width: 32px; max-width: 32px; min-height: 32px; max-height: 32px; flex: 0 0 auto; align-self: center; }
+.ava.small { min-width: 24px; max-width: 24px; min-height: 24px; max-height: 24px; }
+.ava.big { min-width: 84px; max-width: 84px; min-height: 84px; max-height: 84px; }
+img.ava { object-fit: cover; object-position: center; padding: 0; }
+.avawrap { align-self: center; flex: 0 0 auto; }
+
+/* ---------------------------------------------------------------- Walze: Diagonalen in den Ecken, Linien-Vorschau */
+.lm.diag { border-radius: 4px; }
+.slines polyline.pv { stroke-width: 3; opacity: 0.6; stroke-dasharray: 5 7; filter: none; animation: none; }
+
+/* ---------------------------------------------------------------- Nie zoomen: nur wischen/scrollen, kein Zwei-Finger- oder Doppeltipp-Zoom.
+   (Gilt je Scroll-Bereich, darum für alles; Spielflächen mit touch-action: none bleiben, wie sie sind.)
+   Eingabefelder ab 16px – sonst zoomt iOS beim Antippen rein. */
+* { touch-action: pan-x pan-y; }
+@media (pointer: coarse) { input, select, textarea { font-size: max(16px, 1em); } }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+/* ---------------------------------------------------------------- Überall dieselbe Spaltenbreite – wie eine etwas breitere Handy-Ansicht.
+   Am PC bleibt links und rechts Rand (die Kneipen-Wand), statt dass Menüs über den ganzen Bildschirm gezogen werden. */
+:root { --col: 540px; }
+.screen > .card, .screen > .cabinet, .screen.wide > .card, .overlay > .card { width: 100%; max-width: min(var(--col), 100%); }
+.screen > .logo, .screen > .footnote { max-width: min(var(--col), 100%); }
+/* Kopfzeile der Startseite: Name bekommt Platz; passen die Knöpfe nicht daneben, rutschen sie in eine eigene Zeile */
+.acctbar { flex-wrap: wrap; row-gap: 8px; }
+.acctbar .who { flex: 1 1 140px; }
+.acctbtns { display: flex; gap: 10px; margin-left: auto; }

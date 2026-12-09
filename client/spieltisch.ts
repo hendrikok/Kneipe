@@ -6,6 +6,8 @@ import {
   type BotSkill, type DartMode, type DartThrow, type TableGame, type TableInfo, type TableView,
 } from '../shared/korken';
 import { currentAccount, loadFriends } from './auth';
+import { friendRow } from './account';
+import type { FriendInfo } from '../shared/types';
 import { call, listen, request, watchTables } from './net';
 import { qrSvg } from './qr';
 import { korkenPill } from './shop';
@@ -97,7 +99,8 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
   let v: TableView | null = null;
   let alive = true;
   let lastOpts: Record<string, unknown> | null = null;
-  let friends: { id: string; name: string; avatar: string | null }[] = [];
+  /** Alle Freunde (auch offline: deren Einladung wartet im Einladungen-Ordner). */
+  let friends: FriendInfo[] = [];
   const setup = loadSetup(game);
   const save = () => localStorage.setItem(setupKey(game), JSON.stringify(setup));
   const me = () => currentAccount()?.id ?? '';
@@ -318,7 +321,10 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
           ${host ? `<div class="setting"><span>Sichtbar</span>${segmented('tpub', [{ value: 'an', label: 'Öffentlich' }, { value: 'aus', label: 'Privat' }], t.isPublic ? 'an' : 'aus')}</div>` : ''}</div>
         <div class="card stack"><h3>📣 Leute an den Tisch holen</h3>
           <button class="btn" id="invtisch" type="button" ${a?.tisch ? '' : 'disabled'}>📣 Ganzen Stammtisch einladen${a?.tisch ? '' : '<small>Du sitzt an keinem Stammtisch</small>'}</button>
-          <div id="friendinv">${friends.length ? `<ul class="flist">${friends.map((f) => `<li>${avatarHtml(f.name, f.avatar, 'small')}<span class="fn"><b>${esc(f.name)}</b></span><button class="btn small" data-inv="${f.id}" type="button">Einladen</button></li>`).join('')}</ul>` : '<p class="muted small-note" style="margin:0">Gerade ist kein Freund online.</p>'}</div>
+          <h3 style="margin:4px 0 0">👥 Freunde einladen</h3>
+          <div id="friendinv">${friends.length ? `<ul class="flist">${friends.map((f) => friendRow(f, t.players.some((p) => p.id === f.id) ? '<span class="tag">am Tisch</span>'
+            : `<button class="btn small ${f.online ? 'primary' : 'ghost'}" data-inv="${f.id}" data-name="${esc(f.name)}" data-on="${f.online ? 1 : 0}" type="button" title="${f.online ? 'Einladung schicken' : 'Offline – die Einladung wartet im Einladungen-Ordner'}">Einladen</button>`)).join('')}</ul>
+            <p class="muted small-note" style="margin:0">Auch wer offline ist, findet die Einladung später unter 📨 Einladungen (und bekommt eine Mitteilung aufs Handy, wenn eingeschaltet).</p>` : '<p class="muted small-note" style="margin:0">Noch keine Freunde – unter 👥 in der Kneipe kannst du welche anfragen.</p>'}</div>
           ${host ? `${game === 'werbinich' ? '<p class="muted small-note center" style="margin:0">Ohne Bots – holt Leute an den Tisch (2 bis 8).</p>' : `<div class="setting"><span>Bot dazu</span>${segmented('addbot', SKILLS, '')}</div>`}
             <button class="btn primary" id="start" type="button" ${t.players.length < 2 ? 'disabled' : ''}>▶️ Starten</button>` : `<p class="center muted" style="margin:0">${esc(nameOf(t.host))} startet das Spiel.</p>`}</div>`
         : t.phase === 'over' ? `<div class="card stack center"><h2 style="margin:0">${winner ? `🏆 ${esc(winner.name)} gewinnt!` : 'Spiel vorbei'}</h2>
@@ -378,13 +384,13 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
       const b = e.currentTarget as HTMLButtonElement;
       b.disabled = true;
       const r = await call('st:inviteTisch');
-      if (r.ok) toast(r.reached ? `Einladung an den Stammtisch – ${r.reached} online 🍻` : 'Einladung steht im Stammtisch-Chat 🍻', 'info');
+      if (r.ok) toast(r.sent ? `Einladung an den Stammtisch – liegt bei ${r.sent} im Einladungen-Ordner${r.reached ? `, ${r.reached} gerade online` : ''} 🍻` : 'Außer dir ist gerade keiner vom Stammtisch frei.', 'info');
       setTimeout(() => { if (b.isConnected) b.disabled = false; }, 30_000);
     });
     app.querySelectorAll<HTMLButtonElement>('[data-inv]').forEach((b) => (b.onclick = async () => {
       b.disabled = true;
       const r = await call('st:invite', { id: b.dataset.inv });
-      if (r.ok) { b.textContent = 'Eingeladen ✓'; toast('Einladung verschickt', 'info'); } else b.disabled = false;
+      if (r.ok) { b.textContent = 'Eingeladen ✓'; toast(r.online ? 'Einladung verschickt' : `${b.dataset.name} ist offline – die Einladung wartet im Einladungen-Ordner 📨`, 'info'); } else b.disabled = false;
     }));
     // Mäxchen
     app.querySelector<HTMLButtonElement>('[data-a="roll"]')?.addEventListener('click', () => move({ type: 'roll' }));
@@ -559,7 +565,8 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
   async function refreshFriends() {
     try {
       const f = await loadFriends();
-      friends = f.friends.filter((x) => x.online && !v?.players.some((p) => p.id === x.id)).map(({ id, name, avatar }) => ({ id, name, avatar }));
+      // Online zuerst, dann wer zuletzt da war
+      friends = [...f.friends].sort((x, y) => Number(y.online) - Number(x.online) || (y.seen ?? 0) - (x.seen ?? 0));
       if (alive && v?.phase === 'lobby') drawTable();
     } catch { /* egal */ }
   }

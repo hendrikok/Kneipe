@@ -2,9 +2,9 @@
 // Geht nur über https:// (oder localhost) und auf dem iPhone erst, wenn die Kneipe zum Home-Bildschirm hinzugefügt ist.
 import { api } from './auth';
 
-export interface PushPrefs { dm: boolean; tisch: boolean }
+export interface PushPrefs { dm: boolean; tisch: boolean; invite: boolean }
 export type PushState = { kind: 'on' | 'off' | 'denied' | 'insecure' | 'ios' | 'unsupported'; prefs: PushPrefs };
-const DEF: PushPrefs = { dm: true, tisch: true };
+const DEF: PushPrefs = { dm: true, tisch: true, invite: true };
 const ON_KEY = 'kneipe-push';
 
 const ios = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

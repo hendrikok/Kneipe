@@ -114,6 +114,15 @@ const CELL_ROWS = 3;
 /** Mittelpunkte der Linien im 300×300-Fenster (für die leuchtenden Gewinnlinien). */
 const linePath = (l: number[]) => l.map((row, r) => `${50 + r * 100},${50 + row * 100}`).join(' ');
 const LINE_COLORS = ['#ffd27a', '#ff6b8b', '#3fc6ff', '#7be07b', '#d38cff'];
+/**
+ * Nummer einer Linie am Rand (col 0 = links, 2 = rechts). Die Zeilen sitzen mittig auf ihrer Reihe,
+ * die beiden Diagonalen in den Ecken – sonst lägen sie auf den Zeilen-Nummern und man sähe nur 3.
+ */
+const lineMark = (l: number[], i: number, col: 0 | 2, active: number) => {
+  const diag = l[0] !== l[2];
+  const pos = diag ? (l[col] === 0 ? 'top:0' : 'top:auto;bottom:0') : `top:calc(${l[col]} * 33.33% + 16.66% - 9px)`;
+  return `<span class="lm ${diag ? 'diag' : ''} ${i < active ? 'on' : ''}" style="${pos};--c:${LINE_COLORS[i]}" title="Linie ${i + 1}">${i + 1}</span>`;
+};
 
 interface SpinResult { stops: number[]; grid: SlotSym[][]; win: number; wins: { line: number; sym: SlotSym; pay: number }[]; tickets: number; freeSpin: boolean; freeWon: number; free: number; bet: number; lines: number; risk: number }
 
@@ -149,10 +158,10 @@ export function renderSlots(app: HTMLElement, back: () => void): () => void {
         ${free ? `<div class="freebanner">🎟️ FREIRUNDEN: <b>${free}</b> · ${freeLines} ${freeLines === 1 ? 'Linie' : 'Linien'} × ${freeBet}</div>` : ''}
         <div class="cabbody">
           <div class="slotwin">
-            <div class="linemarks left">${SLOT_LINES.map((l, i) => `<span class="lm ${i < (free ? freeLines : lines) ? 'on' : ''}" style="--y:${l[0]};--o:${i === 3 ? -1 : i === 4 ? 1 : 0};--c:${LINE_COLORS[i]}">${i + 1}</span>`).join('')}</div>
+            <div class="linemarks left">${SLOT_LINES.map((l, i) => lineMark(l, i, 0, free ? freeLines : lines)).join('')}</div>
             <div class="sreels" id="sreels">${grid.map(reelHtml).join('')}
-              <svg class="slines" viewBox="0 0 300 300" preserveAspectRatio="none" aria-hidden="true" id="slines">${!spinning && last ? last.wins.map((w) => `<polyline points="${linePath(SLOT_LINES[w.line])}" style="stroke:${LINE_COLORS[w.line]}"/>`).join('') : ''}</svg></div>
-            <div class="linemarks right">${SLOT_LINES.map((l, i) => `<span class="lm ${i < (free ? freeLines : lines) ? 'on' : ''}" style="--y:${l[2]};--o:${i === 3 ? 1 : i === 4 ? -1 : 0};--c:${LINE_COLORS[i]}">${i + 1}</span>`).join('')}</div>
+              <svg class="slines" viewBox="0 0 300 300" preserveAspectRatio="none" aria-hidden="true" id="slines">${!spinning && !last?.wins.length ? SLOT_LINES.slice(0, free ? freeLines : lines).map((l, i) => `<polyline class="pv" points="${linePath(l)}" style="stroke:${LINE_COLORS[i]}"/>`).join('') : ''}${!spinning && last ? last.wins.map((w) => `<polyline points="${linePath(SLOT_LINES[w.line])}" style="stroke:${LINE_COLORS[w.line]}"/>`).join('') : ''}</svg></div>
+            <div class="linemarks right">${SLOT_LINES.map((l, i) => lineMark(l, i, 2, free ? freeLines : lines)).join('')}</div>
           </div>
           <div class="lever" id="lever" role="button" tabindex="0" aria-label="Hebel ziehen: drehen"><span class="leverstick"></span><span class="leverknob"></span></div>
         </div>
