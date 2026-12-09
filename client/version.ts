@@ -1,0 +1,32 @@
+// Spielversion und Änderungen – unten rechts auf der Startseite (antippen klappt die Liste auf).
+// Neue Version: oben in VERSIONS eintragen; die erste Zeile ist die aktuelle Version.
+import { esc } from './ui';
+
+export interface VersionNote { v: string; date: string; changes: string[] }
+
+export const VERSIONS: VersionNote[] = [
+  {
+    v: '1.0', date: '09.12.2026', changes: [
+      '🍀 Neue Kategorie Glücksspiel: Kneipen-Lotto (5 aus 30, jeden Abend um 20 Uhr, wachsender Jackpot) und vier Rubbellose bis 10.000 Korken',
+      '🏇 Pferderennen im Glücksspielautomaten',
+      '🃏 Poker-Abend: Texas Hold\'em vom Wirt angekündigt, blinkt oben auf der Startseite',
+      '🎟️ Wettbüro im Hinterzimmer: wetten auf laufende Spiele, Turniere und Stammtisch-Fehden (statt der alten Wett-Knöpfe im Spiel)',
+      '🏆 Kneipen-Turnier jetzt auch mit Leberschuss (1 gegen 1)',
+      '🛢️ Hausbrauerei unter dem Tresen: eigenes Bier brauen, verkaufen oder an den Zapfhahn hängen',
+      '📂 Kategorien auf der Startseite lassen sich auf- und zuklappen',
+      '📨 Einladungen-Ordner, Freunde zu allen Spielen einladen',
+      '📱 Einheitliche Breite auf Handy und PC, kein Zoomen mehr',
+      '🔄 Nach einem Update lädt jeder Browser sofort den neuen Stand',
+    ],
+  },
+];
+export const VERSION = VERSIONS[0].v;
+
+/** Kleines Versions-Schild mit aufklappbarer Änderungsliste. */
+export function versionHtml(): string {
+  return `<details class="version">
+    <summary title="Was ist neu?">Version ${esc(VERSION)} <span aria-hidden="true">▾</span></summary>
+    <div class="vlist">${VERSIONS.map((x) => `<div class="vitem"><b>Version ${esc(x.v)}</b><small>${esc(x.date)}</small>
+      <ul>${x.changes.map((c) => `<li>${esc(c)}</li>`).join('')}</ul></div>`).join('')}</div>
+  </details>`;
+}

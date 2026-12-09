@@ -1843,3 +1843,18 @@ details.kat .katbody { padding-bottom: 14px; }
 @media (max-width: 360px) { .bierpick { grid-template-columns: repeat(2, 1fr); } }
 .kessel small { display: block; }
 .kessel .btn.small { align-self: flex-start; }
+
+/* Spielversion unten rechts auf der Startseite, aufklappbar mit den Änderungen */
+.screen > details.version { align-self: flex-end; width: 100%; max-width: min(var(--col), 100%); margin: 10px auto 0; text-align: right; font-size: 12px; color: #8c7252; }
+details.version > summary { display: inline-block; list-style: none; cursor: pointer; padding: 4px 8px; border-radius: 4px; user-select: none; }
+details.version > summary::-webkit-details-marker { display: none; }
+details.version > summary:hover { color: var(--amber-2); }
+details.version > summary span { display: inline-block; transition: transform 0.2s; }
+details.version[open] > summary span { transform: rotate(180deg); }
+details.version .vlist { margin-top: 6px; padding: 10px 12px; text-align: left; font-size: 13px; line-height: 1.45; color: var(--text);
+  background: rgba(18, 10, 5, 0.85); border: 2px solid #4a2f17; border-radius: 6px; }
+details.version .vitem + .vitem { margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(255, 255, 255, 0.15); }
+details.version .vitem b { color: var(--amber-2); margin-right: 8px; }
+details.version .vitem small { opacity: 0.7; }
+details.version ul { margin: 6px 0 0; padding-left: 18px; }
+details.version li + li { margin-top: 3px; }

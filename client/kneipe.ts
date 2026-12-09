@@ -7,6 +7,7 @@ import { TISCH_ROLES, type AccountView } from '../shared/types';
 import { DAILY_BONUS, fmtKorken, numKorken, type Wanted } from '../shared/korken';
 import { KK, WALL, avatarHtml, esc, keepScroll, ownDeko, scarf, tischChip, toast } from './ui';
 import { ticker, when } from './ticker';
+import { versionHtml } from './version';
 
 export interface Spot {
   id: string;
@@ -135,6 +136,7 @@ export function renderKneipe(app: HTMLElement, a: AccountView | null, act: Kneip
       ${admin ? '<button class="btn ghost" data-go="admin" type="button">🛠️ Betreiber<small>Korken an Konten und Stammtische verschenken</small></button>' : ''}
     </div>
     <p class="footnote">Hier wird nur virtuell getrunken. Im echten Leben: Wasser zwischendurch und Prost mit Verstand. 🍺</p>
+    ${versionHtml()}
   </div>`;
   paintPokerSpot(app);
   app.querySelectorAll<HTMLDetailsElement>('details[data-kat]').forEach((d) => d.addEventListener('toggle', () => {
