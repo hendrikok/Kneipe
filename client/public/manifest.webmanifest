@@ -1,0 +1,12 @@
+{
+  "name": "Kneipe",
+  "short_name": "Kneipe",
+  "description": "Spiele, Freunde und ein Bier – alles an einem Tresen",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1b130c",
+  "theme_color": "#1b130c",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

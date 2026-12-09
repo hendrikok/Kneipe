@@ -1,0 +1,10 @@
+node_modules
+dist
+server/data
+.DS_Store
+launch.json
+.claude/
+*.zip
+.env
+.env.*
+*.log
