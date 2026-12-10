@@ -412,6 +412,10 @@ export function pokerTicker(a: Account | null) {
   if (!p) return null;
   return { id: p.id, name: p.name, start: p.start, state: p.state, count: p.players.length, max: p.max, buyIn: p.buyIn, me: !!a && (p.players.includes(a.id)), myTurn: !!a && !!p.hand && !p.hand.result && p.seats[p.hand.turn]?.id === a.id };
 }
+/** Sitzt das Konto gerade an einem laufenden Poker-Abend (und ist noch nicht raus)? */
+export function pokerPlaying(id: string): boolean {
+  return list().some((p) => p.state === 'laeuft' && p.seats.some((s) => s.id === id && !s.out));
+}
 /** Für Tests. */
 export function resetPoker() { store.data.list = []; }
 export const pokerRaw = (id: string) => find(id);

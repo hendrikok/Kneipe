@@ -20,7 +20,9 @@ const WINDOW_MS = 10 * 60_000;
 interface Stored {
   adminId: string | null;
   next: number;
-  msgs: { id: number; from: string; fromName: string; kind: SupportKind; text: string; at: number; read: boolean }[];
+  msgs: { id: number; from: string; fromName: string; kind: SupportKind; text: string; at: number; read: boolean;
+    /** Antwort des Wirts; replySeen = der Absender hat sie schon gesehen. */
+    reply?: { text: string; at: number } | null; replySeen?: boolean }[];
 }
 let db: Stored = { adminId: null, next: 1, msgs: [] };
 if (!MEMORY_ONLY) {
@@ -80,7 +82,7 @@ export function inbox(a: Account): { msgs: SupportMsg[]; unread: number } {
   need(a);
   const msgs = db.msgs.slice().reverse().map((m): SupportMsg => {
     const from = byId(m.from);
-    return { id: m.id, kind: m.kind, text: m.text, at: m.at, read: m.read, from: { id: m.from, name: from?.name ?? `${m.fromName} (gelöscht)`, avatar: avatarUrl(from) } };
+    return { id: m.id, kind: m.kind, text: m.text, at: m.at, read: m.read, from: { id: m.from, name: from?.name ?? `${m.fromName} (gelöscht)`, avatar: avatarUrl(from) }, reply: m.reply ?? null };
   });
   return { msgs, unread: unreadCount() };
 }
@@ -104,3 +106,29 @@ export function deleteSupport(a: Account, id: unknown) {
   db.msgs.splice(i, 1);
   save();
 }
+
+/** Wirt antwortet auf eine Nachricht (nochmal antworten ersetzt die Antwort). Gibt den Absender zurück. */
+export function replySupport(a: Account, id: unknown, rawText: unknown): { to: string; kind: SupportKind } {
+  need(a);
+  const m = db.msgs.find((x) => x.id === Number(id));
+  if (!m) throw new AuthError('Nachricht nicht gefunden.');
+  const text = String(rawText ?? '').replace(/\r\n?/g, '\n').replace(/\n{4,}/g, '\n\n\n').trim();
+  if (text.length < 1) throw new AuthError('Schreib eine Antwort.');
+  if (text.length > SUPPORT_MAX) throw new AuthError(`Höchstens ${SUPPORT_MAX} Zeichen.`);
+  m.reply = { text, at: Date.now() };
+  m.replySeen = false;
+  m.read = true;
+  save();
+  return { to: m.from, kind: m.kind };
+}
+/** Eigene Nachrichten mit Antworten (neueste zuerst). Neue Antworten gelten danach als gesehen. */
+export function mySupport(a: Account): { msgs: SupportMsg[] } {
+  const mine = db.msgs.filter((m) => m.from === a.id).slice().reverse().slice(0, 30);
+  const msgs = mine.map((m): SupportMsg => ({ id: m.id, kind: m.kind, text: m.text, at: m.at, read: m.read, from: { id: a.id, name: a.name, avatar: null }, reply: m.reply ?? null, fresh: !!m.reply && !m.replySeen }));
+  let changed = false;
+  for (const m of mine) if (m.reply && !m.replySeen) { m.replySeen = true; changed = true; }
+  if (changed) save();
+  return { msgs };
+}
+/** So viele Antworten hat das Konto noch nicht gesehen. */
+export const supportNew = (id: string) => db.msgs.reduce((n, m) => n + (m.from === id && m.reply && !m.replySeen ? 1 : 0), 0);

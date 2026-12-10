@@ -3,11 +3,11 @@
 // hier wird nur angezeigt, gezielt und angesagt.
 import {
   DART_R, DART_SEGMENTS, MAEX_VALUES, TABLE_STAKES, UHR_TARGETS, fmtKorken, maexName, maexRank, maexValue,
-  type BotSkill, type DartMode, type DartThrow, type TableGame, type TableInfo, type TableView,
+  DART_TEMPOS, type BotSkill, type DartMode, type DartTempo, type DartThrow, type TableGame, type TableInfo, type TableView,
 } from '../shared/korken';
 import { currentAccount, loadFriends } from './auth';
 import { friendRow } from './account';
-import type { FriendInfo } from '../shared/types';
+import { BOT_TONS, BOT_TON_LABEL, type BotTon, type FriendInfo } from '../shared/types';
 import { call, listen, request, watchTables } from './net';
 import { qrSvg } from './qr';
 import { korkenPill } from './shop';
@@ -73,7 +73,22 @@ const SKILLS: { value: BotSkill; label: string }[] = [{ value: 'leicht', label: 
 const DICE = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 const COLORS = ['#ffb02e', '#3fc6ff', '#ff4f5e', '#7be07b', '#d38cff', '#ffe066'];
 
-interface Setup { stake: number; skill: BotSkill; bots: number; pub: boolean }
+// Dart-Schwierigkeit = Tempo von Linien und Kraftbalken (Sekunden für einmal hin und zurück). Wird beim Erstellen
+// des Tisches gewählt und gilt für alle am Tisch bis zum Ende – im Spiel lässt es sich nicht mehr ändern.
+const DART_TEMPO: { value: DartTempo; label: string; name: string; s: number; hint: string }[] = [
+  { value: 'langsam', label: '🐢 Leicht', name: 'Leicht', s: 3.0, hint: 'Linien und Kraftbalken laufen langsam.' },
+  { value: 'mittel', label: '🎯 Mittel', name: 'Mittel', s: 2.0, hint: 'Linien und Kraftbalken laufen in normalem Tempo.' },
+  { value: 'schnell', label: '🔥 Schwer', name: 'Schwer', s: 1.2, hint: 'Linien und Kraftbalken rasen – nur für ruhige Hände.' },
+];
+const STEP_TEXT = ['1/3 · Tippen, wenn die Linie links-rechts richtig steht', '2/3 · Tippen, wenn die Linie oben-unten richtig steht', '3/3 · Kraft: tippen, wenn der Balken im grünen Feld ist'];
+/** Wie weit die Linien laufen (etwas über den Doppelring hinaus). */
+const SWEEP = 1.1;
+/** Kraft: im grünen Bereich (0,5 ± 0,08) fliegt der Pfeil genau, sonst zu hoch (zu fest) oder zu tief (zu schwach). */
+const POWER_ZONE = 0.08;
+/** Dreieck-Welle: läuft gleichmäßig von -1 nach 1 und zurück. */
+const tri = (sec: number, period: number, ph: number) => { const p = ((sec / period + ph) % 1 + 1) % 1; return 1 - 4 * Math.abs(p - 0.5); };
+
+interface Setup { stake: number; skill: BotSkill; bots: number; pub: boolean; ton: BotTon; tempo: DartTempo }
 const setupKey = (g: TableGame) => `kneipe-tisch-${g}`;
 function loadSetup(g: TableGame): Setup {
   let s: Partial<Setup> = {};
@@ -83,6 +98,8 @@ function loadSetup(g: TableGame): Setup {
     skill: SKILLS.some((x) => x.value === s.skill) ? s.skill! : 'mittel',
     bots: Math.max(1, Math.min(5, Number(s.bots) || 2)),
     pub: s.pub !== false,
+    ton: BOT_TONS.includes(s.ton as BotTon) ? s.ton! : 'frech',
+    tempo: DART_TEMPOS.includes(s.tempo as DartTempo) ? s.tempo! : 'mittel',
   };
 }
 
@@ -104,8 +121,8 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
   const setup = loadSetup(game);
   const save = () => localStorage.setItem(setupKey(game), JSON.stringify(setup));
   const me = () => currentAccount()?.id ?? '';
-  // Dart: Zielen
-  const aim = { x: 0, y: 0, on: false };
+  // Dart: Werfen in drei Tipps – 1. senkrechte Linie (links/rechts) stoppen, 2. waagrechte Linie (oben/unten), 3. Kraft
+  const dart = { stage: 0 as 0 | 1 | 2, x: 0, y: 0, t0: performance.now(), ph: Math.random(), key: '' };
   let raf = 0;
   let clock = 0;
   let open: TableInfo[] = [];
@@ -119,6 +136,17 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
   let view: 'menu' | 'online' | 'solo' | 'rules' = act.join ? 'online' : 'menu';
   const M = META[game]!;
   const logo = (small = false) => `<div class="logo ${small ? 'small' : ''}"><div class="brand"><span class="leber">${M.logo[0]}</span><span class="schuss">${M.logo[1]}</span></div>${small ? '' : `${scarf(M.scarf)}<p class="tagline">${esc(M.tag)}</p>`}</div>`;
+  const tonSeg = () => `<div class="setting"><div><b>Bot-Sprüche 💬</b><small>${setup.ton === 'derb' ? 'Ab 18: Die Bots beleidigen dich mit Namen und fluchen.' : setup.ton === 'frech' ? 'Die Bots sticheln und lästern.' : 'Die Bots sind lieb.'}</small></div>${segmented('ton', BOT_TONS.map((t) => ({ value: t, label: BOT_TON_LABEL[t] })), setup.ton)}</div>`;
+  // Sprechblase des letzten Bot-Spruchs: 8 Sekunden lang (nach eigener Uhr, ab dem ersten Sehen)
+  let talkN = 0, talkAt = 0;
+  const talkHtml = () => {
+    const k = v?.talk;
+    if (!k) return '';
+    if (k.n !== talkN) { talkN = k.n; talkAt = Date.now(); }
+    if (Date.now() - talkAt > 8000) return '';
+    return `<div class="botsay" role="status"><b>${esc(nameOf(k.by))}</b><span>${esc(k.text)}</span></div>`;
+  };
+  const tempoSeg = () => game !== 'dart' ? '' : `<div class="setting"><div><b>Schwierigkeit 🎯</b><small>${DART_TEMPO.find((x) => x.value === setup.tempo)!.hint} Gilt für das ganze Spiel.</small></div>${segmented('tempo', DART_TEMPO.map((x) => ({ value: x.value, label: x.label })), setup.tempo)}</div>`;
   const stakeSeg = () => segmented('stake', TABLE_STAKES.map((s) => ({ value: String(s), label: s ? String(s) : 'ohne' })), String(setup.stake));
   const drawSetup = () => {
     const a = currentAccount();
@@ -129,6 +157,7 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
       <div class="card stack">${M.patch}
         <button class="btn primary big" data-view="online" type="button"><span class="badge"><span class="live"></span>${esc(M.live)}</span>🍻 Online spielen<small>Mit Freunden und dem Stammtisch – jeder am eigenen Handy oder PC</small></button>
         ${M.solo ? `<button class="btn big" data-view="solo" type="button"><span class="badge cyan">Training</span>🤖 Solo gegen Bots<small>${esc(M.solo)}</small></button>` : ''}
+        ${tempoSeg()}
         ${game === 'dart' ? '<button class="btn" data-new="uhr" type="button">🕐 Rund um die Uhr üben<small>Allein: 1 bis 20, dann Bull – je weniger Pfeile, desto mehr Korken</small></button>' : ''}
       </div>
       <div class="card stack">
@@ -143,6 +172,8 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
         <p class="muted small-note" style="margin:0">Tisch aufmachen und Freunde oder den Stammtisch einladen – per Code, Link oder QR-Code (${esc(M.online)}). Läuft ein Spiel schon, kannst du zuschauen und wetten.</p>
         ${game === 'werbinich' ? '' : `<div class="setting"><span>Einsatz (Korken)</span>${stakeSeg()}</div>`}
         <div class="setting"><span>Sichtbar</span>${segmented('pub', [{ value: 'an', label: 'Öffentlich' }, { value: 'aus', label: 'Privat' }], setup.pub ? 'an' : 'aus')}</div>
+        ${tempoSeg()}
+        ${game === 'werbinich' ? '' : tonSeg()}
         <button class="btn primary" data-new="online" type="button">➕ Neuen Tisch erstellen</button>
         <div class="divider">offene Tische</div>
         <ul class="rooms" id="opentables"><li class="muted">Suche Tische…</li></ul>
@@ -155,6 +186,8 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
         <p class="muted" style="margin:0;font-size:14px">${esc(M.solo)}</p>
         ${many ? `<div class="setting"><div><b>Bots</b><small>Wie viele sitzen mit am Tisch</small></div>${stepper('bots', setup.bots, 1, 5)}</div>` : ''}
         <div><label class="field">Stärke der Bots</label>${segmented('skill', SKILLS, setup.skill)}</div>
+        ${tempoSeg()}
+        ${tonSeg()}
         <div class="setting"><div><b>Einsatz (Korken)</b><small>${esc(M.pot)}</small></div>${stakeSeg()}</div>
         <button class="btn primary" data-new="${game === 'dart' ? 'bot' : 'solo'}" type="button">Spiel starten</button>
         <button class="btn ghost" data-view="menu" type="button">← Zurück</button></div>`;
@@ -174,11 +207,13 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
       if (name === 'stake') setup.stake = Number(val);
       if (name === 'skill') setup.skill = val as BotSkill;
       if (name === 'pub') setup.pub = val === 'an';
+      if (name === 'ton') setup.ton = val as BotTon;
+      if (name === 'tempo') setup.tempo = val as DartTempo;
       save(); drawSetup();
     }, (name, d) => { if (name === 'bots') setup.bots = Math.max(1, Math.min(5, setup.bots + d)); save(); drawSetup(); });
     app.querySelectorAll<HTMLButtonElement>('[data-new]').forEach((b) => (b.onclick = () => {
       const kind = b.dataset.new!;
-      const opts: Record<string, unknown> = { game, stake: setup.stake, skill: setup.skill, bots: setup.bots, solo: kind !== 'online', public: setup.pub, mode: kind === 'uhr' ? 'uhr' : '301' };
+      const opts: Record<string, unknown> = { game, stake: setup.stake, skill: setup.skill, bots: setup.bots, solo: kind !== 'online', public: setup.pub, ton: setup.ton, tempo: setup.tempo, mode: kind === 'uhr' ? 'uhr' : '301' };
       if (kind === 'uhr') opts.stake = 0;
       create(opts);
     }));
@@ -285,7 +320,10 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
     const target = t.mode === 'uhr' && meP ? UHR_TARGETS[meP.rest ?? 0] : null;
     const last = t.lastTurn ? `<small class="muted">Letzte Aufnahme ${esc(nameOf(t.lastTurn.by))}: ${t.lastTurn.throws.map((x) => x.hit.label).join(' · ')}${t.lastTurn.bust ? ' – überworfen!' : ''}</small>` : '';
     const cur = t.throws?.length ? `<div class="throws">${t.throws.map((x) => `<span>${x.hit.label}</span>`).join('')}</div>` : '';
-    const hint = myTurn() ? `<p class="center" style="margin:0"><b>Du bist dran</b> – Pfeil ${Math.min(n, 3)}/3${target ? ` · Ziel: <b>${target === 25 ? 'Bull' : target}</b>` : meP && t.mode === '301' ? ` · Rest <b>${meP.rest}</b>` : ''}. Zielen und tippen.</p>`
+    const hint = myTurn() ? `<p class="center" style="margin:0"><b>Du bist dran</b> – Pfeil ${Math.min(n, 3)}/3${target ? ` · Ziel: <b>${target === 25 ? 'Bull' : target}</b>` : meP && t.mode === '301' ? ` · Rest <b>${meP.rest}</b>` : ''}</p>
+      <p class="center dstep" id="dstep" style="margin:0">${STEP_TEXT[dart.stage]}</p>
+      <div class="dpow" id="dpow" aria-hidden="true"><div class="dzone"></div><div class="dmark" id="dmark"></div></div>
+      <button class="btn primary dhold" id="dhold" type="button">🎯 Tippen</button>`
       : t.phase === 'play' ? `<p class="center muted" style="margin:0">${esc(nameOf(t.turn))} wirft…</p>` : '';
     return `<div class="dartwrap"><canvas id="board" class="dartboard"></canvas></div>${hint}${cur}${last}`;
   };
@@ -307,7 +345,7 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
     const left = secsLeft();
     app.innerHTML = `<div class="screen">${WALL}
       <div class="card stack"><div class="hrow"><h2 style="margin:0">${GAME_TITLE[t.game]}${t.game === 'dart' ? ` · ${t.mode === 'uhr' ? 'Rund um die Uhr' : '301'}` : ''}</h2>${korkenPill(a)}</div>
-        <div class="ttags">${t.solo ? `<span class="tag">${t.players.some((p) => p.bot) ? 'gegen Bots' : 'allein'}</span>` : `<span class="tag">Tisch ${esc(t.code)}</span>`}${t.stake ? `<span class="tag">Einsatz ${fmtKorken(t.stake)}</span>` : ''}${t.pot ? `<span class="tag">Topf ${fmtKorken(t.pot)}</span>` : ''}${t.watching ? '<span class="tag">👀 Du schaust zu</span>' : ''}${t.watchers ? `<span class="tag" title="Zuschauer">👀 ${t.watchers}</span>` : ''}
+        <div class="ttags">${t.solo ? `<span class="tag">${t.players.some((p) => p.bot) ? 'gegen Bots' : 'allein'}</span>` : `<span class="tag">Tisch ${esc(t.code)}</span>`}${t.game === 'dart' && t.dTempo ? `<span class="tag">${DART_TEMPO.find((x) => x.value === t.dTempo)!.label}</span>` : ''}${t.stake ? `<span class="tag">Einsatz ${fmtKorken(t.stake)}</span>` : ''}${t.pot ? `<span class="tag">Topf ${fmtKorken(t.pot)}</span>` : ''}${t.watching ? '<span class="tag">👀 Du schaust zu</span>' : ''}${t.watchers ? `<span class="tag" title="Zuschauer">👀 ${t.watchers}</span>` : ''}
           ${t.phase === 'play' && left !== null ? `<span class="tag tclock" id="clock">⏱ ${left} s</span>` : ''}</div>
         ${playersHtml()}</div>
       ${t.phase === 'lobby' && t.tourney ? `<div class="card stack center"><h2 style="margin:0">🏆 ${esc(t.tourney)}</h2>
@@ -326,7 +364,7 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
             <p class="muted small-note" style="margin:0">Auch wer offline ist, findet die Einladung später unter 📨 Einladungen (und bekommt eine Mitteilung aufs Handy, wenn eingeschaltet).</p>` : '<p class="muted small-note" style="margin:0">Noch keine Freunde – unter 👥 in der Kneipe kannst du welche anfragen.</p>'}</div>
           ${host ? `${game === 'werbinich' ? '<p class="muted small-note center" style="margin:0">Ohne Bots – holt Leute an den Tisch (2 bis 8).</p>' : `<div class="setting"><span>Bot dazu</span>${segmented('addbot', SKILLS, '')}</div>`}
             <button class="btn primary" id="start" type="button" ${t.players.length < 2 ? 'disabled' : ''}>▶️ Starten</button>` : `<p class="center muted" style="margin:0">${esc(nameOf(t.host))} startet das Spiel.</p>`}</div>`
-        : t.phase === 'over' ? `<div class="card stack center"><h2 style="margin:0">${winner ? `🏆 ${esc(winner.name)} gewinnt!` : 'Spiel vorbei'}</h2>
+        : t.phase === 'over' ? `<div class="card stack center">${talkHtml()}<h2 style="margin:0">${winner ? `🏆 ${esc(winner.name)} gewinnt!` : 'Spiel vorbei'}</h2>
           ${winner?.id === me() && t.pot ? `<p style="margin:0">Der Topf gehört dir: <b>+${fmtKorken(t.pot)}</b></p>` : ''}
           ${t.game === 'dart' && t.mode === 'uhr' ? `<p style="margin:0">${t.players[0]?.darts ?? 0} Pfeile</p>` : ''}
           ${t.game === 'dart' ? dartHtml() : ''}
@@ -334,7 +372,7 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
           ${t.game === 'werbinich' ? werHtml(t, me(), nameOf, wd) : ''}
           ${t.solo && lastOpts ? '<button class="btn primary" id="again" type="button">🔁 Nochmal</button>' : ''}
           ${t.tourney && act.turnier ? '<button class="btn primary" id="toturnier" type="button">🏆 Zum Turnierbaum</button>' : ''}</div>`
-          : `<div class="card stack">${t.game === 'maexchen' ? maexHtml() : t.game === 'billard' ? billHtml() : t.game === 'werbinich' ? werHtml(t, me(), nameOf, wd) : dartHtml()}</div>`}
+          : `<div class="card stack">${talkHtml()}${t.game === 'maexchen' ? maexHtml() : t.game === 'billard' ? billHtml() : t.game === 'werbinich' ? werHtml(t, me(), nameOf, wd) : dartHtml()}</div>`}
       <div class="card stack"><h3>📜 Verlauf</h3><ul class="tlog">${t.log.slice().reverse().map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
         <button class="btn ghost" id="leave" type="button">${t.watching ? '👀 Zuschauen beenden' : t.phase === 'play' && !t.players.find((p) => p.id === me())?.lives && t.game === 'maexchen' ?'🚪 Tisch verlassen' : t.phase === 'play' ? '🏳️ Aufgeben und gehen' : '🚪 Tisch verlassen'}</button></div></div>`;
     wireTable();
@@ -398,24 +436,10 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
     // Dart
     const c = app.querySelector<HTMLCanvasElement>('#board');
     if (c && t.phase === 'play') {
-      const pos = (e: PointerEvent) => {
-        const r = c.getBoundingClientRect();
-        const k = boardScale(r.width);
-        // Am Handy liegt der Finger auf dem Ziel: Fadenkreuz etwas darüber
-        const lift = e.pointerType === 'touch' ? 0.18 : 0;
-        aim.x = (e.clientX - r.left - r.width / 2) / k;
-        aim.y = (e.clientY - r.top - r.height / 2) / k - lift;
-        aim.on = true;
-      };
-      c.onpointermove = pos;
-      c.onpointerdown = (e) => { try { c.setPointerCapture(e.pointerId); } catch { /* egal */ } pos(e); };
-      c.onpointerleave = () => { if (!myTurn()) aim.on = false; };
-      c.onpointerup = (e) => {
-        pos(e);
-        if (!myTurn()) return;
-        const w = wobble();
-        move({ type: 'throw', x: aim.x + w.x, y: aim.y + w.y });
-      };
+      // Tippen auf die Scheibe oder den Knopf (oder Leertaste) stoppt den nächsten Schritt
+      c.onpointerdown = (e) => { e.preventDefault(); tap(); };
+      const hold = app.querySelector<HTMLButtonElement>('#dhold');
+      if (hold) hold.onpointerdown = (e) => { e.preventDefault(); tap(); };
     }
   }
 
@@ -429,9 +453,31 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
 
   // ---------------------------------------------------------------- Dartscheibe
   const boardScale = (size: number) => size / 2 / (DART_R.board * 1.02);
-  const wobble = () => {
-    const t = performance.now() / 1000;
-    return { x: 0.035 * Math.sin(t * 1.7) + 0.015 * Math.sin(t * 4.3), y: 0.03 * Math.cos(t * 1.3) + 0.015 * Math.sin(t * 3.7 + 1) };
+  const period = () => (DART_TEMPO.find((x) => x.value === v?.dTempo) ?? DART_TEMPO[1]).s;
+  /** Wo die laufende Linie / der Kraftbalken gerade steht. */
+  const sweep = () => tri((performance.now() - dart.t0) / 1000, dart.stage === 2 ? period() * 0.8 : period(), dart.ph) * (dart.stage === 2 ? 1 : SWEEP);
+  /** Neuer Wurf / neuer Spieler: wieder bei Schritt 1 anfangen. */
+  const syncDart = () => {
+    const key = v ? `${v.turn}|${v.throws?.length ?? 0}|${v.lastTurn?.throws.length ?? 0}` : '';
+    if (key !== dart.key) { dart.key = key; dart.stage = 0; dart.t0 = performance.now(); dart.ph = Math.random(); }
+  };
+  const tap = () => {
+    if (!myTurn() || moving) return;
+    const val = sweep();
+    if (dart.stage === 0) { dart.x = val; dart.stage = 1; }
+    else if (dart.stage === 1) { dart.y = val; dart.stage = 2; }
+    else {
+      // Kraft 0…1: in der Mitte genau, sonst fliegt der Pfeil zu hoch (zu fest) oder zu tief (zu schwach)
+      const p = (val + 1) / 2, err = p - 0.5;
+      const off = Math.abs(err) > POWER_ZONE ? Math.sign(err) * (Math.abs(err) - POWER_ZONE) * 1.1 : 0;
+      const x = dart.x, y = dart.y - off;
+      dart.stage = 0;
+      move({ type: 'throw', x, y });
+    }
+    dart.t0 = performance.now(); dart.ph = Math.random();
+    const st = app.querySelector('#dstep');
+    if (st) st.textContent = STEP_TEXT[dart.stage];
+    if (navigator.vibrate) try { navigator.vibrate(12); } catch { /* egal */ }
   };
   function paintBoard() {
     const c = app.querySelector<HTMLCanvasElement>('#board');
@@ -510,11 +556,25 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
     if (v.lastTurn && (!cur.length || v.lastTurn.throws !== cur)) for (const t of v.lastTurn.throws) if (!cur.includes(t)) pin(t, 0.35);
     for (const t of cur) pin(t, 1);
     // Fadenkreuz
-    if (myTurn() && aim.on) {
-      const w = wobble();
-      const x = aim.x + w.x, y = aim.y + w.y;
-      g.strokeStyle = '#3df2ff'; g.lineWidth = 0.012;
-      g.beginPath(); g.arc(x, y, 0.06, 0, Math.PI * 2); g.moveTo(x - 0.1, y); g.lineTo(x + 0.1, y); g.moveTo(x, y - 0.1); g.lineTo(x, y + 0.1); g.stroke();
+    if (myTurn()) {
+      syncDart();
+      const L = DART_R.board;
+      const line = (x0: number, y0: number, x1: number, y1: number, col: string, w: number) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
+      const cur = sweep();
+      if (dart.stage === 0) line(cur, -L, cur, L, '#3df2ff', 0.014);
+      else {
+        line(dart.x, -L, dart.x, L, 'rgba(255,224,102,.85)', 0.01);
+        if (dart.stage === 1) line(-L, cur, L, cur, '#3df2ff', 0.014);
+        else {
+          g.strokeStyle = '#3df2ff'; g.lineWidth = 0.014;
+          g.beginPath(); g.arc(dart.x, dart.y, 0.06, 0, Math.PI * 2); g.moveTo(dart.x - 0.1, dart.y); g.lineTo(dart.x + 0.1, dart.y); g.moveTo(dart.x, dart.y - 0.1); g.lineTo(dart.x, dart.y + 0.1); g.stroke();
+          line(-L, dart.y, L, dart.y, 'rgba(255,224,102,.85)', 0.01);
+        }
+      }
+      // Kraftbalken unter der Scheibe
+      const mark = app.querySelector<HTMLElement>('#dmark');
+      const pow = app.querySelector<HTMLElement>('#dpow');
+      if (mark && pow) { pow.classList.toggle('live', dart.stage === 2); mark.style.left = `${dart.stage === 2 ? ((cur + 1) / 2) * 100 : 50}%`; }
     }
   }
   /** Welche Felder jetzt zählen: bei „Rund um die Uhr“ die nächste Zahl, bei 301 die Felder, die genau ausmachen. */

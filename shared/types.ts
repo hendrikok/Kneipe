@@ -104,6 +104,10 @@ export type DrinkDifficulty = 'leicht' | 'mittel' | 'schwer';
 export type BotLevel = 'leicht' | 'mittel' | 'schwer' | 'profi';
 export const DRINK_DIFFICULTIES: DrinkDifficulty[] = ['leicht', 'mittel', 'schwer'];
 export const BOT_LEVELS: BotLevel[] = ['leicht', 'mittel', 'schwer', 'profi'];
+/** Wie Bots im Chat reden: nett, frech oder derb (beleidigend). */
+export type BotTon = 'nett' | 'frech' | 'derb';
+export const BOT_TONS: BotTon[] = ['nett', 'frech', 'derb'];
+export const BOT_TON_LABEL: Record<BotTon, string> = { nett: '😇 Nett', frech: '😏 Frech', derb: '🤬 Derb' };
 export const LEVEL_LABEL: Record<BotLevel, string> = { leicht: 'Leicht', mittel: 'Mittel', schwer: 'Schwer', profi: 'Profi' };
 
 /** Zeitlupe: aus, nur bei Leberknallern oder bei allen großen Momenten (Leberknaller, Dreier, Abwehr). */
@@ -127,6 +131,8 @@ export interface RoomSettings {
   penalty: number;
   /** Stärke der Bots (Solo und Ersatz-Bots). */
   botLevel: BotLevel;
+  /** Wie Bots im Chat reden (derb = beleidigend). */
+  botTon: BotTon;
   /** Promille-Modus: je leerer dein Bier, desto mehr wackelt das Zielen. */
   promille: boolean;
   /** Größter Schluck in Prozent eines Biers (20–35). */
@@ -152,7 +158,7 @@ export interface RoomSettings {
   flip: boolean;
 }
 export const DEFAULT_SETTINGS: RoomSettings = {
-  drinkDifficulty: 'mittel', penalty: 5, botLevel: 'mittel', promille: false, sipMax: 25, slowmo: 'leberknaller', theme: 'kneipe', chaos: false, mode: '2v2', public: true, real: false, bottle: 330, flip: true,
+  drinkDifficulty: 'mittel', penalty: 5, botLevel: 'mittel', botTon: 'frech', promille: false, sipMax: 25, slowmo: 'leberknaller', theme: 'kneipe', chaos: false, mode: '2v2', public: true, real: false, bottle: 330, flip: true,
 };
 export const PENALTY_MIN = 0;
 export const PENALTY_MAX = 15;
@@ -162,6 +168,8 @@ export function cleanSettings(input: Partial<RoomSettings> | undefined, base: Ro
   const s = { ...DEFAULT_SETTINGS, ...base };
   if (input?.drinkDifficulty && DRINK_DIFFICULTIES.includes(input.drinkDifficulty)) s.drinkDifficulty = input.drinkDifficulty;
   if (input?.botLevel && BOT_LEVELS.includes(input.botLevel)) s.botLevel = input.botLevel;
+  if (input?.botTon && BOT_TONS.includes(input.botTon)) s.botTon = input.botTon;
+  if (!BOT_TONS.includes(s.botTon)) s.botTon = 'frech';
   if (typeof input?.promille === 'boolean') s.promille = input.promille;
   if (input?.slowmo && SLOWMOS.includes(input.slowmo)) s.slowmo = input.slowmo;
   if (input?.theme && THEMES.includes(input.theme)) s.theme = input.theme;
@@ -455,12 +463,16 @@ export interface AccountView {
   dmUnread?: number;
   /** Neue Einladungen im Einladungen-Ordner. */
   invUnread?: number;
+  /** Neue Antworten des Wirts auf eigene Hilfe-Anfragen und Vorschläge. */
+  supportNew?: number;
 }
 /** Erlaubte Angabe „Schlücke pro Bier“. */
 export const SIPS_PER_BEER_MIN = 1;
 export const SIPS_PER_BEER_MAX = 40;
 /** tisch = Stammtisch am Namen oder null, deko = Profil-Rahmen + Hut. */
 export interface FriendInfo { id: string; name: string; avatar: string | null; online: boolean; title: string; tisch: TischTag | null; deko?: boolean;
+  /** Wo er gerade ist (nur online): z. B. „🎯 spielt Dart“ oder „📋 im Menü“. */
+  wo?: string;
   /** Zuletzt da (ms), nur wenn offline. */
   seen?: number }
 export interface FriendsView { friends: FriendInfo[]; incoming: FriendInfo[]; outgoing: FriendInfo[] }
@@ -518,6 +530,10 @@ export interface SupportMsg {
   at: number;
   read: boolean;
   from: { id: string; name: string; avatar: string | null };
+  /** Antwort des Wirts (falls schon geantwortet). */
+  reply?: { text: string; at: number } | null;
+  /** Für den Absender: Antwort noch nicht gesehen. */
+  fresh?: boolean;
 }
 
 // ---- Stammtische: feste Gruppen in der Kneipe ----

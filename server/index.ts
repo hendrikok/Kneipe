@@ -12,9 +12,9 @@ import {
 } from './accounts';
 import { bjDeal, bjDouble, bjHit, bjStand, blackjackState, collectRisk, forgetCasino, horseRace, risiko, roulette, rouletteView, rubbel, slotView, spin } from './casino';
 import { buyLotto, lottoView, setLottoNotify, sweepLotto } from './lotto';
-import { cancelPoker, createPoker, joinPoker, leavePoker, pokerAct, pokerList, pokerTick, pokerTicker, recoverPoker, setPokerNotify, startPokerNow } from './poker';
+import { cancelPoker, createPoker, joinPoker, leavePoker, pokerAct, pokerList, pokerPlaying, pokerTick, pokerTicker, recoverPoker, setPokerNotify, startPokerNow } from './poker';
 import { buy, equip, owns } from './shop';
-import { connectedChange, createTable, openTables, setTableEmit, sweepTables, tableByCode, tableOf, watchedBy } from './spieltische';
+import { GAME_ICON, GAME_NAME, connectedChange, createTable, openTables, setTableEmit, sweepTables, tableByCode, tableOf, watchedBy } from './spieltische';
 import { placeBet, recoverWetten, wettbuero } from './wetten';
 import { callHappy, happyFactor, happyNow, happyView } from './happyhour';
 import { forgetPush, hasPush, notify, prefsOf, publicKey as pushKey, setPrefs as setPushPrefs, subscribe as pushSubscribe, takeInbox, unsubscribe as pushUnsubscribe } from './push';
@@ -24,7 +24,7 @@ import { buyGuest, buyUpgrade, collect, serve, startShift, tresenView } from './
 import { bottle, brauView, brew, buyKessel, dump } from './brauerei';
 import { answerQuiz, forgetQuiz, quizView, settle as settleQuiz, startQuiz } from './quiz';
 import { answerHeist, hitBrawl, hitHunt, klauOpen, klauView, setBounty, setKlauEmit, startBrawl, startHeist, startHunt, sweep as sweepKlau, wantedList } from './klau';
-import { deleteSupport, inbox, isAdmin, adminId, markRead, sendSupport, unread, unreadCount } from './support';
+import { deleteSupport, inbox, isAdmin, adminId, markRead, mySupport, replySupport, sendSupport, supportNew, unread, unreadCount } from './support';
 import {
   abstimmen, answerRequest, audience, ausgeben, cancelRequest, createTisch, dissolveTisch, editTisch, einzahlen, kickMember, leaveTisch, myTisch, pendingOf, setRole,
   adminKasse, adminTische, answerFehde, cancelFehde, challengeFehde, sweepFehden, inviteGameName, inviteTisch, requestJoin, sendTischChat, setTischOnline, tischBoard, tischOf, tischPage,
@@ -67,7 +67,7 @@ const api = (fn: Handler, auth = true) => async (req: express.Request, res: expr
 };
 const json = express.json({ limit: '4kb' });
 /** Eigenes Konto für den Browser – mit Betreiber-Kennzeichen fürs Support-Postfach und dem eigenen Stammtisch. */
-const meView = (a: Account) => ({ ...view(a), ...(isAdmin(a) ? { admin: true } : {}), ...myTisch(a), klauOpen: klauOpen(a), dmUnread: dmUnread(a), invUnread: invitesUnread(a.id, inviteAlive) });
+const meView = (a: Account) => ({ ...view(a), ...(isAdmin(a) ? { admin: true } : {}), ...myTisch(a), klauOpen: klauOpen(a), dmUnread: dmUnread(a), invUnread: invitesUnread(a.id, inviteAlive), supportNew: supportNew(a.id) });
 // Bremse gegen Passwort-Raten und Massen-Anmeldungen (pro IP, im Speicher)
 const tries = new Map<string, { n: number; until: number }>();
 function tooMany(key: string, max: number, windowMs: number) {
@@ -94,6 +94,16 @@ app.post('/api/support', json, api((req, a) => { sendSupport(a, req.body?.kind, 
 app.get('/api/support', api((_req, a) => inbox(a)));
 app.get('/api/support/unread', api((_req, a) => unread(a)));
 app.post('/api/support/read', json, api((req, a) => { markRead(a, req.body?.id, req.body?.read !== false); pushSupport(); return inbox(a); }));
+app.get('/api/support/mine', api((_req, a) => mySupport(a)));
+// Wirt antwortet: Absender bekommt sofort einen Hinweis (und eine Mitteilung aufs Handy, wenn die Kneipe gerade zu ist)
+app.post('/api/support/reply', json, api((req, a) => {
+  const r = replySupport(a, req.body?.id, req.body?.text);
+  const what = r.kind === 'hilfe' ? 'deine Hilfe-Anfrage' : 'deinen Vorschlag';
+  emitTo(r.to, 'notice', { text: `💬 Der Wirt hat auf ${what} geantwortet – unter „Hilfe & Vorschläge“.` });
+  emitTo(r.to, 'supportReply');
+  if (!seenNow(r.to)) notify(r.to, 'dm', { title: '💬 Antwort vom Wirt', body: `Auf ${what}: ${String(req.body?.text ?? '').slice(0, 140)}`, tag: 'support', url: '/?go=support' });
+  return inbox(a);
+}));
 app.post('/api/support/delete', json, api((req, a) => { deleteSupport(a, req.body?.id); pushSupport(); return inbox(a); }));
 app.post('/api/me/name', json, api((req, a) => { rename(a, req.body?.name); pushFriends(a); return meView(a); }));
 app.post('/api/me/password', json, api(async (req, a) => { await changePassword(a, tokenOf(req), req.body?.current, req.body?.next); forgetPush(a.id); return meView(a); }));
@@ -141,10 +151,11 @@ app.get('/api/avatar/:id', (req, res) => {
 
 // ---------------------------------------------------------------- Freunde
 const online = (id: string) => (sockets.get(id)?.size ?? 0) > 0;
-app.get('/api/friends', api((_req, a) => friendsView(a, online)));
-app.post('/api/friends/request', json, api((req, a) => { const o = friendRequest(a, req.body?.name); pushFriends(a); pushFriends(o); return friendsView(a, online); }));
-app.post('/api/friends/accept', json, api((req, a) => { const o = acceptFriend(a, req.body?.id); pushFriends(a); pushFriends(o); return friendsView(a, online); }));
-app.post('/api/friends/remove', json, api((req, a) => { const o = byId(String(req.body?.id)); removeFriend(a, req.body?.id); pushFriends(a); if (o) pushFriends(o); return friendsView(a, online); }));
+const fview = (a: Account) => friendsView(a, online, woOf);
+app.get('/api/friends', api((_req, a) => fview(a)));
+app.post('/api/friends/request', json, api((req, a) => { const o = friendRequest(a, req.body?.name); pushFriends(a); pushFriends(o); return fview(a); }));
+app.post('/api/friends/accept', json, api((req, a) => { const o = acceptFriend(a, req.body?.id); pushFriends(a); pushFriends(o); return fview(a); }));
+app.post('/api/friends/remove', json, api((req, a) => { const o = byId(String(req.body?.id)); removeFriend(a, req.body?.id); pushFriends(a); if (o) pushFriends(o); return fview(a); }));
 
 // ---------------------------------------------------------------- Stammtische
 // Gründen, Beitrittsanfrage (der Wirt bestätigt), Chat, Verlassen. Wer betroffen ist, bekommt „tisch“ und lädt neu.
@@ -375,8 +386,44 @@ function deliverInvite(to: string, from: Account, code: string, game?: TableGame
 function presence(a: Account, on: boolean) {
   const ids = new Set([...a.friends, ...(tischOf(a.id)?.members ?? [])]);
   ids.delete(a.id);
-  const msg = { id: a.id, on, seen: on ? undefined : a.lastSeen };
+  const msg = { id: a.id, on, seen: on ? undefined : a.lastSeen, wo: on ? woOf(a.id) : undefined };
   for (const id of ids) emitTo(id, 'presence', msg);
+}
+
+// ---------------------------------------------------------------- Wo ist wer? (Freundesliste)
+/** Seiten der App → was Freunde sehen. Spiele erkennt der Server selbst (Raum, Spieltisch, Poker). */
+const ROUTE_WO: Record<string, string> = {
+  automaten: '🎰 an den Automaten', slots: '🎰 an den Automaten', blackjack: '🃏 beim Blackjack', roulette: '🎡 beim Roulette', pferde: '🏇 beim Pferderennen',
+  lotto: '🍀 beim Kneipen-Lotto', rubbel: '🎟️ beim Rubbeln', tresen: '🍺 am Zapfhahn', brauerei: '🛢️ in der Brauerei', quiz: '🧠 beim Kneipenquiz',
+  practice: '🍺 übt Leberschuss', drinks: '🍺 übt Trinkspiele', poker: '🃏 am Pokertisch', wettbuero: '🎟️ im Wettbüro', klau: '🦹 beim Klauen',
+  turnier: '🏆 beim Turnier', tische: '🍻 am Stammtisch', nachrichten: '✉️ schreibt Nachrichten', shop: '🛒 im Korken-Shop', leaderboard: '🏆 schaut die Rangliste an',
+};
+function woOf(id: string): string | undefined {
+  if (!online(id)) return undefined;
+  for (const r of rooms.values()) {
+    if (!r.players.some((p) => p.accountId === id && p.connected && !p.bot && !p.twinOf)) continue;
+    if (r.phase === 'lobby') return '🍺 Leberschuss · wartet in der Lobby';
+    return r.solo ? '🍺 spielt Leberschuss gegen Bots' : '🍺 spielt Leberschuss';
+  }
+  const t = tableOf(id);
+  if (t) {
+    const g = GAME_NAME[t.game], i = GAME_ICON[t.game];
+    if (t.phase === 'lobby') return `${i} ${g} · wartet am Tisch`;
+    if (t.phase === 'play') return `${i} spielt ${g}${t.solo && t.players.some((p) => p.bot) ? ' gegen Bots' : ''}`;
+  }
+  if (pokerPlaying(id)) return '🃏 spielt beim Poker-Abend';
+  // Sonst: die zuletzt gemeldete Seite (mehrere Tabs → der neueste)
+  let best: { at: number; r: string } | null = null;
+  for (const s of sockets.get(id) ?? []) if (s.data.where && (!best || s.data.whereAt > best.at)) best = { at: s.data.whereAt, r: s.data.where };
+  return ROUTE_WO[best?.r ?? ''] ?? '📋 im Menü';
+}
+/** Seite gewechselt: Freunde bekommen den neuen Ort (gebündelt, höchstens alle 0,8 s). */
+const woTimers = new Map<string, NodeJS.Timeout>();
+function woChanged(a: Account) {
+  if (woTimers.has(a.id)) return;
+  const t = setTimeout(() => { woTimers.delete(a.id); const o = byId(a.id); if (o && online(o.id)) presence(o, true); }, 800);
+  t.unref?.();
+  woTimers.set(a.id, t);
 }
 /** Leiste ganz oben hat sich geändert: alle Browser holen sie neu. */
 /** Leiste oben hat sich geändert: gebündelt (mehrere Änderungen kurz hintereinander = ein Abruf je Client). */
@@ -467,6 +514,14 @@ io.on('connection', (socket: Socket) => {
   // Anmelden/Abmelden ohne neue Verbindung
   // Seite sichtbar oder im Hintergrund (Handy gesperrt, anderer Tab)?
   socket.on('vis', (v: unknown) => { socket.data.hidden = v === false; });
+  // Welche Seite gerade offen ist (für „wo ist wer“ in der Freundesliste)
+  socket.on('where', (r: unknown) => {
+    const w = typeof r === 'string' ? r.slice(0, 24) : '';
+    if (socket.data.where === w) return;
+    socket.data.where = w;
+    socket.data.whereAt = Date.now();
+    if (account) woChanged(account);
+  });
   socket.on('auth', (d: { token?: string }, ack?: Ack) => {
     setAccount(byToken(d?.token));
     ack?.({ ok: !!account });

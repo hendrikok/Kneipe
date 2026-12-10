@@ -5,7 +5,7 @@ import '@fontsource/vt323/latin-400.css';
 import '@fontsource/pixelify-sans/latin-400.css';
 import '@fontsource/pixelify-sans/latin-600.css';
 import {
-  BOT_LEVELS, BotLevel, DEFAULT_SETTINGS, DRINK_DIFFICULTIES, GameState, LEVEL_LABEL, MINIGAMES, MINIGAME_TITLE, PENALTY_MAX,
+  BOT_LEVELS, BOT_TONS, BOT_TON_LABEL, BotLevel, BotTon, DEFAULT_SETTINGS, DRINK_DIFFICULTIES, GameState, LEVEL_LABEL, MINIGAMES, MINIGAME_TITLE, PENALTY_MAX,
   PENALTY_MIN, PlayerStats, SIP_PCT_MAX, SIP_PCT_MIN, RoomSettings, SEATS, SEAT_LABEL, Seat, cleanSettings, seatTeam,
   MATE, THEMES, THEME_LABEL, CHAOS_IDS, CHAOS_INFO, type AccountView, type FriendsView, type RoomInfo,
   BOTTLE_SIZES, bottleLabel, type BottleMl, type TischRow, SIPS_PER_BEER_MIN, SIPS_PER_BEER_MAX,
@@ -35,7 +35,7 @@ import type { TableGame } from '../shared/korken';
 import { qrSvg } from './qr';
 import type { GameScreen } from './game';
 import { HOW_TO } from './howto';
-import { call, enteredRoom, leaveRoom, listen, me, mySeat, net, request, watchRooms } from './net';
+import { call, enteredRoom, leaveRoom, listen, me, mySeat, net, reportWhere, request, watchRooms } from './net';
 import { ChatBox } from './chat';
 import { initMusic } from './music';
 import { soundOn } from './sound';
@@ -111,6 +111,7 @@ function clearActive() {
 
 function show(r: Route): void {
   route = r;
+  reportWhere(r);
   hideTicker(false);
   clearActive();
   pageCleanup?.();
@@ -237,6 +238,13 @@ listen({
   },
   friends: () => { if (route === 'room' && net.state?.phase === 'lobby') refreshLobbyFriends(); },
   notice: (m) => { toast(m.text, 'big'); buzz(); },
+  supportReply: () => {
+    const a = currentAccount();
+    if (!a || route === 'support') return;
+    patchAccount({ supportNew: (a.supportNew ?? 0) + 1 });
+    const el = app.querySelector('.snewbadge');
+    if (el) el.textContent = ` ${Math.min(99, (a.supportNew ?? 0) + 1)}`;
+  },
   // Klauen: Hinweis zeigen, Konto neu laden (Startseite zeigt „Du wurdest beklaut“)
   klau: (m) => {
     // Kopfgeld nach dem Spiel: Fenster „Herausfordern“ – der Schnellste bekommt ihn
@@ -464,6 +472,11 @@ function settingsCard(s: RoomSettings, editable: boolean) {
 const CHAOS_LIST = CHAOS_IDS.map((c) => `${CHAOS_INFO[c].icon} ${CHAOS_INFO[c].name}`).join(' · ');
 
 /** Modus, Zeitlupe, Chaos-Runden und Flip-Korken (Online-Lobby und Solo). */
+const BOT_TON_HINT: Record<BotTon, string> = {
+  nett: 'Die Bots sind lieb und sagen Prost.',
+  frech: 'Die Bots sticheln und lästern ein bisschen.',
+  derb: 'Ab 18: Die Bots beleidigen dich mit Namen, fluchen und kontern jede Chat-Nachricht.',
+};
 function extraSettings(s: RoomSettings, disabled = false, withMode = true) {
   return `${withMode ? `<div class="setting"><div><b>Modus</b><small>${s.mode === '1v1' ? 'Jeder spielt beide Ecken seines Teams und hat zwei Biere' : 'Zwei Teams mit je zwei Spielern'}</small></div>
       ${segmented('mode', [{ value: '2v2', label: '2 gegen 2' }, { value: '1v1', label: '1 gegen 1' }], s.mode, disabled)}</div>` : ''}
@@ -472,7 +485,9 @@ function extraSettings(s: RoomSettings, disabled = false, withMode = true) {
     <div class="setting"><div><b>Chaos-Runden 🎲</b><small>Jede Runde eine zufällige Sonderregel: ${CHAOS_LIST}</small></div>
       ${segmented('chaos', [{ value: 'aus', label: 'Aus' }, { value: 'an', label: 'An 🎲' }], s.chaos ? 'an' : 'aus', disabled)}</div>
     <div class="setting"><div><b>Flip-Korken 🙃</b><small>Wie in echt: Mit 1/25 Chance klappt der Korken beim Schnippen um und schlingert außer Kontrolle – bei 100 % Stärke immer</small></div>
-      ${segmented('flip', [{ value: 'aus', label: 'Aus' }, { value: 'an', label: 'An 🙃' }], s.flip ?? true ? 'an' : 'aus', disabled)}</div>`;
+      ${segmented('flip', [{ value: 'aus', label: 'Aus' }, { value: 'an', label: 'An 🙃' }], s.flip ?? true ? 'an' : 'aus', disabled)}</div>
+    <div class="setting"><div><b>Bot-Sprüche 💬</b><small>${BOT_TON_HINT[s.botTon ?? 'frech']}</small></div>
+      ${segmented('botTon', BOT_TONS.map((t) => ({ value: t, label: BOT_TON_LABEL[t] })), s.botTon ?? 'frech', disabled)}</div>`;
 }
 
 /** Tisch-Look: darf jeder am Tisch wechseln. */
@@ -563,6 +578,7 @@ function renderLobby(s: GameState) {
       if (name === 'slowmo') change({ slowmo: val as RoomSettings['slowmo'] });
       if (name === 'chaos') change({ chaos: val === 'an' });
       if (name === 'flip') change({ flip: val === 'an' });
+      if (name === 'botTon') change({ botTon: val as BotTon });
       if (name === 'real') change({ real: val === 'an' });
       if (name === 'bottle') change({ bottle: Number(val) as BottleMl });
       if (name === 'public') change({ public: val === 'an' });
@@ -658,6 +674,7 @@ function renderSolo() {
       if (name === 'slowmo') cfg.slowmo = val as RoomSettings['slowmo'];
       if (name === 'chaos') cfg.chaos = val === 'an';
       if (name === 'flip') cfg.flip = val === 'an';
+      if (name === 'botTon') cfg.botTon = val as BotTon;
       if (name === 'real') cfg.real = val === 'an';
       if (name === 'bottle') cfg.bottle = Number(val) as BottleMl;
       if (name === 'theme') cfg.theme = val as RoomSettings['theme'];

@@ -188,6 +188,9 @@ export function dartTarget(seg: number, mult: 1 | 2 | 3): { x: number; y: number
   return { x: Math.sin(a) * r, y: -Math.cos(a) * r };
 }
 export type DartMode = 'uhr' | '301';
+/** Dart-Schwierigkeit: wie schnell Linien und Kraftbalken laufen. Gilt für den ganzen Tisch, wird beim Erstellen festgelegt. */
+export type DartTempo = 'langsam' | 'mittel' | 'schnell';
+export const DART_TEMPOS: DartTempo[] = ['langsam', 'mittel', 'schnell'];
 export const DART_START = 301;
 /** Rund um die Uhr: Ziele 1 … 20, dann Bull. */
 export const UHR_TARGETS = [...Array.from({ length: 20 }, (_, i) => i + 1), 25];
@@ -213,6 +216,10 @@ export interface TablePlayer {
 export interface DartThrow { x: number; y: number; hit: DartHit; by: string }
 export type WerAnswer = 'ja' | 'nein' | 'egal';
 export interface TableView {
+  /** Dart: Schwierigkeit (Tempo der Linien), fest für das ganze Spiel. */
+  dTempo?: DartTempo;
+  /** Letzter Spruch eines Bots (Sprechblase). */
+  talk?: { n: number; by: string; text: string; at: number } | null;
   /** Billard: Kugeln (0 = Weiße, null = versenkt), Farben je Spieler, Ball in der Hand, letzter Stoß zum Abspielen. */
   bBalls?: ({ x: number; y: number } | null)[];
   bGroups?: Record<string, 'voll' | 'halb'> | null;

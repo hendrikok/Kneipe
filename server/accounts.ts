@@ -375,11 +375,11 @@ export const dekoOf = (a: Account | null | undefined) => !!a && a.deko && a.item
 /** Rangliste neu berechnen lassen (z. B. wenn jemand einem Stammtisch beitritt). */
 export function refreshBoard() { boardCache = null; }
 
-export function friendsView(a: Account, isOnline: (id: string) => boolean): FriendsView {
+export function friendsView(a: Account, isOnline: (id: string) => boolean, woOf: (id: string) => string | undefined = () => undefined): FriendsView {
   const info = (id: string): FriendInfo | null => {
     const o = accounts[id];
     const on = isOnline(o?.id ?? '');
-    return o ? { id: o.id, name: o.name, avatar: avatarUrl(o), online: on, ...(on ? {} : { seen: o.lastSeen }), title: titleText(activeTitle(o.all, o.title)), tisch: tischLabelOf(o.id), deko: dekoOf(o) } : null;
+    return o ? { id: o.id, name: o.name, avatar: avatarUrl(o), online: on, ...(on ? { wo: woOf(o.id) } : { seen: o.lastSeen }), title: titleText(activeTitle(o.all, o.title)), tisch: tischLabelOf(o.id), deko: dekoOf(o) } : null;
   };
   const list = (ids: string[]) => ids.map(info).filter((x): x is FriendInfo => !!x);
   return {

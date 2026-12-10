@@ -200,17 +200,17 @@ export function agoText(t: number) {
   const d = Math.floor(h / 24);
   return d === 1 ? 'gestern' : d < 60 ? `vor ${d} Tagen` : 'lange nicht da';
 }
-const statusText = (on: boolean, seen?: number) => (on ? 'online' : `offline${seen ? ` · ${agoText(seen)}` : ''}`);
+const statusText = (on: boolean, seen?: number, wo?: string) => (on ? (wo ? `online · ${wo}` : 'online') : `offline${seen ? ` · ${agoText(seen)}` : ''}`);
 export function friendRow(f: FriendInfo, buttons: string) {
   return `<li data-pid="${esc(f.id)}"><span class="dot ${f.online ? 'on' : ''}" aria-hidden="true"></span>${avatarHtml(f.name, f.avatar, '', !!f.deko)}
-    <span class="fn"><b>${esc(f.name)}${tischChip(f.tisch)}</b>${f.title ? `<small>${esc(f.title)}</small>` : ''}<small class="ostat ${f.online ? 'on' : ''}">${statusText(f.online, f.seen)}</small></span>${buttons}</li>`;
+    <span class="fn"><b>${esc(f.name)}${tischChip(f.tisch)}</b>${f.title ? `<small>${esc(f.title)}</small>` : ''}<small class="ostat ${f.online ? 'on' : ''}">${statusText(f.online, f.seen, f.wo)}</small></span>${buttons}</li>`;
 }
 /** Punkt und Text „online/offline“ in einer Liste live austauschen (ohne neu zu laden). */
 export function patchPresence(root: ParentNode, m: Presence) {
   root.querySelectorAll(`[data-pid="${CSS.escape(m.id)}"]`).forEach((li) => {
     li.querySelector('.dot')?.classList.toggle('on', m.on);
     const s = li.querySelector('.ostat');
-    if (s) { s.classList.toggle('on', m.on); s.textContent = statusText(m.on, m.seen); }
+    if (s) { s.classList.toggle('on', m.on); s.textContent = statusText(m.on, m.seen, m.wo); }
   });
 }
 
@@ -253,5 +253,10 @@ export function renderFriends(app: HTMLElement, back: () => void, dm?: (id: stri
   const unlisten = listen({ friends: refresh, presence: (m) => patchPresence(app, m) });
   draw();
   refresh();
-  return () => { alive = false; unlisten(); };
+  // Ob ein Spiel gerade losgeht oder vorbei ist, merkt die Liste so (nur Text austauschen, Eingaben bleiben)
+  const poll = setInterval(async () => {
+    if (!alive || document.hidden) return;
+    try { const n = await loadFriends(); v = n; for (const f of n.friends) patchPresence(app, { id: f.id, on: f.online, seen: f.seen, wo: f.wo }); } catch { /* nächstes Mal */ }
+  }, 15_000);
+  return () => { alive = false; clearInterval(poll); unlisten(); };
 }

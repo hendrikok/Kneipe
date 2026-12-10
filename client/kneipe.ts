@@ -131,7 +131,7 @@ export function renderKneipe(app: HTMLElement, a: AccountView | null, act: Kneip
       <div class="stack katbody">${k.spots.map(spot).join('')}</div>
     </details>`).join('')}
     <div class="card stack">
-      ${a ? `<button class="btn ghost" data-go="support" type="button">${admin ? '📥 Postfach<span class="sbadge"></span>' : '💬 Hilfe & Vorschläge'}</button>`
+      ${a ? `<button class="btn ghost" data-go="support" type="button">${admin ? '📥 Postfach<span class="sbadge"></span>' : `💬 Hilfe & Vorschläge<span class="snewbadge cbadge" ${a.supportNew ? '' : 'hidden'}>${a.supportNew ? ` ${Math.min(99, a.supportNew)}` : ''}</span>`}</button>`
         : '<button class="btn ghost" data-go="support" type="button">💬 Hilfe & Vorschläge<small>Mit Konto</small></button>'}
       ${admin ? '<button class="btn ghost" data-go="admin" type="button">🛠️ Betreiber<small>Korken an Konten und Stammtische verschenken</small></button>' : ''}
     </div>

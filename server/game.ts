@@ -14,6 +14,7 @@ import { rewardLeberschuss } from './shop';
 import { creditGame, tischLabelOf } from './stammtische';
 import { bountyOn, gameEncounter } from './klau';
 import { dropMarket, openMarket, settleMarket } from './wetten';
+import { spruch, type SpruchArt } from './sprueche';
 
 export interface ServerPlayer {
   token: string;
@@ -63,17 +64,6 @@ export const TIMING = {
   nextRoundPause: 5_000,
   /** Bots: Hand verstecken / raten / Starter wählen. */
   botSmallTalk: 2_400,
-};
-
-/** Was Bots im Chat sagen (eigene Sprüche). */
-const BOT_LINES = {
-  three: ['Drei! Steht auf! 🍺', 'Genau so. 😎', 'Die Drei gehört uns.', 'Wie am Stammtisch geübt.'],
-  hit: ['Autsch, meine Leber 😵', 'Das gibt Ärger …', 'Wer hat da geschnippt?!', 'Oha. Das war knapp daneben – also voll drin.'],
-  omer: ['Tresen zu! 🛑', 'Heute nicht, Freunde.', 'Kalt geomert. 🧊'],
-  omered: ['Frechheit! 😤', 'Das merken wir uns.', 'Gemein. Aber clever.'],
-  win: ['Tresenmeister! 🏆', 'Prost, ihr Lappen 🍻', 'GG, nächste Runde geht auf euch.'],
-  lose: ['Revanche! Sofort!', 'Nächstes Mal, versprochen.', 'Gut gespielt. Prost 🍻'],
-  defended: ['Hinten steht die Null!', 'Nicht mit uns.', 'Raus da! 🧹'],
 };
 
 export interface RoomOptions {
@@ -1280,6 +1270,8 @@ export class Room {
     this.lastChat.set(p.id, now);
     this.lastActivity = now;
     this.pushChat(p, text);
+    // Bots lassen das nicht unkommentiert
+    if (!p.bot) this.botBanter('konter', (b) => b !== p, 0.35, p);
   }
   private pushChat(p: ServerPlayer, text: string) {
     const msg: ChatMsg = { id: ++this.chatId, name: p.name, seat: p.seat, bot: !!p.bot, text, at: Date.now() };
@@ -1289,13 +1281,21 @@ export class Room {
     this.emit('chat', msg);
   }
   /** Ab und zu gibt ein Bot seinen Senf dazu. */
-  private botBanter(kind: keyof typeof BOT_LINES, who: (p: ServerPlayer) => boolean, chance = 0.45) {
-    if (this.fastBots || this.disposed || Math.random() > chance) return;
+  private botBanter(kind: SpruchArt, who: (p: ServerPlayer) => boolean, chance = 0.45, target?: ServerPlayer) {
+    if (this.fastBots || this.disposed) return;
+    // Derbe Bots reißen öfter das Maul auf
+    const ton = this.settings.botTon ?? 'frech';
+    if (Math.random() > Math.min(0.9, ton === 'derb' ? chance * 1.4 : chance)) return;
     const bots = this.players.filter((p) => p.bot && p.seat && who(p));
     if (!bots.length) return;
     const bot = bots[Math.floor(Math.random() * bots.length)];
-    const lines = BOT_LINES[kind];
-    const line = lines[Math.floor(Math.random() * lines.length)];
+    // Wen der Spruch trifft: ein Mensch aus dem anderen Team (sonst irgendein Mensch)
+    const humans = this.players.filter((p) => p.seat && !p.bot && !p.twinOf);
+    const foes = humans.filter((p) => seatTeam(p.seat!) !== seatTeam(bot.seat!));
+    const pool = target ? [target] : foes.length ? foes : humans;
+    const victim = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+    const line = spruch(ton, kind, victim?.name ?? null);
+    if (!line) return;
     const t = setTimeout(() => { if (!this.disposed && this.players.includes(bot)) this.pushChat(bot, line); },
       Math.max(0, this.animUntil - Date.now()) + 1000 + Math.random() * 1500);
     t.unref?.();

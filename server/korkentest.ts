@@ -978,5 +978,32 @@ happy.setHappyOverride(false);
   check('Brauerei: Konto zurücksetzen setzt auch die Brauerei zurück', brau.brauView(a).kessel === 1 && brau.brauView(a).brewed === 0);
 }
 
+// ---------- Bot-Sprüche ----------
+{
+  const { spruch } = await import('./sprueche');
+  const lines = new Set<string>();
+  for (let i = 0; i < 200; i++) lines.add(spruch('derb', 'mies', 'Kalle') ?? '');
+  check('Sprüche: derb spricht den Menschen mit Namen an, kein Platzhalter bleibt stehen', [...lines].some((l) => l.includes('Kalle')) && ![...lines].some((l) => !l || l.includes('{n}')));
+  const noName = new Set<string>();
+  for (let i = 0; i < 200; i++) noName.add(spruch('derb', 'mies', null) ?? '');
+  check('Sprüche: ohne Mensch nur Sprüche ohne Namen', ![...noName].some((l) => l.includes('{n}')));
+  const nett = new Set<string>(); const derb = new Set<string>();
+  for (let i = 0; i < 100; i++) { nett.add(spruch('nett', 'konter', 'Kalle') ?? ''); derb.add(spruch('derb', 'konter', 'Kalle') ?? ''); }
+  check('Sprüche: nett und derb sind verschieden', ![...derb].some((l) => nett.has(l)));
+  // Am Spieltisch: Tonlage kommt an, ein Bot redet (Sprechblase + Verlauf)
+  const sp = await fresh('Schimpfopfer');
+  sp.korken = 500;
+  const t = createTable(sp, { game: 'maexchen', solo: true, bots: 2, ton: 'derb' });
+  let said = false;
+  for (let i = 0; i < 30 && !said; i++) { t.banter('mies', t.players.find((p) => !p.bot)!, null, 1); said = !!t.talk; }
+  check('Spieltisch: Bot-Tonlage derb, Spruch als Sprechblase und im Verlauf', t.ton === 'derb' && !!t.talk && t.log.some((l) => l.startsWith('💬 🤖')) && t.players.some((p) => p.id === t.talk!.by && p.bot), t.talk);
+  const t2 = createTable(sp, { game: 'maexchen', solo: true, bots: 1, ton: 'quatsch' });
+  check('Spieltisch: unbekannte Tonlage → frech', t2.ton === 'frech');
+  const d1 = createTable(sp, { game: 'dart', solo: true, tempo: 'schnell' });
+  const d1v = d1.view(sp.id) as { dTempo?: string };
+  const d2 = createTable(sp, { game: 'dart', solo: true, tempo: 'irre' });
+  check('Dart: Schwierigkeit (Tempo) steht fest am Tisch und geht an alle, Unsinn → mittel', d1.tempo === 'schnell' && d1v.dTempo === 'schnell' && d2.tempo === 'mittel');
+}
+
 resetTables();
 process.exit(fail ? 1 : 0);

@@ -773,6 +773,12 @@ const said = (room: Room, text: string) => room.publicState().announcements.some
   support.markRead(chef, 'alle');
   support.deleteSupport(chef, box.msgs[1].id);
   check('Support: alle gelesen, löschen', support.unread(chef).unread === 0 && support.inbox(chef).msgs.length === 4);
+  const fr = support.inbox(chef).msgs[0];
+  check('Support: nur der Betreiber darf antworten', /nur der Betreiber/.test(err(() => support.replySupport(gast, fr.id, 'hi'))) && /Antwort/.test(err(() => support.replySupport(chef, fr.id, '   '))));
+  const rr = support.replySupport(chef, fr.id, 'Ist erledigt, Prost!');
+  check('Support: Antwort geht an den Absender, zählt als neu', rr.to === gast.id && support.supportNew(gast.id) === 1 && support.inbox(chef).msgs[0].reply?.text === 'Ist erledigt, Prost!');
+  const mine = support.mySupport(gast);
+  check('Support: Absender sieht seine Nachrichten mit Antwort, danach gilt sie als gesehen', mine.msgs.some((m) => m.reply?.text === 'Ist erledigt, Prost!' && m.fresh) && support.supportNew(gast.id) === 0 && !support.mySupport(gast).msgs.some((m) => m.fresh));
   acct.rename(chef, 'Wirt');
   const squat = (await acct.register('hendrik', 'fremd1234')).account;
   check('Support: nach Umbenennen bleibt der Betreiber, wer den Namen nimmt, bekommt das Postfach nicht', support.isAdmin(chef) && !support.isAdmin(squat) && /nur der Betreiber/.test(err(() => support.inbox(squat))));

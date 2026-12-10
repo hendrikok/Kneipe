@@ -48,6 +48,8 @@ interface Listener {
   lost?: (reason: string) => void;
   /** Nur Betreiber: neue Support-Nachricht (oder gelesen/gelöscht). */
   support?: (m: { unread: number }) => void;
+  /** Der Wirt hat auf eine eigene Hilfe-Anfrage / einen Vorschlag geantwortet. */
+  supportReply?: () => void;
   /** Eigener Stammtisch: neue Chat-Nachricht (chat) oder sonst eine Änderung (Mitglieder, Anfragen …). */
   tisch?: (m: { chat?: TischChatMsg }) => void;
   /** Spieltisch (Mäxchen, Dart): neuer Stand bzw. Tisch weg. */
@@ -105,10 +107,17 @@ socket.on('notice', (m: { text: string }) => listeners.forEach((l) => l.notice?.
 socket.on('poker', (m: { id: string }) => listeners.forEach((l) => l.poker?.(m)));
 socket.on('dm', (m: Parameters<NonNullable<Listener['dm']>>[0]) => listeners.forEach((l) => l.dm?.(m)));
 socket.on('dmSeen', (m: { by: string; upTo: number }) => listeners.forEach((l) => l.dmSeen?.(m)));
+socket.on('supportReply', () => listeners.forEach((l) => l.supportReply?.()));
 socket.on('presence', (m: Presence) => listeners.forEach((l) => l.presence?.(m)));
 // Sichtbar oder im Hintergrund? Im Hintergrund schickt der Server Mitteilungen aufs Handy.
 document.addEventListener('visibilitychange', () => { if (socket.connected) socket.emit('vis', !document.hidden); });
-export interface Presence { id: string; on: boolean; seen?: number }
+export interface Presence { id: string; on: boolean; seen?: number; wo?: string }
+/** Welche Seite gerade offen ist – Freunde sehen so, wo man ist. */
+let where = '';
+export function reportWhere(route: string) {
+  where = route;
+  if (socket.connected) socket.emit('where', route);
+}
 let watchingTables: TableGame | null = null;
 /** Offene Spieltische eines Spiels schicken lassen (null = abbestellen). */
 export function watchTables(g: TableGame | null) {
@@ -123,6 +132,7 @@ export function watchRooms(on: boolean) {
 }
 socket.on('connect', () => {
   socket.emit('vis', !document.hidden);
+  if (where) socket.emit('where', where);
   if (net.session) rejoin();
   // nach einem Verbindungsabbruch das Abo erneuern
   if (watchingRooms) socket.emit('watchRooms', true);

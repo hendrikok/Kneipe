@@ -3,7 +3,7 @@
 // nach Ablauf der Zeit der Server (wie ein Bot). Einsatz: jeder zahlt ihn beim Start in den Topf, der Sieger
 // bekommt den Topf. Gegen Bots legt die Bank die Einsätze der Bots dazu.
 import {
-  BotSkill, DART_CAP_DAY, DART_R, DART_START, DartMode, DartThrow, MAEX_LIVES, MAEX_VALUES, TABLE_STAKES, TableGame, TableInfo, TablePlayer, TableView,
+  BotSkill, DART_CAP_DAY, DART_TEMPOS, type DartTempo, DART_R, DART_START, DartMode, DartThrow, MAEX_LIVES, MAEX_VALUES, TABLE_STAKES, TableGame, TableInfo, TablePlayer, TableView,
   UHR_TARGETS, WerAnswer, dartScore, dartTarget, fmtKorken, maexName, maexRank, maexValue,
 } from '../shared/korken';
 import { Account, AuthError, addKorken, avatarUrl, byId, saveAccounts, today } from './accounts';
@@ -13,6 +13,8 @@ import { dropMarket, openMarket, settleMarket } from './wetten';
 import { happyFactor } from './happyhour';
 import { WER_MAX_LEN, WER_Q_LEN, correctFigur, guessIn, randomFigur, sameFigur } from '../shared/werbinich';
 import { BillardState, applyShot, botShot, canPlace, cueSpot, rack, simulate } from '../shared/billard';
+import { spruch, type SpruchArt } from './sprueche';
+import { BOT_TONS, type BotTon } from '../shared/types';
 
 /** Bescheid an die Browser eines Kontos (setzt index.ts). */
 let emit: (accountId: string, ev: string, payload: unknown) => void = () => {};
@@ -27,10 +29,10 @@ const WER_PICK_MS = 120_000, WER_ANSWER_MS = 40_000, WER_VOTE_MS = 25_000;
 const OFFLINE_MS = 6_000;
 const BOT_MS = () => 900 + rng(900);
 const MAX_PLAYERS = { maexchen: 6, dart: 4, billard: 2, werbinich: 8 };
-const GAME_NAME: Record<TableGame, string> = { maexchen: 'Mäxchen', dart: 'Dart', billard: 'Billard', werbinich: 'Wer bin ich?' };
-const GAME_ICON: Record<TableGame, string> = { maexchen: '🎲', dart: '🎯', billard: '🎱', werbinich: '🤔' };
+export const GAME_NAME: Record<TableGame, string> = { maexchen: 'Mäxchen', dart: 'Dart', billard: 'Billard', werbinich: 'Wer bin ich?' };
+export const GAME_ICON: Record<TableGame, string> = { maexchen: '🎲', dart: '🎯', billard: '🎱', werbinich: '🤔' };
 const BOT_NAMES = ['Hotte', 'Uschi', 'Günni', 'Moni', 'Ede', 'Rita', 'Kalle', 'Hanne'];
-const SCATTER = { human: 0.055, leicht: 0.16, mittel: 0.1, schwer: 0.065 } as const;
+const SCATTER = { human: 0.035, leicht: 0.16, mittel: 0.1, schwer: 0.065 } as const;
 /** Bonus-Korken bei Dart-Siegen (zusätzlich zum Topf, mit Tageslimit). */
 const DART_WIN = { leicht: 10, mittel: 20, schwer: 35, online: 15 } as const;
 
@@ -97,6 +99,11 @@ export class Table {
   /** Letzte Änderung – zum Aufräumen alter Tische. */
   touched = Date.now();
   watchers = new Set<string>();
+  /** Wie die Bots reden (nett, frech, derb) und was zuletzt einer gesagt hat. */
+  ton: BotTon = 'frech';
+  /** Dart: Schwierigkeit (Tempo), beim Erstellen festgelegt – während des Spiels nicht änderbar. */
+  tempo: DartTempo = 'mittel';
+  talk: TableView['talk'] = null;
   get betKey() { return `table:${this.code}`; }
 
   constructor(public game: TableGame, public host: string, public stake: number, public solo: boolean, public mode: DartMode = '301') {
@@ -217,6 +224,18 @@ export class Table {
     for (const p of this.players) if (!p.bot && seatOf.get(p.id) === this.code) { seatOf.delete(p.id); emit(p.id, 'st:gone', { code: this.code }); }
     tables.delete(this.code);
   }
+  /** Ein Bot gibt seinen Senf dazu: als Sprechblase und im Verlauf. target = der Mensch, den es trifft. */
+  banter(art: SpruchArt, target: P | null, from: P | null = null, chance = 0.5) {
+    const bots = this.players.filter((p) => p.bot && p !== target);
+    if (!bots.length) return;
+    if (Math.random() > Math.min(0.95, this.ton === 'derb' ? chance * 1.4 : chance)) return;
+    const bot = from?.bot ? from : bots[Math.floor(Math.random() * bots.length)];
+    const human = target && !target.bot ? target : null;
+    const text = spruch(this.ton, art, human?.name ?? null);
+    if (!text) return;
+    this.talk = { n: (this.talk?.n ?? 0) + 1, by: bot.id, text, at: Date.now() };
+    this.say(`💬 ${bot.name}: ${text}`);
+  }
   say(s: string) {
     this.log.push(s);
     if (this.log.length > 30) this.log.shift();
@@ -300,6 +319,8 @@ export class Table {
       this.say(`🏆 ${w.name} gewinnt${this.pot ? ` den Topf (${fmtKorken(this.pot)})` : ''}!`);
     } else if (w) this.say(`🏆 ${w.name} gewinnt${this.pot ? ' – der Topf geht an die Bank' : ''}.`);
     else this.say('Spiel vorbei.');
+    if (w?.bot) this.banter('win', this.players.find((x) => !x.bot) ?? null, w, 0.9);
+    else if (w) this.banter('lose', w, null, 0.8);
     settleMarket(this.betKey, w?.id ?? null);
     if (!this.solo) gameEncounter(this.players.filter((p) => !p.bot).map((p) => p.id));
     this.push();
@@ -421,6 +442,7 @@ export class Table {
   }
   private lose(p: P, n: number, reveal: TableView['reveal']) {
     p.lives = Math.max(0, (p.lives ?? 0) - n);
+    if (!p.bot) this.banter('deckel', p, null, 0.6);
     this.said = null;
     this.dice = null;
     this.step = 'roll';
@@ -486,6 +508,8 @@ export class Table {
     this.bShotAt = Date.now();
     this.bLast = `${p.name} ${o.text}`;
     this.say(`🎱 ${this.bLast}`);
+    if (!p.bot && o.foul && o.over === null) this.banter('foul', p, null, 0.6);
+    else if (p.bot && o.again && o.over === null) this.banter('gut', other, p, 0.3);
     const animMs = Math.round(sim.frames.length * sim.dt * 1000) + 400;
     if (o.over !== null) return this.finish(o.over ? p : other);
     if (!o.again) this.nextTurn();
@@ -699,6 +723,9 @@ export class Table {
     if (endTurn) {
       const sum = this.throws.reduce((s, x) => s + x.hit.score, 0);
       if (!bust && this.mode === '301') this.say(`${p.name}: ${this.throws.map((x) => x.hit.label).join(', ')} = ${sum}${sum === 180 ? ' – ONE HUNDRED AND EIGHTY!' : ''}`);
+      if (!p.bot && bust) this.banter('bust', p, null, 0.7);
+      else if (!p.bot && this.mode === '301' && sum < 30) this.banter('mies', p, null, 0.6);
+      else if (p.bot && sum >= 60) this.banter('gut', this.players.find((x) => !x.bot) ?? null, p, 0.6);
       this.lastTurn = { by: p.id, throws: this.throws, bust };
       this.nextTurn();
       return this.beginTurn();
@@ -731,7 +758,7 @@ export class Table {
       watchers: this.watchers.size, watching: this.watchers.has(forId),
       tourney: this.tourney?.name ?? null,
       phase: this.phase, solo: this.solo, isPublic: this.isPublic, max: MAX_PLAYERS[this.game], turn: this.phase === 'play' ? me?.id ?? null : null, deadline: this.deadline, winner: this.winner,
-      log: this.log.slice(-12),
+      log: this.log.slice(-12), talk: this.talk, ...(this.game === 'dart' ? { dTempo: this.tempo } : {}),
       players: this.players.map(({ id, name, avatar, bot, connected, lives, rest, darts }) => ({ id, name, avatar, bot, connected, lives, rest, darts, wanted: bot ? 0 : bountyOn(id) })),
       ...(this.game === 'maexchen'
         ? { said: this.said, step: this.step, myDice: me?.id === forId && this.step === 'announce' ? this.dice : null, reveal: this.reveal }
@@ -785,9 +812,13 @@ export function createTable(a: Account, d: Record<string, unknown>): Table {
   const isPublic = d.public !== false;
   const mode: DartMode = d.mode === 'uhr' ? 'uhr' : '301';
   const skill: BotSkill = d.skill === 'leicht' || d.skill === 'schwer' ? d.skill : 'mittel';
+  const ton = BOT_TONS.includes(d.ton as BotTon) ? (d.ton as BotTon) : 'frech';
+  const tempo: DartTempo = DART_TEMPOS.includes(d.tempo as DartTempo) ? (d.tempo as DartTempo) : 'mittel';
   tableOf(a.id)?.leave(a.id);
   const t = new Table(game, a.id, game === 'dart' && mode === 'uhr' && solo ? 0 : stake, solo, mode);
   t.isPublic = !solo && isPublic;
+  t.ton = ton;
+  t.tempo = tempo;
   t.add(a);
   if (solo) {
     const bots = game === 'maexchen' ? Math.max(1, Math.min(5, Number(d.bots) || 2)) : game === 'dart' && mode === 'uhr' ? 0 : 1;

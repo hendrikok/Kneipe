@@ -6,6 +6,14 @@ export interface VersionNote { v: string; date: string; changes: string[] }
 
 export const VERSIONS: VersionNote[] = [
   {
+    v: '1.1', date: '10.12.2026', changes: [
+      '🎯 Dart schwieriger: Werfen in drei Tipps – Linie links-rechts stoppen, Linie oben-unten stoppen, dann die Kraft. Die Schwierigkeit (Leicht, Mittel, Schwer = Tempo) wird vor dem Spiel gewählt und gilt für den ganzen Tisch',
+      '🤬 Bot-Sprüche einstellbar: nett, frech oder derb – derbe Bots beleidigen dich mit Namen und kontern im Chat',
+      '👥 Freundesliste zeigt, wo jemand gerade ist: in welchem Spiel oder nur im Menü',
+      '💬 Der Wirt antwortet jetzt auf Hilfe-Anfragen und Vorschläge – die Antwort steht unter „Hilfe & Vorschläge“',
+    ],
+  },
+  {
     v: '1.0', date: '09.12.2026', changes: [
       '🍀 Neue Kategorie Glücksspiel: Kneipen-Lotto (5 aus 30, jeden Abend um 20 Uhr, wachsender Jackpot) und vier Rubbellose bis 10.000 Korken',
       '🏇 Pferderennen im Glücksspielautomaten',
