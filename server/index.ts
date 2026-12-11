@@ -11,6 +11,7 @@ import {
   addKorken, allNames, claimBonus, findByName, login, logout, register, removeAvatar, removeFriend, rename, resetProgress, setAvatar, setKorkenNotify, setLook, setSipsPerBeer, touchSeen, view,
 } from './accounts';
 import { bjDeal, bjDouble, bjHit, bjStand, blackjackState, collectRisk, forgetCasino, horseRace, risiko, roulette, rouletteView, rubbel, slotView, spin } from './casino';
+import { drogenAus, nimmDroge, nuechtern, setDrogenAus } from './hinterzimmer';
 import { buyLotto, lottoView, setLottoNotify, sweepLotto } from './lotto';
 import { cancelPoker, createPoker, joinPoker, leavePoker, pokerAct, pokerList, pokerPlaying, pokerTick, pokerTicker, recoverPoker, setPokerNotify, startPokerNow } from './poker';
 import { buy, equip, owns } from './shop';
@@ -280,6 +281,11 @@ app.post('/api/roulette/spin', json, api((req, a) => ({ ...roulette(a, req.body?
 app.get('/api/lotto', api((_req, a) => lottoView(a)));
 app.post('/api/lotto/buy', json, api((req, a) => ({ ...buyLotto(a, req.body?.nums), me: meView(a) })));
 app.post('/api/rubbel/buy', json, api((req, a) => ({ ...rubbel(a, req.body?.id), me: meView(a) })));
+// Hinterzimmer: Drogen (virtuell)
+app.post('/api/hinterzimmer/nimm', json, api((req, a) => { nimmDroge(a, req.body?.id); return meView(a); }));
+// Betreiber: eigene Wirkung sofort beenden, Drogen für alle ab- oder anschalten
+app.post('/api/hinterzimmer/nuechtern', json, api((_req, a) => { adminOnly(a); nuechtern(a); return meView(a); }));
+app.post('/api/admin/drogen', json, api((req, a) => { adminOnly(a); setDrogenAus(!!req.body?.aus); pushTicker(); return { aus: drogenAus() }; }));
 app.post('/api/pferde/race', json, api((req, a) => ({ ...horseRace(a, req.body?.horse, req.body?.bet), me: meView(a) })));
 app.get('/api/blackjack', api((_req, a) => ({ hand: blackjackState(a) })));
 app.post('/api/blackjack/deal', json, api((req, a) => ({ hand: bjDeal(a, req.body?.bet), me: meView(a) })));
@@ -432,7 +438,7 @@ function pushTicker() {
   if (tickerTimer) return;
   tickerTimer = setTimeout(() => { tickerTimer = null; io.emit('ticker'); }, 400);
 }
-function tickerFor(a: Account | null): TickerView { return { happy: happyView(), turnier: turnierTicker(a), poker: pokerTicker(a) }; }
+function tickerFor(a: Account | null): TickerView { return { happy: happyView(), turnier: turnierTicker(a), poker: pokerTicker(a), drogenAus: drogenAus() }; }
 setTurnierNotify({ emitTo, changed: pushTicker });
 setLottoNotify((id, text) => emitTo(id, 'notice', { text }));
 setPokerNotify({ emitTo, changed: pushTicker });

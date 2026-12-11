@@ -1882,3 +1882,57 @@ details.version li + li { margin-top: 3px; }
 .dpow .dzone { position: absolute; left: 42%; width: 16%; top: 0; bottom: 0; background: #2fae55; box-shadow: 0 0 10px #2fae55; }
 .dpow .dmark { position: absolute; top: -2px; bottom: -2px; width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 6px #fff; left: 50%; }
 .dhold { width: 100%; font-size: 18px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+
+/* ---------------------------------------------------------------- Hinterzimmer: Rausch (rein virtuell) */
+.rauschhud { position: fixed; left: 8px; top: calc(8px + env(safe-area-inset-top)); z-index: 9000; display: flex; gap: 6px; pointer-events: none;
+  font-family: var(--pixel); font-size: 18px; }
+.rauschhud span { background: rgba(10, 6, 2, .85); color: #ffe9a8; padding: 2px 8px; border-radius: 3px; box-shadow: 0 0 0 2px #000; }
+.droge-koks h3 { text-shadow: 0 0 8px #9ff3ff; }
+.droge-gras h3 { text-shadow: 0 0 8px #7dff8a; }
+.droge-heroin h3 { text-shadow: 0 0 8px #ff8ad0; }
+
+/* ❄️ Koks: alles blinkt (knapp 2× pro Sekunde, unter der Warngrenze von 3) und leuchtet in wechselnden Farben.
+   Der Filter sitzt auf <html>: nur dort bleiben feste Elemente (Fenster, Hinweise) am Platz. */
+html.rausch-koks { animation: koksBlink .55s steps(1, end) infinite; }
+@keyframes koksBlink { 0% { filter: brightness(1.45) saturate(2.4) contrast(1.15); } 50% { filter: brightness(.85) saturate(1.6); } }
+html.rausch-koks body { animation: koksSpin 2.2s linear infinite; }
+@keyframes koksSpin { 0% { --glow: #ff2fd0; } 25% { --glow: #2ff6ff; } 50% { --glow: #fffb2f; } 75% { --glow: #39ff4a; } 100% { --glow: #ff2fd0; } }
+html.rausch-koks .card, html.rausch-koks .btn, html.rausch-koks canvas, html.rausch-koks .kpill {
+  box-shadow: 0 0 14px 3px var(--glow, #ff2fd0), 0 0 34px 6px var(--glow, #ff2fd0) !important; }
+html.rausch-koks h1, html.rausch-koks h2, html.rausch-koks h3, html.rausch-koks .leber, html.rausch-koks .btn {
+  text-shadow: 0 0 6px #fff, 0 0 14px var(--glow, #ff2fd0), 0 0 26px var(--glow, #ff2fd0) !important; }
+@property --glow { syntax: '<color>'; inherits: true; initial-value: #ff2fd0; }
+
+/* 💉 Heroin: alles schwankt langsam und wackelt ein bisschen */
+html.rausch-heroin #app { animation: heroWobble 4.3s ease-in-out infinite; transform-origin: 50% 40%; }
+html.rausch-heroin #app .card, html.rausch-heroin #app .btn { animation: heroJitter 1.7s ease-in-out infinite; }
+html.rausch-heroin #app .card:nth-child(2n), html.rausch-heroin #app .btn:nth-child(2n) { animation-delay: -.8s; }
+@keyframes heroWobble {
+  0%, 100% { transform: rotate(0deg) translate(0, 0); }
+  20% { transform: rotate(1.4deg) translate(6px, 3px) skewX(1deg); }
+  45% { transform: rotate(-1.1deg) translate(-7px, -2px) skewX(-1.2deg); }
+  70% { transform: rotate(.8deg) translate(4px, 5px); }
+}
+@keyframes heroJitter { 0%, 100% { translate: 0 0; } 30% { translate: 2px -2px; } 60% { translate: -2px 1px; } }
+
+/* 💥 Speedball (Koks + Heroin): Farben kehren sich um, alles schwankt in Zeitlupe. Steht hinter Koks, ersetzt dessen Blinken. */
+html.rausch-speedball { animation: speedball 1.4s steps(1, end) infinite; }
+@keyframes speedball {
+  0% { filter: invert(1) hue-rotate(180deg) saturate(2.2) brightness(1.1); }
+  50% { filter: invert(1) hue-rotate(60deg) saturate(3) contrast(1.2); }
+}
+html.rausch-speedball #app { animation-duration: 9s; }
+html.rausch-speedball #app .card, html.rausch-speedball #app .btn { animation-duration: 4s; }
+
+/* 🤢 Kater: jeweils 1 Minute nach der Wirkung */
+.rauschhud .kater { background: rgba(40, 52, 30, .9); color: #d6f5b0; }
+/* Koks-Kater: grau, dunkel und lahm (alles reagiert träge) */
+html.kater-koks { filter: grayscale(.95) brightness(.72) contrast(.9); }
+html.kater-koks * { transition-duration: .8s !important; }
+/* Gras-Kater: müde – verschwommen, und die Augen fallen immer wieder halb zu */
+html.kater-gras #app { animation: graskater 3.5s ease-in-out infinite; }
+@keyframes graskater { 0%, 100% { filter: blur(0); opacity: 1; } 45% { filter: blur(2.2px); opacity: .55; } 55% { filter: blur(2.5px); opacity: .5; } }
+/* Heroin-Kater: kalt und zittrig */
+html.kater-heroin { filter: saturate(.55) hue-rotate(175deg) brightness(.9); }
+html.kater-heroin #app { animation: heroinkater .12s linear infinite; }
+@keyframes heroinkater { 0% { translate: 0 0; } 25% { translate: 1.5px -1px; } 50% { translate: -1px 1.5px; } 75% { translate: 1px 1px; } }

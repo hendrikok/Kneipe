@@ -137,6 +137,9 @@ function refundAll(t: Turnier, why: string) {
 }
 
 // ---------------------------------------------------------------- Spieler
+/** Spielt das Konto gerade in einem laufenden Turnier? */
+export const imTurnier = (id: string) => list().some((t) => t.state === "laeuft" && t.players.includes(id));
+
 export function joinTurnier(a: Account, id: unknown) {
   const t = find(id);
   if (t.state !== 'geplant') throw new AuthError('Anmelden geht nur vor dem Start.');

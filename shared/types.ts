@@ -457,6 +457,8 @@ export interface AccountView {
   bonusReady: boolean;
   /** Selbst angegeben: so viele Schlücke braucht man normalerweise für ein Bier (0,33 l). null = keine Angabe. */
   sipsPerBeer: number | null;
+  /** Hinterzimmer: was gerade wirkt und bis wann (Zeitstempel). */
+  rausch?: Partial<Record<import("./korken").DrogeId, number>>;
   /** Diebstähle gegen mich (oder meinen Stammtisch), bei denen noch eine Schlägerei geht. */
   klauOpen?: number;
   /** Ungelesene private Nachrichten. */

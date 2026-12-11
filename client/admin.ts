@@ -42,12 +42,23 @@ export function renderAdmin(app: HTMLElement, back: () => void): () => void {
         <input id="tamount" class="text" type="number" inputmode="numeric" min="1" max="100000" placeholder="z. B. 1000" required>
         <button class="btn primary" type="submit">🎁 In die Kasse legen</button>` : '<p class="muted" style="margin:0">Es gibt noch keinen Stammtisch.</p>'}</form>
       ${happyCard()}
+      <div class="card stack"><h3>🚬 Drogen im Hinterzimmer</h3>
+        <p class="muted" style="margin:0">${ticker()?.drogenAus ? '<b>Abgeschaltet:</b> Niemand kann etwas nehmen, und bei allen wirkt nichts.' : 'An: Koks, Marihuana und Heroin unter der Theke wirken bei allen.'}</p>
+        <button class="btn small ${ticker()?.drogenAus ? 'primary' : 'ghost'}" id="drogenaus" type="button">${ticker()?.drogenAus ? '✅ Drogen wieder anschalten' : '🚫 Drogen für alle abschalten'}</button></div>
       ${turnierCard()}
       ${pokerCard()}
       <div class="card stack"><h3>🧹 Eigenes Konto zurücksetzen</h3>
         <p class="muted">Setzt <b>nur dein Konto</b> auf Anfang: ${START_KORKEN} Korken, alles Gekaufte (Accessoires, Korken, Flaschen, Walzen-Designs) weg, Statistik und Titel auf null, Tresen neu, Tagesbonus wieder frei. Deinen Stammtisch verlässt du (bist du allein, ist er weg), das Quiz dieser Woche darfst du nochmal spielen. Name, Passwort, Anmeldung, Freunde und <b>alle Betreiber-Rechte bleiben</b>.</p>
         <button class="btn ghost" id="resetself" type="button">🧹 Mein Konto zurücksetzen</button></div>
       <div class="card stack"><button class="btn ghost" id="back" type="button">← Zur Kneipe</button></div></div>`;
+    app.querySelector<HTMLButtonElement>('#drogenaus')!.onclick = async () => {
+      try {
+        const r = await api<{ aus: boolean }>('/api/admin/drogen', { aus: !ticker()?.drogenAus });
+        await refreshTicker();
+        toast(r.aus ? '🚫 Drogen für alle abgeschaltet' : '✅ Drogen wieder an', 'info');
+      } catch (e) { toast((e as Error).message, 'error'); }
+      draw();
+    };
     app.querySelectorAll<HTMLButtonElement>('[data-happy]').forEach((b) => (b.onclick = async () => {
       const m = Number(b.dataset.happy);
       if (m && !confirm(`Happy Hour für ${m} Minuten ausrufen? Alle bekommen sofort Bescheid.`)) return;

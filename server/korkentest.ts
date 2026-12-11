@@ -1005,5 +1005,44 @@ happy.setHappyOverride(false);
   check('Dart: Schwierigkeit (Tempo) steht fest am Tisch und geht an alle, Unsinn → mittel', d1.tempo === 'schnell' && d1v.dTempo === 'schnell' && d2.tempo === 'mittel');
 }
 
+{
+  // Hinterzimmer: Drogen kosten Korken, verlängern sich, im laufenden Turnier gibt es nichts
+  const { nimmDroge } = await import('./hinterzimmer');
+  const { DROGEN } = await import('../shared/korken');
+  const dz = await fresh('Druffi');
+  const koks = DROGEN.find((d) => d.id === 'koks')!;
+  dz.korken = koks.price * 2 + 5;
+  const now = 1_000_000;
+  nimmDroge(dz, 'koks', now);
+  check('Drogen: Koks kostet Korken und wirkt 10 Minuten', dz.korken === koks.price + 5 && dz.rausch?.koks === now + 10 * 60_000, dz.rausch);
+  nimmDroge(dz, 'koks', now + 60_000);
+  check('Drogen: nochmal nehmen verlängert', dz.rausch?.koks === now + 20 * 60_000 && dz.korken === 5);
+  let err = '';
+  try { nimmDroge(dz, 'gras', now); } catch (e) { err = (e as Error).message; }
+  check('Drogen: ohne genug Korken gibt es nichts', err.includes('fehlen') && !dz.rausch?.gras, err);
+  err = '';
+  try { nimmDroge(dz, 'lsd', now); } catch (e) { err = (e as Error).message; }
+  check('Drogen: Unbekanntes gibt es nicht', !!err);
+  check('Drogen: Ansicht zeigt nur, was noch wirkt (abgelaufen → leer)', Object.keys(acct.view(dz).rausch ?? {}).length === 0);
+  nimmDroge((dz.korken = 5000, dz), 'heroin');
+  check('Drogen: Ansicht zeigt laufende Wirkung', (acct.view(dz).rausch?.heroin ?? 0) > Date.now());
+  const { KATER_MS } = await import('../shared/korken');
+  dz.rausch!.gras = Date.now() - KATER_MS / 2;
+  check('Drogen: Kater – gerade abgelaufen bleibt noch 1 Minute in der Ansicht', !!acct.view(dz).rausch?.gras);
+  dz.rausch!.gras = Date.now() - KATER_MS - 1000;
+  check('Drogen: nach dem Kater ist es weg', !acct.view(dz).rausch?.gras);
+  const hz = await import('./hinterzimmer');
+  hz.nuechtern(dz);
+  check('Drogen: nüchtern beendet alles sofort', Object.keys(acct.view(dz).rausch ?? {}).length === 0);
+  hz.setDrogenAus(true);
+  const vorher = dz.korken;
+  let zu = '';
+  try { hz.nimmDroge(dz, 'koks'); } catch (e) { zu = (e as Error).message; }
+  check('Drogen: vom Betreiber abgeschaltet → nichts zu kaufen, keine Korken weg', /dichtgemacht/.test(zu) && dz.korken === vorher && hz.drogenAus(), zu);
+  hz.setDrogenAus(false);
+  hz.nimmDroge(dz, 'koks');
+  check('Drogen: wieder angeschaltet → geht wieder', (dz.rausch?.koks ?? 0) > Date.now() && !hz.drogenAus());
+}
+
 resetTables();
 process.exit(fail ? 1 : 0);

@@ -87,6 +87,14 @@ async function simulate(game: TurnierGame) {
   for (const p of players) turnier.joinTurnier(p, t.id);
   check(`${name}: 4 angemeldet, Startgeld bezahlt`, t.players.length === 4 && players.every((p) => p.korken === before.get(p.id)! - 10));
   turnier.startTurnierNow(t.id);
+  if (game === TURNIER_GAMES[0]) {
+    const { nimmDroge } = await import('./hinterzimmer');
+    players[0].korken += 5000;
+    let e = '';
+    try { nimmDroge(players[0], 'gras'); } catch (x) { e = (x as Error).message; }
+    check('Turnier: wer im laufenden Turnier spielt, kriegt keine Drogen', /Turnier/.test(e) && !players[0].rausch?.gras, e);
+    players[0].korken -= 5000;
+  }
   check(`${name}: gelost – 2 Halbfinals bereit`, t.state === 'laeuft' && t.rounds.length === 2 && t.rounds[0].every((m) => m.state === 'bereit' && m.code));
   const played: string[] = [];
   for (let round = 0; round < 2; round++) {

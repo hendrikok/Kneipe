@@ -71,6 +71,8 @@ export interface TickerView {
   happy: HappyView;
   turnier: { id: string; name: string; game: TurnierGame; start: number; state: TurnierState; count: number; max: number; fee: number; me: 'spieler' | 'zuschauer' | null; myMatch: boolean } | null;
   /** Nächster oder laufender Poker-Abend (blinkt oben). */
+  /** Der Betreiber hat die Drogen im Hinterzimmer abgeschaltet. */
+  drogenAus?: boolean;
   poker?: { id: string; name: string; start: number; state: 'geplant' | 'laeuft' | 'fertig' | 'abgesagt'; count: number; max: number; buyIn: number; me: boolean; myTurn: boolean } | null;
 }
 

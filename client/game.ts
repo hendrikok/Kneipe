@@ -10,6 +10,8 @@ import { CORNER } from '../shared/geometry';
 import type { Brew } from '../shared/looks';
 import { musicLabel, onMusicChange, toggleMusic } from './music';
 import { ShotInput } from './input';
+import { chaosPhysics } from '../shared/physics';
+import { setTurnierSperre, zielhilfe } from './rausch';
 import { DrinkPanel, FAIL_SHORT } from './minigames';
 import { AimMsg, call, listen, me, mySeat, mySeats, net, request, socket } from './net';
 import { Aim, COLORS, View, draw, dropLayers } from './render';
@@ -128,6 +130,7 @@ export class GameScreen {
   private fcSeat: Seat | null = null;
 
   constructor(app: HTMLElement, s: GameState, private actions: GameActions) {
+    setTurnierSperre(!!s.tourney);
     app.innerHTML = `<div id="game"><canvas></canvas><div class="hud top"></div><div class="banner"></div>
       <div class="hud bottom"><div class="log"></div><div class="hint"></div>
         <div class="hbtns"><button class="btn small ghost chatbtn" type="button" title="Chat"></button><button class="btn small ghost fcbtn hidden" type="button" title="Wie viele Schlücke braucht ein Spieler noch, bis sein Bier leer ist?">${iconLabel('🔮 Prognose')}</button><button class="btn small ghost reactbtn" type="button" title="Emoji werfen">${iconLabel('😀 Emojis')}</button><button class="btn small ghost musicbtn" type="button" title="Kurven-Radio (Spotify)"></button><button class="btn small ghost soundbtn" type="button" title="Sound und Ansagen"></button><button class="btn small ghost quit" type="button" title="Verlassen">${iconLabel('✕ Verlassen')}</button></div></div>
@@ -228,6 +231,7 @@ export class GameScreen {
   }
 
   destroy() {
+    setTurnierSperre(false);
     cancelAnimationFrame(this.raf);
     window.removeEventListener('resize', this.onResize);
     this.unlisten();
@@ -244,6 +248,7 @@ export class GameScreen {
 
   /** Neuer Zustand vom Server. Während Animationen wird er zurückgehalten. */
   setState(s: GameState) {
+    setTurnierSperre(!!s.tourney);
     if (this.anim.busy) this.pending = s;
     else this.apply(s);
   }
@@ -725,7 +730,7 @@ export class GameScreen {
       const pos = myTurn ? this.input.localCork : ra && ra.x != null && ra.y != null ? { x: ra.x, y: ra.y } : null;
       if (pos) corks = corks.map((k) => (k.id === turn.corkId ? { ...k, x: pos.x, y: pos.y } : k));
       const tk = corks.find((k) => k.id === turn.corkId);
-      if (tk && myTurn && this.input.aim) aims.push({ from: tk, vx: this.input.aim.vx, vy: this.input.aim.vy });
+      if (tk && myTurn && this.input.aim) aims.push({ from: tk, vx: this.input.aim.vx, vy: this.input.aim.vy, help: zielhilfe(corks, tk.id, this.input.aim.vx, this.input.aim.vy, chaosPhysics(s.chaos)) });
       if (tk && ra && (ra.vx || ra.vy)) aims.push({ from: tk, vx: ra.vx ?? 0, vy: ra.vy ?? 0, ghost: true });
     }
     const names: Partial<Record<Seat, string>> = {};

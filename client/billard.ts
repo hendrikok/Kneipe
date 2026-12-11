@@ -2,7 +2,8 @@
 // Zielen: auf den Tisch tippen (oder ziehen), wohin die Weiße laufen soll; mit den Feinknöpfen (0,1° / 1°) nachdrehen,
 // die Stärke am Regler wählen und „Stoßen“. Bei Ball in der Hand zieht man zuerst die Weiße dorthin, wo sie liegen soll.
 // Am Computer geht es auch mit Tasten: ← → drehen (mit Umschalt 1°), ↑ ↓ Stärke, Enter stößt.
-import { BALL_COLOR, BH, BR, BW, HEAD_X, POCKETS, canPlace, groupOf, legalTargets, type Balls } from '../shared/billard';
+import { BALL_COLOR, BH, BR, BW, HEAD_X, POCKETS, canPlace, groupOf, legalTargets, simulate, type Balls } from '../shared/billard';
+import { wirkt } from './rausch';
 import type { TableView } from '../shared/korken';
 
 const M = 11; // Bande in cm
@@ -298,7 +299,7 @@ export class BillardBoard {
     // Zielhilfe: steht, solange ich dran bin
     const cue = shown[0];
     const angle = myTurn && this.drag !== 'place' ? this.angle ?? this.defaultAngle() : null;
-    if (angle !== null && cue) this.drawAim(cue, angle, this.power, shown);
+    if (angle !== null && cue) { if (wirkt('gras')) this.drawHelp(shown, angle, this.power); this.drawAim(cue, angle, this.power, shown); }
     // Kugeln
     for (let i = 15; i >= 0; i--) { const b = shown[i]; if (b) this.drawBall(i, b); }
     if (myTurn && v?.bInHand && cue) {
@@ -332,6 +333,49 @@ export class BillardBoard {
       c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillText(String(n), p.x, p.y + r * 0.04);
     }
+  }
+
+  /** 🌿 Zielhilfe (Marihuana): den Stoß mit derselben Physik wie der Server durchrechnen –
+   *  Laufwege aller Kugeln, wo sie liegen bleiben und welche versenkt werden. */
+  private helpKey = '';
+  private helpSim: ReturnType<typeof simulate> | null = null;
+  private drawHelp(balls: Balls, angle: number, power: number) {
+    if (!balls[0]) return;
+    const key = `${angle.toFixed(4)}|${power.toFixed(3)}|${balls.map((b) => (b ? `${b.x.toFixed(1)},${b.y.toFixed(1)}` : '-')).join(';')}`;
+    if (key !== this.helpKey) { this.helpKey = key; this.helpSim = simulate(balls, angle, power); }
+    const sim = this.helpSim!;
+    const c = this.ctx, k = this.k;
+    c.save();
+    c.lineWidth = Math.max(1, k * 0.4);
+    c.setLineDash([k * 0.8, k * 1.4]);
+    balls.forEach((b, i) => {
+      if (!b) return;
+      const pts: { x: number; y: number }[] = [];
+      let potted = false;
+      for (const f of sim.frames) {
+        const x = f[2 * i], y = f[2 * i + 1];
+        if (x === undefined || y === undefined) break;
+        if (x < 0) { potted = true; break; }
+        pts.push({ x: x / 10, y: y / 10 });
+      }
+      const last = pts[pts.length - 1];
+      if (!last || (!potted && Math.hypot(last.x - b.x, last.y - b.y) < 0.5)) return;
+      c.strokeStyle = i === 0 ? 'rgba(125,255,138,0.95)' : 'rgba(255,180,255,0.9)';
+      c.beginPath();
+      const p0 = this.S(b.x, b.y); c.moveTo(p0.x, p0.y);
+      for (const p of pts) { const q = this.S(p.x, p.y); c.lineTo(q.x, q.y); }
+      c.stroke();
+      const e = this.S(last.x, last.y);
+      if (potted) {
+        c.fillStyle = '#7dff8a'; c.font = `bold ${Math.round(BR * k * 1.6)}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText('✓', e.x, e.y);
+      } else {
+        c.setLineDash([]);
+        c.beginPath(); c.arc(e.x, e.y, BR * k, 0, 7); c.stroke();
+        c.setLineDash([k * 0.8, k * 1.4]);
+      }
+    });
+    c.restore();
   }
 
   /** Weg eines Kugelmittelpunkts von p in Richtung (dx,dy) bis zur Bande. */

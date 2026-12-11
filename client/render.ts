@@ -71,7 +71,7 @@ export class View {
   }
 }
 
-export interface Aim { from: Pt; vx: number; vy: number; ghost?: boolean }
+export interface Aim { from: Pt; vx: number; vy: number; ghost?: boolean; /** 🌿 Zielhilfe: Flugbahn und Endlagen angestoßener Korken. */ help?: { path: Pt[]; ends: Pt[] } | null }
 
 export interface Scene {
   corks: Cork[];
@@ -415,6 +415,27 @@ function drawLogo(ctx: CanvasRenderingContext2D, x: number, y: number, size: num
   ctx.restore();
 }
 
+function drawHelp(ctx: CanvasRenderingContext2D, h: NonNullable<Aim["help"]>, t: number) {
+  if (h.path.length < 2) return;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(125,255,138,0.9)';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([4, 9]);
+  ctx.lineDashOffset = -t * 30;
+  ctx.beginPath();
+  ctx.moveTo(h.path[0].x, h.path[0].y);
+  for (const p of h.path) ctx.lineTo(p.x, p.y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  const end = h.path[h.path.length - 1];
+  ctx.fillStyle = 'rgba(125,255,138,0.25)';
+  ctx.beginPath(); ctx.arc(end.x, end.y, CORK_R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+  ctx.lineWidth = 2;
+  for (const e of h.ends) { ctx.beginPath(); ctx.arc(e.x, e.y, CORK_R, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.restore();
+}
+
 function drawArrow(ctx: CanvasRenderingContext2D, a: Aim) {
   const sp = Math.hypot(a.vx, a.vy);
   if (sp < 1) return;
@@ -624,7 +645,7 @@ function drawMoving(ctx: CanvasRenderingContext2D, view: View, dpr: number, s: S
     else drawFlipping(ctx, k, spin, s.looks?.[k.owner]?.cork);
   }
 
-  for (const a of s.aims) drawArrow(ctx, a);
+  for (const a of s.aims) { if (a.help) drawHelp(ctx, a.help, s.time); drawArrow(ctx, a); }
 
   // Beschriftungen (in Bildschirm-Koordinaten, damit sie nicht mitdrehen)
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

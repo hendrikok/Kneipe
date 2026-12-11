@@ -24,6 +24,7 @@ import { renderQuiz } from './quiz';
 import { renderWettbuero } from './wettbuero';
 import { renderLotto, renderRubbel } from './gluecksspiel';
 import { renderPoker } from './poker';
+import { renderDrogen } from './rausch';
 import { renderBrauerei } from './brauerei';
 import { renderAdmin } from './admin';
 import { renderKlau } from './klau';
@@ -47,7 +48,7 @@ const activeTitleText = (a: AccountView) => { const t = activeTitle(a.all, a.tit
 const app = document.getElementById('app')!;
 
 type Route = 'kneipe' | 'soon' | 'menu' | 'online' | 'solo' | 'practice' | 'drinks' | 'leaderboard' | 'rules' | 'room' | 'profile' | 'login' | 'account' | 'friends' | 'support' | 'tische'
-  | 'shop' | 'automaten' | 'slots' | 'blackjack' | 'roulette' | 'pferde' | 'maexchen' | 'dart' | 'billard' | 'werbinich' | 'tresen' | 'quiz' | 'admin' | 'klau' | 'turnier' | 'nachrichten' | 'einladungen' | 'wettbuero' | 'lotto' | 'rubbel' | 'poker' | 'brauerei';
+  | 'shop' | 'automaten' | 'slots' | 'blackjack' | 'roulette' | 'pferde' | 'maexchen' | 'dart' | 'billard' | 'werbinich' | 'tresen' | 'quiz' | 'admin' | 'klau' | 'turnier' | 'nachrichten' | 'einladungen' | 'wettbuero' | 'lotto' | 'rubbel' | 'poker' | 'brauerei' | 'drogen';
 /** Private Nachrichten: dieses Gespräch gleich öffnen. */
 let dmWith = '';
 /** Tisch-Code aus einer Mäxchen- oder Dart-Einladung (beim nächsten Öffnen der Seite beitreten). */
@@ -163,6 +164,7 @@ function show(r: Route): void {
     case 'brauerei': pageCleanup = renderBrauerei(app, () => show('kneipe')); return;
     case 'poker': pageCleanup = renderPoker(app, () => show('kneipe')); return;
     case 'lotto': pageCleanup = renderLotto(app, () => show('kneipe')); return;
+    case 'drogen': pageCleanup = renderDrogen(app, () => show('kneipe')); return;
     case 'rubbel': pageCleanup = renderRubbel(app, () => show('kneipe')); return;
     case 'quiz': pageCleanup = renderQuiz(app, () => show('kneipe'), () => go('tische')); return;
   }
@@ -367,7 +369,7 @@ function renderMenu() {
 }
 
 /** Seiten, für die man ein Konto braucht. */
-const NEEDS_ACCOUNT: Route[] = ['online', 'solo', 'profile', 'account', 'friends', 'room', 'support', 'tische', 'shop', 'automaten', 'slots', 'blackjack', 'roulette', 'pferde', 'maexchen', 'dart', 'billard', 'werbinich', 'tresen', 'quiz', 'admin', 'klau', 'turnier', 'nachrichten', 'einladungen', 'wettbuero', 'lotto', 'rubbel', 'poker', 'brauerei'];
+const NEEDS_ACCOUNT: Route[] = ['online', 'solo', 'profile', 'account', 'friends', 'room', 'support', 'tische', 'shop', 'automaten', 'slots', 'blackjack', 'roulette', 'pferde', 'maexchen', 'dart', 'billard', 'werbinich', 'tresen', 'quiz', 'admin', 'klau', 'turnier', 'nachrichten', 'einladungen', 'wettbuero', 'lotto', 'rubbel', 'poker', 'brauerei', 'drogen'];
 /** Zu einer Seite wechseln; ohne Konto erst anmelden. */
 function go(to: Route): void {
   if (NEEDS_ACCOUNT.includes(to) && !loggedIn()) {

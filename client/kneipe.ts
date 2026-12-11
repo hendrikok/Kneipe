@@ -61,6 +61,7 @@ export const KATEGORIEN: Kategorie[] = [
       { id: 'quiz', icon: '🧠', name: 'Kneipenquiz', text: 'Jede Woche · Stammtische gegeneinander · Topf für die besten 3', status: 'live' },
       { id: 'turnier', icon: '🏆', name: 'Kneipen-Turnier', text: 'Vom Wirt geplant · K.-o., 1 gegen 1 · Preisgeld für die Besten', status: 'live' },
       { id: 'poker', icon: '🃏', name: 'Poker-Abend', text: 'Texas Hold\'em · vom Wirt angekündigt · die Besten teilen sich den Topf', status: 'live' },
+      { id: 'drogen', icon: '🚬', name: 'Unter der Theke', text: 'Koks, Marihuana, Heroin – rein virtuell, für viele Korken · wirkt nicht im Turnier', status: 'live' },
       { id: 'wettbuero', icon: '🎟️', name: 'Wettbüro', text: 'Wetten auf laufende Spiele, Turniere und Fehden · Topf für die Richtigen', status: 'live' },
     ],
   },
@@ -89,7 +90,7 @@ export const KNEIPE_LOGO = `<div class="brand"><span class="leber">KNEIPE</span>
 
 export interface KneipeActions {
   /** Zu einer Seite der App (login, account, friends, support, tische = Stammtische, menu = Leberschuss). */
-  go: (to: 'login' | 'account' | 'friends' | 'support' | 'tische' | 'menu' | 'shop' | 'dart' | 'billard' | 'automaten' | 'tresen' | 'quiz' | 'admin' | 'klau' | 'turnier' | 'maexchen' | 'werbinich' | 'nachrichten' | 'wettbuero' | 'lotto' | 'rubbel' | 'poker' | 'brauerei') => void;
+  go: (to: 'login' | 'account' | 'friends' | 'support' | 'tische' | 'menu' | 'shop' | 'dart' | 'billard' | 'automaten' | 'tresen' | 'quiz' | 'admin' | 'klau' | 'turnier' | 'maexchen' | 'werbinich' | 'nachrichten' | 'wettbuero' | 'lotto' | 'rubbel' | 'poker' | 'brauerei' | 'drogen') => void;
   /** Tagesbonus abholen. */
   bonus: () => void;
   /** „Bald verfügbar“ anklicken (nur Betreiber). */

@@ -11,6 +11,7 @@ import { BOT_TONS, BOT_TON_LABEL, type BotTon, type FriendInfo } from '../shared
 import { call, listen, request, watchTables } from './net';
 import { qrSvg } from './qr';
 import { korkenPill } from './shop';
+import { setTurnierSperre, wirkt } from './rausch';
 import { BillardBoard } from './billard';
 import { groupOf } from '../shared/billard';
 import { werChip, werDraft, werHtml, wireWer } from './werbinich';
@@ -399,6 +400,7 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
       if (t.phase === 'play' && !done && !t.watching && !confirm(t.stake ? 'Aufgeben? Dein Einsatz bleibt im Topf.' : 'Aufgeben und gehen?')) return;
       await request('st:leave');
       v = null;
+      setTurnierSperre(false);
       drawSetup();
     };
     app.querySelector<HTMLButtonElement>('#again')?.addEventListener('click', () => create(lastOpts!));
@@ -453,7 +455,8 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
 
   // ---------------------------------------------------------------- Dartscheibe
   const boardScale = (size: number) => size / 2 / (DART_R.board * 1.02);
-  const period = () => (DART_TEMPO.find((x) => x.value === v?.dTempo) ?? DART_TEMPO[1]).s;
+  /** 🌿 Marihuana: ganz entspannt – Linien und Kraftbalken laufen deutlich langsamer. */
+  const period = () => (DART_TEMPO.find((x) => x.value === v?.dTempo) ?? DART_TEMPO[1]).s * (wirkt('gras') ? 1.8 : 1);
   /** Wo die laufende Linie / der Kraftbalken gerade steht. */
   const sweep = () => tri((performance.now() - dart.t0) / 1000, dart.stage === 2 ? period() * 0.8 : period(), dart.ph) * (dart.stage === 2 ? 1 : SWEEP);
   /** Neuer Wurf / neuer Spieler: wieder bei Schritt 1 anfangen. */
@@ -461,16 +464,18 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
     const key = v ? `${v.turn}|${v.throws?.length ?? 0}|${v.lastTurn?.throws.length ?? 0}` : '';
     if (key !== dart.key) { dart.key = key; dart.stage = 0; dart.t0 = performance.now(); dart.ph = Math.random(); }
   };
+  /** Kraft 0…1: in der Mitte genau, sonst fliegt der Pfeil zu hoch (zu fest) oder zu tief (zu schwach). */
+  const powerOff = (val: number) => {
+    const err = (val + 1) / 2 - 0.5;
+    return Math.abs(err) > POWER_ZONE ? Math.sign(err) * (Math.abs(err) - POWER_ZONE) * 1.1 : 0;
+  };
   const tap = () => {
     if (!myTurn() || moving) return;
     const val = sweep();
     if (dart.stage === 0) { dart.x = val; dart.stage = 1; }
     else if (dart.stage === 1) { dart.y = val; dart.stage = 2; }
     else {
-      // Kraft 0…1: in der Mitte genau, sonst fliegt der Pfeil zu hoch (zu fest) oder zu tief (zu schwach)
-      const p = (val + 1) / 2, err = p - 0.5;
-      const off = Math.abs(err) > POWER_ZONE ? Math.sign(err) * (Math.abs(err) - POWER_ZONE) * 1.1 : 0;
-      const x = dart.x, y = dart.y - off;
+      const x = dart.x, y = dart.y - powerOff(val);
       dart.stage = 0;
       move({ type: 'throw', x, y });
     }
@@ -569,6 +574,13 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
           g.strokeStyle = '#3df2ff'; g.lineWidth = 0.014;
           g.beginPath(); g.arc(dart.x, dart.y, 0.06, 0, Math.PI * 2); g.moveTo(dart.x - 0.1, dart.y); g.lineTo(dart.x + 0.1, dart.y); g.moveTo(dart.x, dart.y - 0.1); g.lineTo(dart.x, dart.y + 0.1); g.stroke();
           line(-L, dart.y, L, dart.y, 'rgba(255,224,102,.85)', 0.01);
+          // 🌿 Zielhilfe: hier landet der Pfeil, wenn du jetzt drückst
+          if (wirkt('gras')) {
+            const hy = dart.y - powerOff(cur);
+            g.strokeStyle = '#7dff8a'; g.fillStyle = 'rgba(125,255,138,.35)'; g.lineWidth = 0.012;
+            g.beginPath(); g.arc(dart.x, hy, 0.045, 0, Math.PI * 2); g.fill(); g.stroke();
+            g.setLineDash([0.02, 0.025]); g.beginPath(); g.moveTo(dart.x, dart.y); g.lineTo(dart.x, hy); g.stroke(); g.setLineDash([]);
+          }
         }
       }
       // Kraftbalken unter der Scheibe
@@ -613,6 +625,7 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
     if (!alive) return;
     const wasLobby = v?.phase === 'lobby';
     v = next && next.game === game ? next : null;
+    setTurnierSperre(!!v?.tourney);
     if (!v) return drawSetup();
     watchTables(null);
     if (v.phase === 'lobby' && !wasLobby) refreshFriends();
@@ -642,7 +655,7 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
     const s = secsLeft();
     if (el && s !== null) { el.textContent = `⏱ ${s} s`; el.classList.toggle('hurry', s <= 10); }
   }, 500);
-  const stop = () => { board?.destroy(); alive = false; watchTables(null); unlisten(); cancelAnimationFrame(raf); clearInterval(clock); document.removeEventListener('visibilitychange', onVis); };
+  const stop = () => { setTurnierSperre(false); board?.destroy(); alive = false; watchTables(null); unlisten(); cancelAnimationFrame(raf); clearInterval(clock); document.removeEventListener('visibilitychange', onVis); };
 
   // Sitze ich schon an einem Tisch (z. B. nach Neuladen)? Sonst Auswahl – oder direkt beitreten.
   app.innerHTML = `<div class="screen">${WALL}<div class="card center muted">Lade…</div></div>`;

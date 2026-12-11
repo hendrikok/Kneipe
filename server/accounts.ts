@@ -9,7 +9,7 @@ import { promisify } from 'node:util';
 import zlib from 'node:zlib';
 import { BOTTLE_UNLOCK, Brew, BREWS, CORK_UNLOCK, Look, SHOP_BOTTLES, SHOP_CORKS, TITLES, activeTitle, emptyStats, reached, seasonOf, titleText } from '../shared/looks';
 import { AccountView, FriendInfo, FriendsView, NAME_MAX, NAME_MIN, PASS_MAX, PASS_MIN, PlayerStats, SIPS_PER_BEER_MAX, SIPS_PER_BEER_MIN, SeatStats, TischTag, checkName } from '../shared/types';
-import { DAILY_BONUS, SLOT_SKINS, START_KORKEN, SlotSkin, dayKey, type BrauView } from '../shared/korken';
+import { DAILY_BONUS, SLOT_SKINS, START_KORKEN, SlotSkin, dayKey, type BrauView, type DrogeId, KATER_MS } from '../shared/korken';
 
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 
@@ -55,6 +55,8 @@ export interface Account {
   brau?: BrauView;
   /** Leberschuss: so viele Schlücke braucht man normalerweise für ein Bier (null = keine Angabe). */
   sipsPerBeer?: number | null;
+  /** Hinterzimmer: bis wann welche Droge wirkt (Zeitstempel). */
+  rausch?: Partial<Record<DrogeId, number>>;
 }
 
 let accounts: Record<string, Account> = {};
@@ -394,8 +396,15 @@ export function view(a: Account): AccountView {
   return {
     id: a.id, name: a.name, avatar: avatarUrl(a), all: a.all, online: a.online, cork: a.cork, bottle: a.bottle, title: a.title,
     korken: a.korken, items: a.items, deko: dekoOf(a), slotSkin: a.slotSkin, bonusReady: a.eco.bonusDay !== dayKey(),
-    sipsPerBeer: a.sipsPerBeer ?? null,
+    sipsPerBeer: a.sipsPerBeer ?? null, rausch: rauschView(a),
   };
+}
+
+/** Nur, was gerade noch wirkt oder noch nachwirkt (Kater). */
+function rauschView(a: Account): Partial<Record<DrogeId, number>> {
+  const now = Date.now(), out: Partial<Record<DrogeId, number>> = {};
+  for (const [k, t] of Object.entries(a.rausch ?? {})) if (t && t + KATER_MS > now) out[k as DrogeId] = t;
+  return out;
 }
 
 /** Angabe „Schlücke pro Bier“ setzen oder löschen (null / leer). */

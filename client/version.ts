@@ -6,6 +6,17 @@ export interface VersionNote { v: string; date: string; changes: string[] }
 
 export const VERSIONS: VersionNote[] = [
   {
+    v: '1.2', date: '11.12.2026', changes: [
+      '🚬 Neu im Hinterzimmer: „Unter der Theke“ – Koks, Marihuana und Heroin, rein virtuell und nur für Korken',
+      '❄️ Koks: 10 Minuten blinkt und leuchtet die ganze Kneipe',
+      '🌿 Marihuana: 20 Minuten Zielhilfe – Flugbahn bei Leberschuss, ruhigere Linien und Trefferpunkt beim Dart, alle Laufwege beim Billard',
+      '💉 Heroin: 15 Minuten wackelt und schwankt alles',
+      '💥 Koks + Heroin zusammen: Speedball mit umgekehrten Farben in Zeitlupe',
+      '🤢 Nach jeder Droge 1 Minute Kater',
+      '🏆 Im Turnier wirkt nichts – und wer im Turnier spielt, kriegt nichts',
+    ],
+  },
+  {
     v: '1.1', date: '10.12.2026', changes: [
       '🎯 Dart schwieriger: Werfen in drei Tipps – Linie links-rechts stoppen, Linie oben-unten stoppen, dann die Kraft. Die Schwierigkeit (Leicht, Mittel, Schwer = Tempo) wird vor dem Spiel gewählt und gilt für den ganzen Tisch',
       '🤬 Bot-Sprüche einstellbar: nett, frech oder derb – derbe Bots beleidigen dich mit Namen und kontern im Chat',

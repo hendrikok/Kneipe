@@ -9,6 +9,7 @@ import { Animator } from './anim';
 import type { Brew } from '../shared/looks';
 import { currentAccount } from './auth';
 import { ShotInput } from './input';
+import { zielhilfe } from './rausch';
 import { DrinkPanel } from './minigames';
 import { Aim, View, draw, dropLayers } from './render';
 import { keepScroll, segmented, toast, wireControls } from './ui';
@@ -222,7 +223,7 @@ export class PracticeScreen {
     if (k) {
       const lp = this.input.localCork;
       if (lp) corks = corks.map((c) => (c.id === k.id ? { ...c, x: lp.x, y: lp.y } : c));
-      if (this.input.aim) aims.push({ from: lp ?? k, vx: this.input.aim.vx, vy: this.input.aim.vy });
+      if (this.input.aim) aims.push({ from: lp ?? k, vx: this.input.aim.vx, vy: this.input.aim.vy, help: zielhilfe(corks, k.id, this.input.aim.vx, this.input.aim.vy) });
     }
     draw(this.ctx, this.view, this.dpr, {
       corks, hidden: a.hidden, turn: k ? { seat: this.seat, corkId: k.id } : null, names: { [this.seat]: 'Du' }, aims, time: now / 1000,

@@ -639,3 +639,16 @@ export interface BrauView {
   tap: { bier: BierId; quality: number; left: number } | null;
   best: Partial<Record<BierId, number>>;
 }
+
+// ---------------------------------------------------------------- Hinterzimmer: Drogen (rein virtuell)
+/** Im Hinterzimmer gibt es Zeug unter der Theke – nur im Spiel, nur für Korken, mit Wirkung auf die Oberfläche.
+ *  Nochmal nehmen verlängert die Wirkung. In Turnierspielen wirkt nichts, und wer gerade im Turnier spielt, kriegt nichts. */
+export type DrogeId = 'koks' | 'gras' | 'heroin';
+/** Nach jeder Droge: so lange Kater (Millisekunden). */
+export const KATER_MS = 60_000;
+export interface Droge { id: DrogeId; icon: string; name: string; price: number; /** Wirkdauer in Minuten. */ min: number; text: string; warn?: string }
+export const DROGEN: Droge[] = [
+  { id: 'koks', icon: '❄️', name: 'Koks', price: 1500, min: 10, text: 'Eine Line – 10 Minuten blinkt und leuchtet die ganze Kneipe.', warn: 'Achtung: starkes Blinken und Flackern.' },
+  { id: 'gras', icon: '🌿', name: 'Marihuana', price: 1000, min: 20, text: 'Ganz entspannt – 20 Minuten Zielhilfe: Flugbahn bei Leberschuss, ruhigere Linien und Trefferpunkt beim Dart, alle Laufwege beim Billard.' },
+  { id: 'heroin', icon: '💉', name: 'Heroin', price: 1200, min: 15, text: '15 Minuten wackelt und schwankt alles ein bisschen.' },
+];
