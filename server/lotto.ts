@@ -1,4 +1,4 @@
-// Kneipen-Lotto: 5 aus 30, jeden Abend um 20 Uhr. Scheine kosten 10 Korken (zählt zum Tageslimit der Automaten),
+// Kneipen-Lotto: 5 aus 30, jeden Abend um 20 Uhr. Scheine kosten 10 Korken,
 // 30 % davon wandern in den Jackpot. 2–4 Richtige zahlt die Bank fest, 5 Richtige teilen sich den Jackpot.
 // Gespeichert in lotto.json, damit Scheine und Jackpot einen Neustart überleben.
 import { randomUUID } from 'node:crypto';

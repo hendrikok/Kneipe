@@ -1,7 +1,7 @@
 // Tests für Korken, Shop, Automaten, Spieltische (Mäxchen, Dart), Stammtisch-Kasse, Tresen und Kneipenquiz (Teil von npm test)
 import {
   DAILY_BONUS, DART_CAP_DAY, DART_R, GUESTS, QUIZ_FEE, QUIZ_HOUSE, QUIZ_KORKEN, QUIZ_POINTS, QUIZ_QUESTIONS, SERVE_MIN_MS, SHIFT_ORDERS, SLOT_PAY,
-  SLOT_FREE, SLOT_STRIPS, STAKE_LIMIT_DAY, rouPay, slotEval, slotGrid, slotLineWin, UPGRADES, tipFor, dartScore, dartTarget, handValue, isBlackjack, leberschussKorken, maexRank, MAEX_VALUES,
+  SLOT_FREE, SLOT_STRIPS, rouPay, slotEval, slotGrid, slotLineWin, UPGRADES, tipFor, dartScore, dartTarget, handValue, isBlackjack, leberschussKorken, maexRank, MAEX_VALUES,
   type SlotSym, weekKey,
 } from '../shared/korken';
 import * as acct from './accounts';
@@ -93,8 +93,8 @@ happy.setHappyOverride(false);
   setRng(realRng);
   const b = await fresh();
   b.korken = 10_000;
-  stake(b, STAKE_LIMIT_DAY - 5, '');
-  check('Automaten: Tageslimit für Einsätze', /Tageslimit|heute/.test(err(() => spin(b, 10, 1))) && b.korken === 10_000 - (STAKE_LIMIT_DAY - 5), err(() => spin(b, 10, 1)));
+  stake(b, 5000, '');
+  check('Automaten: kein Tageslimit mehr – auch nach 5.000 Einsatz geht es weiter', err(() => spin(b, 10, 1)) === '' && b.eco.staked >= 5010, err(() => spin(b, 10, 1)));
   // Roulette
   const c = await fresh();
   q([17]);

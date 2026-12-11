@@ -1,12 +1,12 @@
 // Glücksspiel-Ecke: Kneipen-Lotto (5 aus 30, Ziehung jeden Abend um 20 Uhr) und vier Rubbellose.
 // Alles wird auf dem Server ausgelost – der Browser zeigt es nur an. Gespielt wird nur um Korken.
-import { LOTTO, RUBBEL, STAKE_LIMIT_DAY, fmtKorken, lottoPrize, type LottoView, type RubbelId, type RubbelResult } from '../shared/korken';
+import { LOTTO, RUBBEL, fmtKorken, lottoPrize, type LottoView, type RubbelId, type RubbelResult } from '../shared/korken';
 import type { AccountView } from '../shared/types';
 import { api, currentAccount, patchAccount } from './auth';
 import { holdKorken, korkenCall, korkenPill } from './shop';
 import { WALL, esc, keepScroll, kk, toast } from './ui';
 
-const NOTE = `Lose und Lotto zählen zum Tageslimit (${fmtKorken(STAKE_LIMIT_DAY)} Einsatz pro Tag). Korken sind nur Spielgeld: nicht kaufbar, nicht auszahlbar.`;
+const NOTE = 'Korken sind nur Spielgeld: nicht kaufbar, nicht auszahlbar.';
 const fmtDate = (t: number) => new Date(t).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 const countdown = (t: number) => {
   const s = Math.max(0, Math.floor((t - Date.now()) / 1000));

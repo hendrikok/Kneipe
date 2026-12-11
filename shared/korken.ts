@@ -7,8 +7,6 @@
 export const START_KORKEN = 100;
 /** Tagesbonus: einmal pro Tag abholen. */
 export const DAILY_BONUS = 50;
-/** So viele Korken darf man pro Tag an den Automaten einsetzen. */
-export const STAKE_LIMIT_DAY = 1500;
 /** Höchstens so viele Korken pro Tag aus Dart-Spielen (gegen Bots und online). */
 export const DART_CAP_DAY = 250;
 

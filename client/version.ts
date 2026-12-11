@@ -14,6 +14,7 @@ export const VERSIONS: VersionNote[] = [
       '💥 Koks + Heroin zusammen: Speedball mit umgekehrten Farben in Zeitlupe',
       '🤢 Nach jeder Droge 1 Minute Kater',
       '🏆 Im Turnier wirkt nichts – und wer im Turnier spielt, kriegt nichts',
+      '🎰 Kein Tageslimit mehr beim Glücksspiel – Automaten, Lotto, Rubbellose und Wetten ohne Obergrenze',
     ],
   },
   {

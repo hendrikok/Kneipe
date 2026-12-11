@@ -811,7 +811,7 @@ function renderRules() {
   <h3>${KK} Korken</h3>
   <ul><li>Kronkorken sind das Spielgeld der Kneipe. Du bekommst sie für Leberschuss-Spiele (online mehr als solo), beim Dart, am Tresen, im Kneipenquiz, an den Automaten und einmal am Tag als Tagesbonus.</li>
   <li>Ausgeben kannst du sie im <b>Korken-Shop</b> (Goldkorken, Sektflaschen, Neon-Tisch, Rahmen + Hut, Walzen-Designs), für Stammgäste und Upgrades am Tresen und in der Stammtisch-Kasse.</li>
-  <li>Korken kann man <b>nicht kaufen</b> und <b>nicht auszahlen</b>. An den Automaten gilt ein Tageslimit für Einsätze.</li></ul>
+  <li>Korken kann man <b>nicht kaufen</b> und <b>nicht auszahlen</b>.</li></ul>
   <h3>Üben</h3>
   <ul><li><b>Solo gegen Bots:</b> Du und ein Bot gegen zwei Bots, Stärke von Leicht bis Profi.</li>
   <li><b>Schnippen üben</b> und <b>Trinkspiele üben</b> laufen ohne Mitspieler.</li></ul>

@@ -2,7 +2,6 @@
 // auf die man wetten kann. Totalisator: Die Gewinner teilen sich den Topf aller Wetten (5 % an die Bank).
 // Liegt nur auf einem Ausgang Geld, gibt es keine Gegenwette – dann bekommt jeder seinen Einsatz zurück.
 // Wer mitspielt (bzw. bei einer Fehde an einem der beiden Stammtische sitzt), wettet nicht.
-// Einsätze zählen gegen das Tageslimit der Automaten.
 import { WETTE, type WettKind, type WettMarket } from '../shared/korken';
 import { Account, AuthError, addKorken, byId } from './accounts';
 import { stake } from './casino';

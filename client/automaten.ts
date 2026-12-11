@@ -4,14 +4,14 @@
 // Alle Ergebnisse würfelt der Server aus; der Browser zeigt sie nur an.
 import {
   BJ_BETS, HORSES, HORSE_BETS, horseChance, type RaceResult, ROU_CHIPS, ROU_MAX, ROU_RED, ROU_WHEEL, SLOT_BETS, SLOT_FACE, SLOT_FREE, SLOT_LINES, SLOT_LINE_COUNTS, SLOT_PAY, SLOT_RISK_MAX, SLOT_SYMS,
-  STAKE_LIMIT_DAY, cardLabel, fmtKorken, handValue, rouKey, rouPay, type BlackjackView, type Card, type RouKind, type SlotSym,
+  cardLabel, fmtKorken, handValue, rouKey, rouPay, type BlackjackView, type Card, type RouKind, type SlotSym,
 } from '../shared/korken';
 import type { AccountView } from '../shared/types';
 import { api, currentAccount, patchAccount } from './auth';
 import { holdKorken, korkenCall, korkenPill, paintKorken } from './shop';
 import { WALL, esc, keepScroll, kk, toast } from './ui';
 
-const LIMIT_NOTE = `Höchstens ${fmtKorken(STAKE_LIMIT_DAY)} Einsatz pro Tag an den Automaten. Korken sind nur Spielgeld: nicht kaufbar, nicht auszahlbar.`;
+const LIMIT_NOTE = 'Korken sind nur Spielgeld: nicht kaufbar, nicht auszahlbar.';
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const bulbs = (n: number) => `<span class="bulbs" aria-hidden="true">${'<i></i>'.repeat(n)}</span>`;
 

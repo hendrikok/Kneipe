@@ -1,8 +1,8 @@
 // Automaten-Ecke: Kneipen-Walze, Blackjack und Roulette. Alles wird hier auf dem Server ausgewürfelt – der Browser zeigt es nur an.
-// Einsätze zählen gegen das Tageslimit (STAKE_LIMIT_DAY), Gewinne kommen sofort in den Geldbeutel.
+// Einsätze werden sofort abgebucht (kein Tageslimit), Gewinne kommen sofort in den Geldbeutel.
 import { randomInt } from 'node:crypto';
 import {
-  BJ_BETS, BlackjackView, Card, HORSES, HORSE_BETS, RUBBEL, horseChance, type RaceResult, type RubbelResult, ROU_MAX, RouBet, RouKind, SLOT_BETS, SLOT_FREE, SLOT_LINE_COUNTS, SLOT_RISK_MAX, SLOT_STRIPS, STAKE_LIMIT_DAY, fmtKorken, handValue, isBlackjack, rouPay, slotEval, slotGrid,
+  BJ_BETS, BlackjackView, Card, HORSES, HORSE_BETS, RUBBEL, horseChance, type RaceResult, type RubbelResult, ROU_MAX, RouBet, RouKind, SLOT_BETS, SLOT_FREE, SLOT_LINE_COUNTS, SLOT_RISK_MAX, SLOT_STRIPS, fmtKorken, handValue, isBlackjack, rouPay, slotEval, slotGrid,
 } from '../shared/korken';
 import { Account, AuthError, addKorken, saveAccounts, takeKorken, today } from './accounts';
 
@@ -10,10 +10,9 @@ import { Account, AuthError, addKorken, saveAccounts, takeKorken, today } from '
 export let rng = (n: number) => randomInt(n);
 export function setRng(fn: (n: number) => number) { rng = fn; }
 
-/** Einsatz abbuchen – mit Tageslimit. */
+/** Einsatz abbuchen (kein Tageslimit mehr; gezählt wird nur noch für die Statistik). */
 export function stake(a: Account, bet: number, what: string) {
   const eco = today(a);
-  if (eco.staked + bet > STAKE_LIMIT_DAY) throw new AuthError(`Tageslimit erreicht: höchstens ${fmtKorken(STAKE_LIMIT_DAY)} Einsatz pro Tag. Morgen geht es weiter.`);
   takeKorken(a, bet, what);
   eco.staked += bet;
   saveAccounts();
@@ -54,7 +53,7 @@ export function risiko(a: Account, choice: unknown) {
   if (!amount) throw new AuthError('Gerade gibt es keinen Gewinn zum Riskieren.');
   if (amount > SLOT_RISK_MAX) throw new AuthError(`Ab ${fmtKorken(SLOT_RISK_MAX)} ist Schluss mit Risiko – eingesackt!`);
   if (choice !== 'rot' && choice !== 'schwarz') throw new AuthError('Rot oder Schwarz?');
-  stake(a, amount, ''); // zählt wie jeder Einsatz gegen das Tageslimit
+  stake(a, amount, '');
   const red = rng(2) === 0;
   const card: Card = { r: 1 + rng(13), s: red ? (rng(2) ? '♥' : '♦') : (rng(2) ? '♠' : '♣') };
   const won = (choice === 'rot') === red;
