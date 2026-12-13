@@ -48,7 +48,7 @@ const activeTitleText = (a: AccountView) => { const t = activeTitle(a.all, a.tit
 const app = document.getElementById('app')!;
 
 type Route = 'kneipe' | 'soon' | 'menu' | 'online' | 'solo' | 'practice' | 'drinks' | 'leaderboard' | 'rules' | 'room' | 'profile' | 'login' | 'account' | 'friends' | 'support' | 'tische'
-  | 'shop' | 'automaten' | 'slots' | 'blackjack' | 'roulette' | 'pferde' | 'maexchen' | 'dart' | 'billard' | 'werbinich' | 'tresen' | 'quiz' | 'admin' | 'klau' | 'turnier' | 'nachrichten' | 'einladungen' | 'wettbuero' | 'lotto' | 'rubbel' | 'poker' | 'brauerei' | 'drogen';
+  | 'shop' | 'automaten' | 'slots' | 'blackjack' | 'roulette' | 'pferde' | 'maexchen' | 'dart' | 'billard' | 'kegeln' | 'werbinich' | 'tresen' | 'quiz' | 'admin' | 'klau' | 'turnier' | 'nachrichten' | 'einladungen' | 'wettbuero' | 'lotto' | 'rubbel' | 'poker' | 'brauerei' | 'drogen';
 /** Private Nachrichten: dieses Gespräch gleich öffnen. */
 let dmWith = '';
 /** Tisch-Code aus einer Mäxchen- oder Dart-Einladung (beim nächsten Öffnen der Seite beitreten). */
@@ -149,6 +149,7 @@ function show(r: Route): void {
     case 'pferde': pageCleanup = renderPferde(app, () => show('automaten')); return;
     case 'maexchen':
     case 'billard':
+    case 'kegeln':
     case 'werbinich':
     case 'dart': {
       const join = tableJoin;
@@ -369,7 +370,7 @@ function renderMenu() {
 }
 
 /** Seiten, für die man ein Konto braucht. */
-const NEEDS_ACCOUNT: Route[] = ['online', 'solo', 'profile', 'account', 'friends', 'room', 'support', 'tische', 'shop', 'automaten', 'slots', 'blackjack', 'roulette', 'pferde', 'maexchen', 'dart', 'billard', 'werbinich', 'tresen', 'quiz', 'admin', 'klau', 'turnier', 'nachrichten', 'einladungen', 'wettbuero', 'lotto', 'rubbel', 'poker', 'brauerei', 'drogen'];
+const NEEDS_ACCOUNT: Route[] = ['online', 'solo', 'profile', 'account', 'friends', 'room', 'support', 'tische', 'shop', 'automaten', 'slots', 'blackjack', 'roulette', 'pferde', 'maexchen', 'dart', 'billard', 'kegeln', 'werbinich', 'tresen', 'quiz', 'admin', 'klau', 'turnier', 'nachrichten', 'einladungen', 'wettbuero', 'lotto', 'rubbel', 'poker', 'brauerei', 'drogen'];
 /** Zu einer Seite wechseln; ohne Konto erst anmelden. */
 function go(to: Route): void {
   if (NEEDS_ACCOUNT.includes(to) && !loggedIn()) {
@@ -871,7 +872,7 @@ restore().finally(() => {
   if (net.session && loggedIn()) show('room');
   else if (openFromLink(location.search)) { /* aus einer Mitteilung */ }
   else if (new URLSearchParams(location.search).get('raum')) go('online');
-  else if (tischCode && (tischSpiel === 'dart' || tischSpiel === 'maexchen' || tischSpiel === 'billard' || tischSpiel === 'werbinich') && loggedIn()) joinAny(tischCode.toUpperCase().slice(0, 5), tischSpiel);
+  else if (tischCode && (tischSpiel === 'dart' || tischSpiel === 'maexchen' || tischSpiel === 'billard' || tischSpiel === 'kegeln' || tischSpiel === 'werbinich') && loggedIn()) joinAny(tischCode.toUpperCase().slice(0, 5), tischSpiel);
   else show('kneipe');
   // Spielpaket vorladen, sobald der Browser Luft hat – dann wartet später niemand
   const idle = (window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback;

@@ -36,6 +36,7 @@ export const KATEGORIEN: Kategorie[] = [
       { id: 'leberschuss', icon: '🍺', name: 'Leberschuss', text: 'Kronkorken schnippen · 2 gegen 2 · online, solo und üben', status: 'live' },
       { id: 'dart', icon: '🎯', name: 'Dart', text: '301 gegen Freunde oder Bots · Rund um die Uhr allein', status: 'live' },
       { id: 'billard', icon: '🎱', name: 'Billard', text: '8-Ball · 1 gegen 1 · online oder gegen Bots', status: 'live' },
+      { id: 'kegeln', icon: '🎳', name: 'Kegeln', text: 'In die Vollen · bis 4 auf der Bahn · online oder gegen Bots', status: 'live' },
       { id: 'maexchen', icon: '🎲', name: 'Mäxchen', text: 'Würfeln, ansagen, bluffen · bis 6 am Tisch · online oder gegen Bots', status: 'live' },
       { id: 'werbinich', icon: '🤔', name: 'Wer bin ich?', text: 'Jeder denkt sich eine Figur für den Nachbarn aus · Ja/Nein-Fragen · 2 bis 8', status: 'live' },
     ],
@@ -90,7 +91,7 @@ export const KNEIPE_LOGO = `<div class="brand"><span class="leber">KNEIPE</span>
 
 export interface KneipeActions {
   /** Zu einer Seite der App (login, account, friends, support, tische = Stammtische, menu = Leberschuss). */
-  go: (to: 'login' | 'account' | 'friends' | 'support' | 'tische' | 'menu' | 'shop' | 'dart' | 'billard' | 'automaten' | 'tresen' | 'quiz' | 'admin' | 'klau' | 'turnier' | 'maexchen' | 'werbinich' | 'nachrichten' | 'wettbuero' | 'lotto' | 'rubbel' | 'poker' | 'brauerei' | 'drogen') => void;
+  go: (to: 'login' | 'account' | 'friends' | 'support' | 'tische' | 'menu' | 'shop' | 'dart' | 'billard' | 'kegeln' | 'automaten' | 'tresen' | 'quiz' | 'admin' | 'klau' | 'turnier' | 'maexchen' | 'werbinich' | 'nachrichten' | 'wettbuero' | 'lotto' | 'rubbel' | 'poker' | 'brauerei' | 'drogen') => void;
   /** Tagesbonus abholen. */
   bonus: () => void;
   /** „Bald verfügbar“ anklicken (nur Betreiber). */

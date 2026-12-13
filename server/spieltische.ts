@@ -1,4 +1,4 @@
-// Spieltische für Mäxchen, Dart, Billard und Wer bin ich?: allein gegen Bots oder mit Freunden und Leuten vom Stammtisch.
+// Spieltische für Mäxchen, Dart, Billard, Kegeln und Wer bin ich?: allein gegen Bots oder mit Freunden und Leuten vom Stammtisch.
 // Würfel, Dartwürfe und Billardstöße werden hier auf dem Server ausgerechnet. Wer dran ist und nichts tut, für den spielt
 // nach Ablauf der Zeit der Server (wie ein Bot). Einsatz: jeder zahlt ihn beim Start in den Topf, der Sieger
 // bekommt den Topf. Gegen Bots legt die Bank die Einsätze der Bots dazu.
@@ -13,6 +13,7 @@ import { dropMarket, openMarket, settleMarket } from './wetten';
 import { happyFactor } from './happyhour';
 import { WER_MAX_LEN, WER_Q_LEN, correctFigur, guessIn, randomFigur, sameFigur } from '../shared/werbinich';
 import { BillardState, applyShot, botShot, canPlace, cueSpot, rack, simulate } from '../shared/billard';
+import { KEGEL_RUNDEN, KEGEL_WUERFE, MAX_ANGLE, POWER_GOOD, START_X, botWurf, kegelPunkte, kegelText, simulate as kegelSim } from '../shared/kegeln';
 import { spruch, type SpruchArt } from './sprueche';
 import { BOT_TONS, type BotTon } from '../shared/types';
 
@@ -23,14 +24,14 @@ export function setTableEmit(fn: typeof emit) { emit = fn; }
 export let schedule = (fn: () => void, ms: number): { cancel(): void } => { const t = setTimeout(fn, ms); return { cancel: () => clearTimeout(t) }; };
 export function setSchedule(fn: typeof schedule) { schedule = fn; }
 
-const TURN_MS = { maexchen: 30_000, dart: 45_000, billard: 45_000, werbinich: 90_000 };
+const TURN_MS = { maexchen: 30_000, dart: 45_000, billard: 45_000, werbinich: 90_000, kegeln: 40_000 };
 /** Wer bin ich?: Zeit zum Ausdenken, zum Antworten und für die Abstimmung „Zählt das?“. */
 const WER_PICK_MS = 120_000, WER_ANSWER_MS = 40_000, WER_VOTE_MS = 25_000;
 const OFFLINE_MS = 6_000;
 const BOT_MS = () => 900 + rng(900);
-const MAX_PLAYERS = { maexchen: 6, dart: 4, billard: 2, werbinich: 8 };
-export const GAME_NAME: Record<TableGame, string> = { maexchen: 'Mäxchen', dart: 'Dart', billard: 'Billard', werbinich: 'Wer bin ich?' };
-export const GAME_ICON: Record<TableGame, string> = { maexchen: '🎲', dart: '🎯', billard: '🎱', werbinich: '🤔' };
+const MAX_PLAYERS = { maexchen: 6, dart: 4, billard: 2, werbinich: 8, kegeln: 4 };
+export const GAME_NAME: Record<TableGame, string> = { maexchen: 'Mäxchen', dart: 'Dart', billard: 'Billard', werbinich: 'Wer bin ich?', kegeln: 'Kegeln' };
+export const GAME_ICON: Record<TableGame, string> = { maexchen: '🎲', dart: '🎯', billard: '🎱', werbinich: '🤔', kegeln: '🎳' };
 const BOT_NAMES = ['Hotte', 'Uschi', 'Günni', 'Moni', 'Ede', 'Rita', 'Kalle', 'Hanne'];
 const SCATTER = { human: 0.035, leicht: 0.16, mittel: 0.1, schwer: 0.065 } as const;
 /** Bonus-Korken bei Dart-Siegen (zusätzlich zum Topf, mit Tageslimit). */
@@ -85,6 +86,11 @@ export class Table {
   bSeq = 0;
   /** Wann gestoßen wurde: nur gleich danach gehen die Einzelbilder mit (spart Daten bei jedem weiteren Update). */
   bShotAt = 0;
+  // Kegeln
+  kShot: TableView['kShot'] = null;
+  kRunde = 1;
+  kSeq = 0;
+  kShotAt = 0;
   // Wer bin ich?
   wStep: NonNullable<TableView['wStep']> = 'pick';
   wChar = new Map<string, string>();
@@ -262,6 +268,7 @@ export class Table {
     for (const p of this.players) {
       p.out = false;
       if (this.game === 'maexchen') p.lives = MAEX_LIVES;
+      else if (this.game === 'kegeln') p.kegel = [];
       else if (this.game === 'billard' || this.game === 'werbinich') { /* nichts */ }
       else { p.rest = this.mode === '301' ? DART_START : 0; p.darts = 0; }
     }
@@ -291,6 +298,12 @@ export class Table {
       this.say(`Los geht's – 8-Ball! ${this.current()!.name} stößt an.`);
       return this.billardTurn(0);
     }
+    if (this.game === 'kegeln') {
+      this.kRunde = 1;
+      this.kShot = null;
+      this.say(`Los geht's – in die Vollen! ${KEGEL_RUNDEN} Runden à ${KEGEL_WUERFE} Kugeln. ${this.current()!.name} schiebt zuerst.`);
+      return this.kegelTurn(0);
+    }
     this.say(this.game === 'maexchen' ? `Los geht's! ${this.current()!.name} würfelt zuerst.` : `Los geht's – ${this.mode === '301' ? '301' : 'Rund um die Uhr'}. ${this.current()!.name} wirft zuerst.`);
     this.beginTurn();
   }
@@ -301,6 +314,7 @@ export class Table {
     if (this.game === 'maexchen') p.lives = 0;
     const left = this.alive();
     if (left.length <= 1 || (this.game === 'dart' && !left.some((x) => !x.bot))) return this.finish(left.length === 1 ? left[0] : null);
+    if (this.game === 'kegeln') { if (this.current() === p) return this.kegelNext(0); return this.push(); }
     if (this.current() === p) { this.nextTurn(); this.beginTurn(); }
     this.push();
   }
@@ -373,6 +387,7 @@ export class Table {
       if (this.game === 'maexchen') this.maexAuto(p);
       else if (this.game === 'billard') this.billardAuto(p);
       else if (this.game === 'werbinich') this.werAuto(p);
+      else if (this.game === 'kegeln') this.kegelAuto(p);
       else this.dartAuto(p);
     } catch (e) { console.error(e); }
   }
@@ -390,6 +405,8 @@ export class Table {
       if (d.type === 'decide') return this.decide(p, d.reveal === true);
     } else if (this.game === 'billard') {
       if (d.type === 'shoot') return this.billardShot(p, Number(d.angle), Number(d.power), d.x, d.y);
+    } else if (this.game === 'kegeln') {
+      if (d.type === 'bowl') return this.kegelWurf(p, Number(d.x), Number(d.angle), Number(d.power), SCATTER.human);
     } else if (d.type === 'throw') return this.dartThrow(p, Number(d.x), Number(d.y), SCATTER.human);
     throw new AuthError('Unbekannter Zug.');
   }
@@ -522,7 +539,64 @@ export class Table {
     this.billardShot(p, s.angle, Math.max(0, Math.min(1, s.power)), s.place?.x, s.place?.y);
   }
 
-  // ---------------------------------------------------------------- Dart
+  // ---------------------------------------------------------------- Kegeln
+  /** Nächste Kugel: Zeit läuft erst, wenn die Kegel des letzten Wurfs im Browser liegen. */
+  private kegelTurn(animMs: number) {
+    const p = this.current()!;
+    this.arm((p.bot ? BOT_MS() + 400 : p.connected ? TURN_MS.kegeln : OFFLINE_MS) + animMs);
+    this.push();
+  }
+  /** Wie viele Kugeln ein Spieler bis zum Ende der laufenden Runde hat. */
+  private kegelSoll = () => this.kRunde * KEGEL_WUERFE;
+  private kegelWurf(p: P, x: number, angle: number, power: number, sigma: number) {
+    if (![x, angle, power].every(Number.isFinite) || power < 0 || power > 1) throw new AuthError('Ungültiger Wurf.');
+    x = Math.max(-START_X, Math.min(START_X, x));
+    angle = Math.max(-MAX_ANGLE, Math.min(MAX_ANGLE, angle));
+    // Zu fest geschoben eiert die Kugel
+    const over = Math.max(0, power - POWER_GOOD[1]) / (1 - POWER_GOOD[1]);
+    const sim = kegelSim(x, angle + gauss() * sigma * 0.1 * (1 + 2.5 * over), power);
+    const pts = kegelPunkte(sim.holz, sim.kranz);
+    (p.kegel ??= []).push(pts);
+    this.kShot = { seq: ++this.kSeq, by: p.id, frames: sim.frames, dt: sim.dt, fall: sim.fall, dir: sim.dir, gutter: sim.gutter, holz: sim.holz, kranz: sim.kranz };
+    this.kShotAt = Date.now();
+    const sum = p.kegel.reduce((a, b) => a + b, 0);
+    this.say(`🎳 ${p.name}: ${kegelText(sim.holz, sim.kranz)}${sim.kranz ? ' (12 Punkte)' : ''} · zusammen ${sum}`);
+    if (!p.bot && sim.holz <= 2) this.banter('mies', p, null, 0.5);
+    else if (p.bot && sim.holz === 9) this.banter('gut', this.players.find((y) => !y.bot) ?? null, p, 0.6);
+    const animMs = Math.round(sim.frames.length * sim.dt * 1000) + 300;
+    this.kegelNext(animMs);
+  }
+  /** Weiter: dieselbe Person (noch Kugeln in der Runde), der Nächste, die nächste Runde – oder das Ende. */
+  private kegelNext(animMs: number) {
+    const left = this.alive();
+    if (!left.length) return this.finish(null);
+    const cur = this.current();
+    if (cur && !cur.out && (cur.kegel?.length ?? 0) < this.kegelSoll()) return this.kegelTurn(animMs);
+    const n = this.players.length;
+    for (let i = 1; i <= n; i++) {
+      const j = (this.turn + i) % n, q = this.players[j];
+      if (!q.out && (q.kegel?.length ?? 0) < this.kegelSoll()) { this.turn = j; return this.kegelTurn(animMs); }
+    }
+    // Runde vorbei
+    if (this.kRunde >= KEGEL_RUNDEN) {
+      const sum = (q: P) => (q.kegel ?? []).reduce((a, b) => a + b, 0);
+      const best = Math.max(...left.map(sum));
+      const top = left.filter((q) => sum(q) === best);
+      if (top.length === 1) return this.finish(top[0]);
+      // Gleichstand: Stechen mit einer weiteren Runde, die anderen sind fertig
+      for (const q of left) if (!top.includes(q)) q.out = true;
+      this.say(`⚖️ Gleichstand mit ${best} – Stechen: ${top.map((q) => q.name).join(' gegen ')}!`);
+    } else this.say(`Runde ${this.kRunde + 1} von ${KEGEL_RUNDEN}.`);
+    this.kRunde++;
+    this.turn = this.players.findIndex((q) => !q.out);
+    this.kegelTurn(animMs);
+  }
+  private kegelAuto(p: P) {
+    // Abwesende Menschen schieben wie ein schwacher Bot
+    const w = botWurf(p.bot ? p.skill ?? 'mittel' : 'leicht');
+    this.kegelWurf(p, w.x, w.angle, w.power, 0);
+  }
+
   // ---------------------------------------------------------------- Wer bin ich?
   /** Für wen denkt sich dieser Spieler eine Figur aus? (Der Nächste in der Runde.) */
   private werTarget(id: string) {
@@ -758,12 +832,14 @@ export class Table {
       watchers: this.watchers.size, watching: this.watchers.has(forId),
       tourney: this.tourney?.name ?? null,
       phase: this.phase, solo: this.solo, isPublic: this.isPublic, max: MAX_PLAYERS[this.game], turn: this.phase === 'play' ? me?.id ?? null : null, deadline: this.deadline, winner: this.winner,
-      log: this.log.slice(-12), talk: this.talk, ...(this.game === 'dart' ? { dTempo: this.tempo } : {}),
-      players: this.players.map(({ id, name, avatar, bot, connected, lives, rest, darts }) => ({ id, name, avatar, bot, connected, lives, rest, darts, wanted: bot ? 0 : bountyOn(id) })),
+      log: this.log.slice(-12), talk: this.talk, ...(this.game === 'dart' || this.game === 'kegeln' ? { dTempo: this.tempo } : {}),
+      players: this.players.map(({ id, name, avatar, bot, connected, lives, rest, darts, kegel }) => ({ id, name, avatar, bot, connected, lives, rest, darts, kegel, wanted: bot ? 0 : bountyOn(id) })),
       ...(this.game === 'maexchen'
         ? { said: this.said, step: this.step, myDice: me?.id === forId && this.step === 'announce' ? this.dice : null, reveal: this.reveal }
         : this.game === 'werbinich'
             ? this.werView(forId)
+          : this.game === 'kegeln'
+            ? { kShot: this.kShot && Date.now() - this.kShotAt > 2000 ? { ...this.kShot, frames: [] } : this.kShot, kRunde: this.kRunde }
           : this.game === 'billard'
             ? { bBalls: this.bill?.balls ?? undefined, bGroups: this.bill?.groups ?? null, bInHand: this.bill?.inHand ?? false, bKitchen: this.bill?.kitchen ?? false, bBroken: this.bill?.broken ?? false, bShot: this.bShot && Date.now() - this.bShotAt > 2000 ? { ...this.bShot, frames: [] } : this.bShot, bLast: this.bLast }
             : { throws: this.throws, lastTurn: this.lastTurn }),
@@ -803,7 +879,7 @@ export function createTourneyTable(game: TableGame, name: string, allowed: [stri
 }
 
 export function createTable(a: Account, d: Record<string, unknown>): Table {
-  const game: TableGame = d.game === 'dart' ? 'dart' : d.game === 'billard' ? 'billard' : d.game === 'werbinich' ? 'werbinich' : 'maexchen';
+  const game: TableGame = d.game === 'dart' ? 'dart' : d.game === 'billard' ? 'billard' : d.game === 'werbinich' ? 'werbinich' : d.game === 'kegeln' ? 'kegeln' : 'maexchen';
   if (game === 'werbinich' && d.solo === true) throw new AuthError('Wer bin ich? geht nur mit echten Leuten.');
   // Wer bin ich? ist ein Spaßspiel ohne Einsatz (wer würde sonst ehrlich antworten?)
   const stake = game === 'werbinich' ? 0 : Number(d.stake ?? 0);
@@ -821,7 +897,7 @@ export function createTable(a: Account, d: Record<string, unknown>): Table {
   t.tempo = tempo;
   t.add(a);
   if (solo) {
-    const bots = game === 'maexchen' ? Math.max(1, Math.min(5, Number(d.bots) || 2)) : game === 'dart' && mode === 'uhr' ? 0 : 1;
+    const bots = game === 'maexchen' ? Math.max(1, Math.min(5, Number(d.bots) || 2)) : game === 'kegeln' ? Math.max(1, Math.min(3, Number(d.bots) || 1)) : game === 'dart' && mode === 'uhr' ? 0 : 1;
     for (let i = 0; i < bots; i++) t.addBot(skill);
     try { t.start(a.id); } catch (e) { t.close(); throw e; }
   }

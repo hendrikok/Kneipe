@@ -36,7 +36,7 @@ export function unreadTisch(a: AccountView | null): number {
 }
 
 const time = (at: number) => new Date(at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-const GAME_NAME: Record<TableGame | 'leberschuss', string> = { leberschuss: '🍺 Leberschuss', maexchen: '🎲 Mäxchen', dart: '🎯 Dart', billard: '🎱 Billard', werbinich: '🤔 Wer bin ich?' };
+const GAME_NAME: Record<TableGame | 'leberschuss', string> = { leberschuss: '🍺 Leberschuss', maexchen: '🎲 Mäxchen', dart: '🎯 Dart', billard: '🎱 Billard', werbinich: '🤔 Wer bin ich?', kegeln: '🎳 Kegeln' };
 /** Eine Chat-Zeile. Einladungen bekommen einen Beitreten-Knopf, Abstimmungen einen Knopf zur Kasse. */
 function chatLine(m: TischChatMsg, meId: string | undefined) {
   if (m.kind === 'info') return `<div class="cinfo">${esc(m.text)}</div>`;

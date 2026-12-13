@@ -1936,3 +1936,16 @@ html.kater-gras #app { animation: graskater 3.5s ease-in-out infinite; }
 html.kater-heroin { filter: saturate(.55) hue-rotate(175deg) brightness(.9); }
 html.kater-heroin #app { animation: heroinkater .12s linear infinite; }
 @keyframes heroinkater { 0% { translate: 0 0; } 25% { translate: 1.5px -1px; } 50% { translate: -1px 1.5px; } 75% { translate: 1px 1px; } }
+
+/* ---------------------------------------------------------------- Kegeln */
+.kegelwrap { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
+.kegelbahn { display: block; touch-action: none; border-radius: 6px; box-shadow: 0 0 0 2px var(--ink), 0 6px 0 2px var(--ink); cursor: pointer; }
+.kctl { width: 100%; max-width: 520px; }
+.kctl[hidden] { display: none; }
+.kegeltafel { width: 100%; border-collapse: collapse; font-size: 14px; }
+.kegeltafel th, .kegeltafel td { padding: 4px 6px; border-bottom: 1px solid rgba(255,255,255,.12); text-align: center; white-space: nowrap; }
+.kegeltafel tbody th { text-align: left; max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
+.kegeltafel td span { display: inline-block; min-width: 1.4em; }
+.kegeltafel td span.k9 { color: var(--amber-2); font-weight: 700; }
+.kegeltafel td span.k0 { opacity: .55; }
+.kegeltafel tr.turn th { color: var(--amber-2); }

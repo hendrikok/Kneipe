@@ -1,4 +1,4 @@
-// Spieltische im Browser: Mäxchen (Würfel-Bluff), Dart, Billard und Wer bin ich?.
+// Spieltische im Browser: Mäxchen (Würfel-Bluff), Dart, Billard, Kegeln und Wer bin ich?.
 // Allein gegen Bots oder online mit Freunden und Leuten vom Stammtisch. Würfel und Würfe rechnet der Server;
 // hier wird nur angezeigt, gezielt und angesagt.
 import {
@@ -14,10 +14,12 @@ import { korkenPill } from './shop';
 import { setTurnierSperre, wirkt } from './rausch';
 import { BillardBoard } from './billard';
 import { groupOf } from '../shared/billard';
+import { KegelBoard } from './kegeln';
+import { KEGEL_RUNDEN, KEGEL_WUERFE } from '../shared/kegeln';
 import { werChip, werDraft, werHtml, wireWer } from './werbinich';
 import { WALL, avatarHtml, esc, keepScroll, scarf, segmented, stepper, toast, wantedChip, wireControls } from './ui';
 
-const GAME_TITLE: Record<TableGame, string> = { maexchen: '🎲 Mäxchen', dart: '🎯 Dart', billard: '🎱 Billard', werbinich: '🤔 Wer bin ich?' };
+const GAME_TITLE: Record<TableGame, string> = { maexchen: '🎲 Mäxchen', dart: '🎯 Dart', billard: '🎱 Billard', werbinich: '🤔 Wer bin ich?', kegeln: '🎳 Kegeln' };
 /** Aussehen und Texte des Menüs je Spiel (aufgebaut wie das Leberschuss-Menü). */
 interface Meta { logo: [string, string]; scarf: string; tag: string; live: string; solo: string; online: string; pot: string; patch: string; rules: string }
 const patch = (icon: string, name: string, sub: string) => `<div class="patch" aria-hidden="true"><span class="patch-ico">${icon}</span><span><b>${name}</b><small>${sub}</small></span></div>`;
@@ -55,6 +57,18 @@ const META: Record<Exclude<TableGame, 'werbinich'>, Meta> & Partial<Record<'werb
       <h3>Fouls</h3><ul><li>Weiße versenkt, keine Kugel getroffen oder zuerst eine fremde Kugel (bzw. die 8 zu früh) getroffen.</li>
       <li>Nach einem Foul hat der Gegner <b>Ball in der Hand</b>: Er legt die Weiße hin, wo er will.</li>
       <li>Die 8 zu früh oder mit Foul versenkt: verloren. Landet die 8 beim Anstoß, kommt sie zurück auf den Fußpunkt.</li></ul>`,
+  },
+  kegeln: {
+    logo: ['KEGEL', 'BAHN'], scarf: '★ Alle Neune! ★', tag: 'In die Vollen · bis 4 auf der Bahn · online oder gegen Bots', live: 'bis 4 · live',
+    solo: 'Gegen 1 bis 3 Bots – leicht, mittel oder Profi.', online: 'bis 4 auf der Bahn, Bots dazu möglich', pot: POT_ALL, patch: patch('🎳', 'Kegeln', 'Kegelbahn im Keller'),
+    rules: `<h3>Schieben</h3><ul><li>Drei Tipps pro Kugel (wie beim Dart): <b>1.</b> Startstelle stoppen, <b>2.</b> Richtung stoppen, <b>3.</b> Kraft stoppen.</li>
+      <li>Tippen auf die Bahn, auf den Knopf oder mit Leertaste/Enter. Im grünen Feld läuft die Kugel sauber – zu fest geschoben eiert sie.</li>
+      <li>Wer nicht ins Feld rollt, landet in der Rinne: ein <b>Pudel</b> – 0 Holz.</li></ul>
+      <h3>In die Vollen</h3><ul><li>Neun Kegel in der Raute, nach jeder Kugel stehen wieder alle.</li>
+      <li>${KEGEL_RUNDEN} Runden, jede Runde ${KEGEL_WUERFE} Kugeln pro Spieler. Jeder umgefallene Kegel ist ein Holz.</li>
+      <li><b>Alle Neune</b> = 9 Holz. Der <b>Kranz</b> (alle außer dem König in der Mitte) zählt sogar <b>12</b>.</li>
+      <li>Tipp: Voll auf den Vorderkegel bringt wenig – besser knapp daneben „in die Gasse“.</li>
+      <li>Wer am Ende die meisten Punkte hat, gewinnt den Topf. Bei Gleichstand gibt es ein Stechen.</li></ul>`,
   },
 };
 META.werbinich = {
@@ -120,6 +134,7 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
   /** Alle Freunde (auch offline: deren Einladung wartet im Einladungen-Ordner). */
   let friends: FriendInfo[] = [];
   const setup = loadSetup(game);
+  const maxBots = game === 'kegeln' ? 3 : 5;
   const save = () => localStorage.setItem(setupKey(game), JSON.stringify(setup));
   const me = () => currentAccount()?.id ?? '';
   // Dart: Werfen in drei Tipps – 1. senkrechte Linie (links/rechts) stoppen, 2. waagrechte Linie (oben/unten), 3. Kraft
@@ -130,6 +145,8 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
   let qrOpen = false;
   // Billard: der Tisch bleibt beim Neuzeichnen derselbe (die Kugeln rollen weiter)
   let board: BillardBoard | null = null;
+  // Kegeln: die Bahn bleibt beim Neuzeichnen dieselbe
+  let kboard: KegelBoard | null = null;
   // Wer bin ich?: Getipptes überlebt das Neuzeichnen
   const wd = werDraft();
 
@@ -147,7 +164,7 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
     if (Date.now() - talkAt > 8000) return '';
     return `<div class="botsay" role="status"><b>${esc(nameOf(k.by))}</b><span>${esc(k.text)}</span></div>`;
   };
-  const tempoSeg = () => game !== 'dart' ? '' : `<div class="setting"><div><b>Schwierigkeit 🎯</b><small>${DART_TEMPO.find((x) => x.value === setup.tempo)!.hint} Gilt für das ganze Spiel.</small></div>${segmented('tempo', DART_TEMPO.map((x) => ({ value: x.value, label: x.label })), setup.tempo)}</div>`;
+  const tempoSeg = () => game !== 'dart' && game !== 'kegeln' ? '' : `<div class="setting"><div><b>Schwierigkeit ${game === 'kegeln' ? '🎳' : '🎯'}</b><small>${DART_TEMPO.find((x) => x.value === setup.tempo)!.hint} Gilt für das ganze Spiel.</small></div>${segmented('tempo', DART_TEMPO.map((x) => ({ value: x.value, label: x.label })), setup.tempo)}</div>`;
   const stakeSeg = () => segmented('stake', TABLE_STAKES.map((s) => ({ value: String(s), label: s ? String(s) : 'ohne' })), String(setup.stake));
   const drawSetup = () => {
     const a = currentAccount();
@@ -182,10 +199,10 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
         <form class="cform" id="joinform"><input id="tcode" class="text code" maxlength="5" placeholder="CODE" value="${esc(act.join ?? '')}" autocapitalize="characters" autocomplete="off"><button class="btn primary joinbtn" type="submit">Beitreten</button></form>
         <button class="btn ghost" data-view="menu" type="button">← Zurück</button></div>`;
     } else if (view === 'solo') {
-      const many = game === 'maexchen';
+      const many = game === 'maexchen' || game === 'kegeln';
       body = `<div class="card stack"><h2>🤖 Solo gegen Bots</h2>
         <p class="muted" style="margin:0;font-size:14px">${esc(M.solo)}</p>
-        ${many ? `<div class="setting"><div><b>Bots</b><small>Wie viele sitzen mit am Tisch</small></div>${stepper('bots', setup.bots, 1, 5)}</div>` : ''}
+        ${many ? `<div class="setting"><div><b>Bots</b><small>Wie viele sitzen mit am Tisch</small></div>${stepper('bots', Math.min(setup.bots, maxBots), 1, maxBots)}</div>` : ''}
         <div><label class="field">Stärke der Bots</label>${segmented('skill', SKILLS, setup.skill)}</div>
         ${tempoSeg()}
         ${tonSeg()}
@@ -211,7 +228,7 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
       if (name === 'ton') setup.ton = val as BotTon;
       if (name === 'tempo') setup.tempo = val as DartTempo;
       save(); drawSetup();
-    }, (name, d) => { if (name === 'bots') setup.bots = Math.max(1, Math.min(5, setup.bots + d)); save(); drawSetup(); });
+    }, (name, d) => { if (name === 'bots') setup.bots = Math.max(1, Math.min(maxBots, setup.bots + d)); save(); drawSetup(); });
     app.querySelectorAll<HTMLButtonElement>('[data-new]').forEach((b) => (b.onclick = () => {
       const kind = b.dataset.new!;
       const opts: Record<string, unknown> = { game, stake: setup.stake, skill: setup.skill, bots: setup.bots, solo: kind !== 'online', public: setup.pub, ton: setup.ton, tempo: setup.tempo, mode: kind === 'uhr' ? 'uhr' : '301' };
@@ -260,6 +277,8 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
       ? werChip(v!, p.id, me())
       : v!.game === 'billard'
       ? (v!.phase === 'lobby' ? '' : bg ? `<span class="bchip">${bg === 'voll' ? '● Volle' : '◐ Halbe'} · ${(v!.bBalls ?? []).filter((b, n) => b && groupOf(n) === bg).length}</span>` : '<span class="bchip muted">offen</span>')
+      : v!.game === 'kegeln'
+      ? (v!.phase === 'lobby' ? '' : `<b class="rest">${(p.kegel ?? []).reduce((a, b) => a + b, 0)}</b>`)
       : v!.game === 'maexchen'
       ? (v!.phase === 'lobby' ? '' : `<span class="lives">${'🟤'.repeat(p.lives ?? 0)}${'⚪'.repeat(Math.max(0, 3 - (p.lives ?? 0)))}</span>`)
       : (v!.phase === 'lobby' ? '' : v!.mode === '301' ? `<b class="rest">${p.rest}</b>` : `<b class="rest">→ ${UHR_TARGETS[p.rest ?? 0] === 25 ? 'Bull' : UHR_TARGETS[p.rest ?? 0] ?? '✓'}</b>`);
@@ -314,6 +333,24 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
     return `<div class="bgroups">${groups}</div><div class="billwrap" id="bboard"></div><p class="billhint" id="bhint"></p>${turn}${t.bLast ? `<p class="blast">🎱 ${esc(t.bLast)}</p>` : ''}`;
   };
 
+  /** Kegeln: Bahn (Platzhalter für den Canvas) und Tafel mit allen Kugeln. */
+  const kegelHtml = () => {
+    const t = v!;
+    const runden = Math.max(KEGEL_RUNDEN, t.kRunde ?? 1);
+    const cell = (xs: number[], r: number) => {
+      const part = xs.slice(r * KEGEL_WUERFE, (r + 1) * KEGEL_WUERFE);
+      return `<td>${part.map((n) => `<span class="${n >= 9 ? 'k9' : n === 0 ? 'k0' : ''}">${n}</span>`).join('') || '<span class="muted">–</span>'}</td>`;
+    };
+    const tafel = `<table class="kegeltafel"><thead><tr><th></th>${Array.from({ length: runden }, (_, r) => `<th>${r < KEGEL_RUNDEN ? `R${r + 1}` : 'Stechen'}</th>`).join('')}<th>Σ</th></tr></thead>
+      <tbody>${t.players.map((p) => { const xs = p.kegel ?? []; return `<tr class="${t.turn === p.id ? 'turn' : ''}"><th>${esc(p.id === me() ? 'Du' : p.name)}</th>${Array.from({ length: runden }, (_, r) => cell(xs, r)).join('')}<td><b>${xs.reduce((a, b) => a + b, 0)}</b></td></tr>`; }).join('')}</tbody></table>`;
+    const meP = t.players.find((p) => p.id === me());
+    const n = meP ? (meP.kegel?.length ?? 0) - ((t.kRunde ?? 1) - 1) * KEGEL_WUERFE + 1 : 0;
+    const head = t.phase !== 'play' ? ''
+      : myTurn() ? `<p class="center" style="margin:0"><b>Du bist dran</b> – Kugel ${Math.min(Math.max(1, n), KEGEL_WUERFE)}/${KEGEL_WUERFE} · ${(t.kRunde ?? 1) > KEGEL_RUNDEN ? 'Stechen' : `Runde ${t.kRunde}/${KEGEL_RUNDEN}`}</p>`
+      : `<p class="center muted" style="margin:0">${esc(nameOf(t.turn))} schiebt … · ${(t.kRunde ?? 1) > KEGEL_RUNDEN ? 'Stechen' : `Runde ${t.kRunde}/${KEGEL_RUNDEN}`}</p>`;
+    return `${head}<div class="kegelwrap" id="kboard"></div>${tafel}`;
+  };
+
   const dartHtml = () => {
     const t = v!;
     const meP = t.players.find((p) => p.id === me());
@@ -346,7 +383,7 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
     const left = secsLeft();
     app.innerHTML = `<div class="screen">${WALL}
       <div class="card stack"><div class="hrow"><h2 style="margin:0">${GAME_TITLE[t.game]}${t.game === 'dart' ? ` · ${t.mode === 'uhr' ? 'Rund um die Uhr' : '301'}` : ''}</h2>${korkenPill(a)}</div>
-        <div class="ttags">${t.solo ? `<span class="tag">${t.players.some((p) => p.bot) ? 'gegen Bots' : 'allein'}</span>` : `<span class="tag">Tisch ${esc(t.code)}</span>`}${t.game === 'dart' && t.dTempo ? `<span class="tag">${DART_TEMPO.find((x) => x.value === t.dTempo)!.label}</span>` : ''}${t.stake ? `<span class="tag">Einsatz ${fmtKorken(t.stake)}</span>` : ''}${t.pot ? `<span class="tag">Topf ${fmtKorken(t.pot)}</span>` : ''}${t.watching ? '<span class="tag">👀 Du schaust zu</span>' : ''}${t.watchers ? `<span class="tag" title="Zuschauer">👀 ${t.watchers}</span>` : ''}
+        <div class="ttags">${t.solo ? `<span class="tag">${t.players.some((p) => p.bot) ? 'gegen Bots' : 'allein'}</span>` : `<span class="tag">Tisch ${esc(t.code)}</span>`}${(t.game === 'dart' || t.game === 'kegeln') && t.dTempo ? `<span class="tag">${DART_TEMPO.find((x) => x.value === t.dTempo)!.label}</span>` : ''}${t.stake ? `<span class="tag">Einsatz ${fmtKorken(t.stake)}</span>` : ''}${t.pot ? `<span class="tag">Topf ${fmtKorken(t.pot)}</span>` : ''}${t.watching ? '<span class="tag">👀 Du schaust zu</span>' : ''}${t.watchers ? `<span class="tag" title="Zuschauer">👀 ${t.watchers}</span>` : ''}
           ${t.phase === 'play' && left !== null ? `<span class="tag tclock" id="clock">⏱ ${left} s</span>` : ''}</div>
         ${playersHtml()}</div>
       ${t.phase === 'lobby' && t.tourney ? `<div class="card stack center"><h2 style="margin:0">🏆 ${esc(t.tourney)}</h2>
@@ -370,10 +407,11 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
           ${t.game === 'dart' && t.mode === 'uhr' ? `<p style="margin:0">${t.players[0]?.darts ?? 0} Pfeile</p>` : ''}
           ${t.game === 'dart' ? dartHtml() : ''}
           ${t.game === 'billard' ? billHtml() : ''}
+          ${t.game === 'kegeln' ? kegelHtml() : ''}
           ${t.game === 'werbinich' ? werHtml(t, me(), nameOf, wd) : ''}
           ${t.solo && lastOpts ? '<button class="btn primary" id="again" type="button">🔁 Nochmal</button>' : ''}
           ${t.tourney && act.turnier ? '<button class="btn primary" id="toturnier" type="button">🏆 Zum Turnierbaum</button>' : ''}</div>`
-          : `<div class="card stack">${talkHtml()}${t.game === 'maexchen' ? maexHtml() : t.game === 'billard' ? billHtml() : t.game === 'werbinich' ? werHtml(t, me(), nameOf, wd) : dartHtml()}</div>`}
+          : `<div class="card stack">${talkHtml()}${t.game === 'maexchen' ? maexHtml() : t.game === 'billard' ? billHtml() : t.game === 'kegeln' ? kegelHtml() : t.game === 'werbinich' ? werHtml(t, me(), nameOf, wd) : dartHtml()}</div>`}
       <div class="card stack"><h3>📜 Verlauf</h3><ul class="tlog">${t.log.slice().reverse().map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
         <button class="btn ghost" id="leave" type="button">${t.watching ? '👀 Zuschauen beenden' : t.phase === 'play' && !t.players.find((p) => p.id === me())?.lives && t.game === 'maexchen' ?'🚪 Tisch verlassen' : t.phase === 'play' ? '🏳️ Aufgeben und gehen' : '🚪 Tisch verlassen'}</button></div></div>`;
     wireTable();
@@ -389,6 +427,17 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
       );
       board.mount(app.querySelector<HTMLElement>('#bboard'));
       board.update(t, me());
+    }
+    if (t.game === 'kegeln' && t.phase !== 'lobby') {
+      kboard ??= new KegelBoard(
+        async (x, angle, power) => {
+          const r = await call('st:act', { type: 'bowl', x, angle, power });
+          if (!r.ok) kboard?.unlock();
+        },
+        period,
+      );
+      kboard.mount(app.querySelector<HTMLElement>('#kboard'));
+      kboard.update(t, me());
     }
   };
 
@@ -655,7 +704,7 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
     const s = secsLeft();
     if (el && s !== null) { el.textContent = `⏱ ${s} s`; el.classList.toggle('hurry', s <= 10); }
   }, 500);
-  const stop = () => { setTurnierSperre(false); board?.destroy(); alive = false; watchTables(null); unlisten(); cancelAnimationFrame(raf); clearInterval(clock); document.removeEventListener('visibilitychange', onVis); };
+  const stop = () => { setTurnierSperre(false); board?.destroy(); kboard?.destroy(); alive = false; watchTables(null); unlisten(); cancelAnimationFrame(raf); clearInterval(clock); document.removeEventListener('visibilitychange', onVis); };
 
   // Sitze ich schon an einem Tisch (z. B. nach Neuladen)? Sonst Auswahl – oder direkt beitreten.
   app.innerHTML = `<div class="screen">${WALL}<div class="card center muted">Lade…</div></div>`;

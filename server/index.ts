@@ -706,7 +706,7 @@ io.on('connection', (socket: Socket) => {
   // Liste offener Spieltische (Mäxchen / Dart): wie bei den Leberschuss-Lobbys meldet der Server nur Änderungen
   socket.on('watchTables', (g: unknown) => {
     for (const x of TABLE_GAMES) socket.leave(`tables:${x}`);
-    if (g === 'maexchen' || g === 'dart' || g === 'billard' || g === 'werbinich') { socket.join(`tables:${g}`); socket.emit('tables', { game: g, list: openTables(g) }); }
+    if (g === 'maexchen' || g === 'dart' || g === 'billard' || g === 'werbinich' || g === 'kegeln') { socket.join(`tables:${g}`); socket.emit('tables', { game: g, list: openTables(g) }); }
   });
   st('st:invite', (a, d) => {
     const t = myTable(a), friend = byId(String(d.id ?? ''));
@@ -746,7 +746,7 @@ setInterval(() => { try { sweepLotto(); } catch (e) { console.error(e); } sweepT
 let wasHappy = happyNow();
 setInterval(() => { const h = happyNow(); if (h !== wasHappy) { wasHappy = h; pushTicker(); } try { sweepTurniere(); } catch (e) { console.error(e); } }, 15_000);
 // Offene Spieltische: nur senden, wenn jemand zuschaut und sich etwas geändert hat
-const TABLE_GAMES = ['maexchen', 'dart', 'billard', 'werbinich'] as const;
+const TABLE_GAMES = ['maexchen', 'dart', 'billard', 'werbinich', 'kegeln'] as const;
 const lastTables: Record<string, string> = {};
 setInterval(() => {
   for (const g of TABLE_GAMES) {

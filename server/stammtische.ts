@@ -353,7 +353,7 @@ export function inviteTisch(a: Account): Tisch {
 }
 /** Anzeigename eines Spiels in Einladungen. */
 export const inviteGameName = (game?: TableGame) =>
-  game === 'maexchen' ? 'Mäxchen' : game === 'dart' ? 'Dart' : game === 'billard' ? 'Billard' : game === 'werbinich' ? 'Wer bin ich?' : 'Leberschuss';
+  game === 'maexchen' ? 'Mäxchen' : game === 'dart' ? 'Dart' : game === 'billard' ? 'Billard' : game === 'werbinich' ? 'Wer bin ich?' : game === 'kegeln' ? 'Kegeln' : 'Leberschuss';
 
 function msgView(m: StoredMsg): TischChatMsg {
   const who = m.from ? byId(m.from) : null;

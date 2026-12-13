@@ -144,7 +144,7 @@ export const wantedChip = (pot: number | undefined) => (pot ? ` <span class="wch
 export const tischChip = (t: { icon: string; name: string; color?: string | null } | null | undefined) =>
   t ? `<span class="tchip${t.color ? ' wimpel' : ''}"${t.color ? ` style="--wc:${esc(t.color)}"` : ''}>${t.color ? '🚩 ' : ''}${esc(t.icon)} ${esc(t.name)}</span>` : '';
 
-const INVITE_GAME: Record<string, string> = { maexchen: '🎲 Mäxchen', dart: '🎯 Dart', billard: '🎱 Billard', werbinich: '🤔 Wer bin ich?' };
+const INVITE_GAME: Record<string, string> = { maexchen: '🎲 Mäxchen', dart: '🎯 Dart', billard: '🎱 Billard', werbinich: '🤔 Wer bin ich?', kegeln: '🎳 Kegeln' };
 export function inviteBox(from: string, avatar: string | null, code: string, onJoin: () => void, via?: string, game?: string) {
   document.querySelectorAll('.invitebox').forEach((x) => x.remove());
   const el = document.createElement('div');

@@ -16,6 +16,7 @@ import * as klau from './klau';
 import { FEHDE_POINTS, KLAU, KOPFGELD, WETTE } from '../shared/korken';
 import { TISCH_WIN_BONUS } from '../shared/types';
 import { BH, BR, BW, HEAD_X, applyShot, canPlace, simulate as billSim, type Balls, type BillardState } from '../shared/billard';
+import { FRONT_Y, KEGEL_RUNDEN, KEGEL_WUERFE, simulate as kegelSim } from '../shared/kegeln';
 import * as push from './push';
 import * as inv from './invites';
 import cryptoMod from 'node:crypto';
@@ -438,6 +439,33 @@ happy.setHappyOverride(false);
   const br2 = klau.startBrawl(g, ev.id);
   const lost = klau.hitBrawl(g, br2.id, [-1, -1, -1], Date.now() + 20_000, 0.99);
   check('Schlägerei: keine Treffer, Pech → verloren, Kasse bleibt beklaut', !lost.won && lost.hits === 0 && t.kasse === 400 && x.korken === 200 && klau.klauView(g).recent[0]!.brawl === 'lost');
+}
+
+// ---------- Kegeln ----------
+{
+  // Physik: voll in die Gasse räumt im Schnitt mehr ab als voll auf den Vorderkegel, die Rinne bringt nichts
+  const avg = (tx: number) => { let n = 0; for (let x0 = -20; x0 <= 20; x0 += 5) n += kegelSim(x0, Math.atan2(tx - x0, FRONT_Y), 0.7).holz; return n / 9; };
+  check('Kegeln: in die Gasse bringt mehr Holz als voll auf den Vorderkegel', avg(9) > avg(0) + 2, { gasse: avg(9), voll: avg(0) });
+  const pudel = kegelSim(40, 0.14, 0.7);
+  check('Kegeln: schräg nach außen → Rinne, Pudel (0 Holz)', pudel.gutter >= 0 && pudel.holz === 0, { holz: pudel.holz });
+  const a = await fresh('Kegelbruder');
+  const jobs: (() => void)[] = [];
+  setSchedule((fn) => { jobs.push(fn); return { cancel() { const i = jobs.indexOf(fn); if (i >= 0) jobs.splice(i, 1); } }; });
+  let done = 0, counts = true;
+  for (let g = 0; g < 6; g++) {
+    const t = createTable(a, { game: 'kegeln', solo: true, bots: 1 + (g % 3), skill: (['leicht', 'mittel', 'schwer'] as const)[g % 3], stake: 0 });
+    let steps = 0;
+    while (t.phase === 'play' && steps < 400) { const j = jobs.shift(); if (!j) break; j(); steps++; }
+    const v = t.view(a.id);
+    if (t.phase === 'over' && t.winner) done++;
+    // Ohne Stechen hat jeder genau Runden × Kugeln geworfen
+    if ((v.kRunde ?? 0) === KEGEL_RUNDEN && v.players.some((p) => (p.kegel?.length ?? 0) !== KEGEL_RUNDEN * KEGEL_WUERFE)) counts = false;
+    t.leave(a.id);
+  }
+  check('Kegeln: 6 Partien gegen 1–3 Bots laufen bis zum Ende', done === 6, { done });
+  check('Kegeln: jeder wirft gleich viele Kugeln', counts);
+  setSchedule(() => ({ cancel() {} }));
+  resetTables();
 }
 
 // ---------- Billard ----------

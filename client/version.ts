@@ -7,6 +7,7 @@ export interface VersionNote { v: string; date: string; changes: string[] }
 export const VERSIONS: VersionNote[] = [
   {
     v: '1.2', date: '11.12.2026', changes: [
+      '🎳 Neu: Kegelbahn – „In die Vollen“ mit neun Kegeln, bis 4 auf der Bahn, online oder gegen Bots. Schieben in drei Tipps: Startstelle, Richtung, Kraft. Alle Neune und Kranz (12 Punkte)!',
       '🚬 Neu im Hinterzimmer: „Unter der Theke“ – Koks, Marihuana und Heroin, rein virtuell und nur für Korken',
       '❄️ Koks: 10 Minuten blinkt und leuchtet die ganze Kneipe',
       '🌿 Marihuana: 20 Minuten Zielhilfe – Flugbahn bei Leberschuss, ruhigere Linien und Trefferpunkt beim Dart, alle Laufwege beim Billard',

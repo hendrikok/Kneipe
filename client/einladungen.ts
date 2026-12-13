@@ -7,7 +7,7 @@ import { api, patchAccount } from './auth';
 import { listen } from './net';
 import { WALL, avatarHtml, esc, toast } from './ui';
 
-const GAME: Record<TableGame | 'leberschuss', string> = { leberschuss: '🍺 Leberschuss', maexchen: '🎲 Mäxchen', dart: '🎯 Dart', billard: '🎱 Billard', werbinich: '🤔 Wer bin ich?' };
+const GAME: Record<TableGame | 'leberschuss', string> = { leberschuss: '🍺 Leberschuss', maexchen: '🎲 Mäxchen', dart: '🎯 Dart', billard: '🎱 Billard', werbinich: '🤔 Wer bin ich?', kegeln: '🎳 Kegeln' };
 
 /** Zahl neuer Einladungen am 📨-Knopf der Startseite (ohne neu zu zeichnen). */
 export function paintInviteBadge(n: number) {

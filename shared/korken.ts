@@ -194,7 +194,7 @@ export const DART_START = 301;
 export const UHR_TARGETS = [...Array.from({ length: 20 }, (_, i) => i + 1), 25];
 
 // ---------------------------------------------------------------- Spieltische (Mäxchen, Dart)
-export type TableGame = 'maexchen' | 'dart' | 'billard' | 'werbinich';
+export type TableGame = 'maexchen' | 'dart' | 'billard' | 'werbinich' | 'kegeln';
 export const TABLE_STAKES = [0, 5, 10, 25, 50, 100];
 export type BotSkill = 'leicht' | 'mittel' | 'schwer';
 export interface TablePlayer {
@@ -210,6 +210,8 @@ export interface TablePlayer {
   /** Dart: Restpunkte (301) bzw. nächstes Ziel (Rund um die Uhr, Index in UHR_TARGETS). */
   rest?: number;
   darts?: number;
+  /** Kegeln: Punkte jeder Kugel (der Reihe nach). */
+  kegel?: number[];
 }
 export interface DartThrow { x: number; y: number; hit: DartHit; by: string }
 export type WerAnswer = 'ja' | 'nein' | 'egal';
@@ -226,6 +228,9 @@ export interface TableView {
   bBroken?: boolean;
   bShot?: { seq: number; by: string; frames: number[][]; dt: number } | null;
   bLast?: string | null;
+  /** Kegeln: letzter Wurf zum Abspielen, laufende Runde (über KEGEL_RUNDEN = Stechen). */
+  kShot?: { seq: number; by: string; frames: number[][]; dt: number; fall: number[]; dir: number[]; gutter: number; holz: number; kranz: boolean } | null;
+  kRunde?: number;
   /** Wer bin ich?: Schritt, Figuren (eigene = null, solange nicht erraten), für wen ich mir eine ausdenke, laufende Frage, Ergebnis, eigene Notizen, Reihenfolge der Erratenen. */
   wStep?: 'pick' | 'ask' | 'answer' | 'vote';
   wChars?: Record<string, string | null>;
