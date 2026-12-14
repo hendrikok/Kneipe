@@ -6,7 +6,7 @@ export interface VersionNote { v: string; date: string; changes: string[] }
 
 export const VERSIONS: VersionNote[] = [
   {
-    v: '1.2', date: '11.12.2026', changes: [
+    v: '1.3', date: '14.12.2026', changes: [
       '🌦️ Wetter für alle: Sonne, Regen, Gewitter, Schnee, Nebel oder Hitze – wechselt alle 3 Stunden. Bewegt die Kneipenbörse und macht den Parkplatz nass oder glatt',
       '🐈 Kneipenkatze Korki läuft ab und zu durchs Bild – antippen und streicheln bringt Korken (3-mal am Tag)',
       '⚓ Neu draußen: Hafen – eigenes U-Boot kaufen und mit der ganzen Kneipe auf den Meeresgrund tauchen. Beim Rennen fährst du Mini-U-Boot',
@@ -17,6 +17,10 @@ export const VERSIONS: VersionNote[] = [
       '🚀 Neue Kategorie Draußen: Raketenstartplatz – eigene Rakete kaufen und mit der ganzen Kneipe zum Mond oder Mars fliegen (nur das Aussehen ändert sich)',
       '🏎️ Parkplatz: Rennen um den Block gegen den Wirt (mit Einsatz) oder gegen den Geist deiner Freunde – auf dem Mond im Mondauto, auf dem Mars im Rover',
       '🎳 Neu: Kegelbahn – „In die Vollen“ mit neun Kegeln, bis 4 auf der Bahn, online oder gegen Bots. Schieben in drei Tipps: Startstelle, Richtung, Kraft. Alle Neune und Kranz (12 Punkte)!',
+    ],
+  },
+  {
+    v: '1.2', date: '11.12.2026', changes: [
       '🚬 Neu im Hinterzimmer: „Unter der Theke“ – Koks, Marihuana und Heroin, rein virtuell und nur für Korken',
       '❄️ Koks: 10 Minuten blinkt und leuchtet die ganze Kneipe',
       '🌿 Marihuana: 20 Minuten Zielhilfe – Flugbahn bei Leberschuss, ruhigere Linien und Trefferpunkt beim Dart, alle Laufwege beim Billard',
