@@ -8,6 +8,8 @@ import { korkenCall, paintKorken } from './shop';
 import { HAPPY, HAPPY_TEXT, TURNIER_BONUS_MAX, TURNIER_FEE_MAX, TURNIER_GAMES, TURNIER_GAME_NAME, TURNIER_SIZES, TURNIER_SPLIT_TEXT, type HappyView, type TurnierSplit, type TurnierView } from '../shared/events';
 import { POKER, pokerSplit, type PokerView } from '../shared/poker';
 import { refreshTicker, ticker, when } from './ticker';
+import { WETTER, WETTER_STUNDEN, type WetterId } from '../shared/wetter';
+import { aktuellesWetter } from './wetter';
 
 interface AdminTisch { id: string; name: string; icon: string; kasse: number; members: number }
 interface AdminView { names: string[]; tische: AdminTisch[] }
@@ -45,6 +47,7 @@ export function renderAdmin(app: HTMLElement, back: () => void): () => void {
       <div class="card stack"><h3>🚬 Drogen im Hinterzimmer</h3>
         <p class="muted" style="margin:0">${ticker()?.drogenAus ? '<b>Abgeschaltet:</b> Niemand kann etwas nehmen, und bei allen wirkt nichts.' : 'An: Koks, Marihuana und Heroin unter der Theke wirken bei allen.'}</p>
         <button class="btn small ${ticker()?.drogenAus ? 'primary' : 'ghost'}" id="drogenaus" type="button">${ticker()?.drogenAus ? '✅ Drogen wieder anschalten' : '🚫 Drogen für alle abschalten'}</button></div>
+      ${wetterCard()}
       ${turnierCard()}
       ${pokerCard()}
       <div class="card stack"><h3>🧹 Eigenes Konto zurücksetzen</h3>
@@ -59,6 +62,16 @@ export function renderAdmin(app: HTMLElement, back: () => void): () => void {
       } catch (e) { toast((e as Error).message, 'error'); }
       draw();
     };
+    app.querySelectorAll<HTMLButtonElement>('[data-wetter]').forEach((b) => (b.onclick = async () => {
+      const id = b.dataset.wetter || null;
+      const stunden = Number(app.querySelector<HTMLSelectElement>('#wetterdauer')?.value ?? 3);
+      try {
+        await api('/api/admin/wetter', { id, stunden });
+        await refreshTicker();
+        toast(id ? `${WETTER[id as WetterId].icon} ${WETTER[id as WetterId].name} für ${stunden} ${stunden === 1 ? 'Stunde' : 'Stunden'} – für alle` : '🔄 Wetter läuft wieder von selbst', 'info');
+      } catch (err) { toast((err as Error).message, 'error'); }
+      draw();
+    }));
     app.querySelectorAll<HTMLButtonElement>('[data-happy]').forEach((b) => (b.onclick = async () => {
       const m = Number(b.dataset.happy);
       if (m && !confirm(`Happy Hour für ${m} Minuten ausrufen? Alle bekommen sofort Bescheid.`)) return;
@@ -108,6 +121,18 @@ export function renderAdmin(app: HTMLElement, back: () => void): () => void {
         draw();
       } catch (err) { toast((err as Error).message, 'error'); }
     };
+  };
+
+  /** Wetter für alle einstellen (oder wieder automatisch). */
+  const wetterCard = () => {
+    const w = aktuellesWetter();
+    const bis = new Date(w.bis).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    return `<div class="card stack"><h3>🌦️ Wetter</h3>
+      <p class="muted" style="margin:0">Gerade: <b>${w.icon} ${w.name}</b> – ${w.gemacht ? `von dir eingestellt bis ${bis} Uhr` : `kommt von selbst, wechselt um ${bis} Uhr`}. Gilt für alle auf der Erde: Aussehen, Börse und Parkplatz.</p>
+      <label class="field" for="wetterdauer">Wie lange?</label>
+      <select id="wetterdauer" class="text">${WETTER_STUNDEN.map((h) => `<option value="${h}" ${h === 3 ? 'selected' : ''}>${h} ${h === 1 ? 'Stunde' : 'Stunden'}</option>`).join('')}</select>
+      <div class="row" style="flex-wrap:wrap;gap:8px">${(Object.keys(WETTER) as WetterId[]).map((id) => `<button class="btn small ${w.gemacht && w.id === id ? 'primary' : ''}" data-wetter="${id}" type="button">${WETTER[id].icon} ${WETTER[id].name}</button>`).join('')}</div>
+      ${w.gemacht ? '<button class="btn small ghost" data-wetter="" type="button">🔄 Wieder automatisch</button>' : ''}</div>`;
   };
 
   /** Happy Hour: läuft sie, bis wann? Ausrufen für 30/60/120 Minuten (verlängert), ausgerufene beenden. */

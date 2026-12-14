@@ -11,6 +11,8 @@ import { BOTTLE_UNLOCK, Brew, BREWS, CORK_UNLOCK, Look, SHOP_BOTTLES, SHOP_CORKS
 import { AccountView, FriendInfo, FriendsView, NAME_MAX, NAME_MIN, PASS_MAX, PASS_MIN, PlayerStats, SIPS_PER_BEER_MAX, SIPS_PER_BEER_MIN, SeatStats, TischTag, checkName } from '../shared/types';
 import type { AktieId } from '../shared/boerse';
 import type { Ort } from '../shared/weltraum';
+import type { Belag } from '../shared/rennen';
+import type { BarData } from '../shared/meinekneipe';
 import { DAILY_BONUS, SLOT_SKINS, START_KORKEN, SlotSkin, dayKey, type BrauView, type DrogeId, KATER_MS } from '../shared/korken';
 
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
@@ -66,7 +68,18 @@ export interface Account {
   /** Eigene Rakete: wo die Kneipe gerade steht. */
   rakete?: { ort: Ort; fluege: number };
   /** Parkplatz-Rennen: Bestzeit (Ticks), die Fahrt dazu (für den Geist), wo gefahren. */
-  rennen?: { best: number; runs: [number, number][]; ort: Ort; at: number };
+  rennen?: { best: number; runs: [number, number][]; ort: Ort; at: number; belag?: Belag; zeit?: boolean };
+  /** Wo die Kneipe gerade steht (fehlt = wie früher: rakete.ort oder Erde). */
+  ort?: Ort;
+  /** Eigenes U-Boot (Meeresgrund). */
+  uboot?: { tauchgaenge: number };
+  /** Zeitmaschine im Keller gekauft; zeit1985 = gerade im Jahr 1985. */
+  zeitmaschine?: boolean;
+  zeit1985?: boolean;
+  /** Kneipenkatze: heute gestreichelt und insgesamt. */
+  katze?: { day: string; n: number; total: number };
+  /** Eigene Kneipe (Zweigstelle). */
+  bar?: BarData;
 }
 
 let accounts: Record<string, Account> = {};
@@ -321,6 +334,7 @@ export function resetProgress(a: Account) {
     all: emptyStats(a.name), online: emptyStats(a.name), cork: 'pils', bottle: 'pils', title: null,
     korken: START_KORKEN, items: [], deko: false, slotSkin: 'klassik', eco: { bonusDay: '', day: '', staked: 0, dart: 0 },
     tresen: { guests: ['erwin'], up: {}, collected: Date.now() }, brau: undefined, boerse: undefined, keller: undefined, rakete: undefined,
+    ort: undefined, uboot: undefined, zeitmaschine: undefined, zeit1985: undefined, katze: undefined, bar: undefined,
   });
   save(true);
 }
@@ -402,12 +416,14 @@ export function friendsView(a: Account, isOnline: (id: string) => boolean, woOf:
 }
 
 // ---------------------------------------------------------------- Aussehen und Statistik
+/** Wo die Kneipe dieses Kontos gerade steht. */
+export const ortVon = (a: Account): Ort => a.ort ?? a.rakete?.ort ?? 'erde';
 export function view(a: Account): AccountView {
   return {
     id: a.id, name: a.name, avatar: avatarUrl(a), all: a.all, online: a.online, cork: a.cork, bottle: a.bottle, title: a.title,
     korken: a.korken, items: a.items, deko: dekoOf(a), slotSkin: a.slotSkin, bonusReady: a.eco.bonusDay !== dayKey(),
     sipsPerBeer: a.sipsPerBeer ?? null, rausch: rauschView(a),
-    rakete: !!a.rakete, ort: a.rakete?.ort ?? 'erde',
+    rakete: !!a.rakete, uboot: !!a.uboot, ort: ortVon(a), zeitmaschine: !!a.zeitmaschine, zeit1985: !!a.zeit1985, bar: !!a.bar,
   };
 }
 

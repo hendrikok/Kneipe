@@ -110,6 +110,19 @@ export function stopMusic() {
   setState('off');
 }
 
+/** Eine bestimmte Playlist abspielen (z. B. die Musik einer Freundes-Kneipe). Die eigene Auswahl bleibt gespeichert. */
+export function playPlaylist(id: string) {
+  if (controller) { controller.loadUri(`spotify:playlist:${id}`); controller.play(); if (state === 'hidden') setState('open'); return; }
+  setState('open');
+  const host = ensureBox().querySelector<HTMLElement>('.music-embed')!;
+  loadApi()
+    .then((a) => a.createController(host, { uri: `spotify:playlist:${id}`, width: '100%', height: 80 }, (c) => {
+      controller = c;
+      c.addListener('ready', () => c.play());
+    }))
+    .catch(() => { host.innerHTML = '<p class="music-note">Spotify ist gerade nicht erreichbar.</p>'; });
+}
+
 function changePlaylist() {
   const input = prompt('Link zu einer Spotify-Playlist einfügen (leer lassen = Standard-Playlist):', `https://open.spotify.com/playlist/${currentPlaylist()}`);
   if (input === null) return;

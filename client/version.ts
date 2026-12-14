@@ -7,6 +7,11 @@ export interface VersionNote { v: string; date: string; changes: string[] }
 export const VERSIONS: VersionNote[] = [
   {
     v: '1.2', date: '11.12.2026', changes: [
+      '🌦️ Wetter für alle: Sonne, Regen, Gewitter, Schnee, Nebel oder Hitze – wechselt alle 3 Stunden. Bewegt die Kneipenbörse und macht den Parkplatz nass oder glatt',
+      '🐈 Kneipenkatze Korki läuft ab und zu durchs Bild – antippen und streicheln bringt Korken (3-mal am Tag)',
+      '⚓ Neu draußen: Hafen – eigenes U-Boot kaufen und mit der ganzen Kneipe auf den Meeresgrund tauchen. Beim Rennen fährst du Mini-U-Boot',
+      '🕰️ Im Keller: die Zeitmaschine – ab ins Jahr 1985 mit Röhrenfernseher-Look und Oldtimer auf dem Parkplatz',
+      '🏠 Eigene Kneipe: Zweigstelle eröffnen, Name, Wandfarbe, Deko und Musik aussuchen. Freunde stoßen bei dir an und bringen dir Korken',
       '📈 Neu am Tresen: Kneipenbörse – Aktien auf Pils, Weizen, Radler, Korn, Sekt und Kakao. Kurse für alle, mit Nachrichten; was gezapft wird, steigt',
       '🔦 Neu am Tresen: Keller – jeden Tag ein neuer Raum, 3 Batterien für die Taschenlampe. Korken, Fässer, Ratten, Schätze und 5 verschollene Stammgäste für den Zapfmeister',
       '🚀 Neue Kategorie Draußen: Raketenstartplatz – eigene Rakete kaufen und mit der ganzen Kneipe zum Mond oder Mars fliegen (nur das Aussehen ändert sich)',

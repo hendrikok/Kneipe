@@ -22,7 +22,10 @@ import { renderTableGame } from './spieltisch';
 import { renderTresen } from './tresen';
 import { renderBoerse } from './boerse';
 import { renderKeller } from './keller';
-import { renderRakete } from './weltraum';
+import { renderHafen, renderRakete } from './weltraum';
+import { renderMeineKneipe } from './meinekneipe';
+import { initWetter } from './wetter';
+import { initKatze } from './katze';
 import { renderParkplatz } from './rennen';
 import { renderQuiz } from './quiz';
 import { renderWettbuero } from './wettbuero';
@@ -52,7 +55,7 @@ const activeTitleText = (a: AccountView) => { const t = activeTitle(a.all, a.tit
 const app = document.getElementById('app')!;
 
 type Route = 'kneipe' | 'soon' | 'menu' | 'online' | 'solo' | 'practice' | 'drinks' | 'leaderboard' | 'rules' | 'room' | 'profile' | 'login' | 'account' | 'friends' | 'support' | 'tische'
-  | 'shop' | 'automaten' | 'slots' | 'blackjack' | 'roulette' | 'pferde' | 'maexchen' | 'dart' | 'billard' | 'kegeln' | 'werbinich' | 'tresen' | 'quiz' | 'admin' | 'klau' | 'turnier' | 'nachrichten' | 'einladungen' | 'wettbuero' | 'lotto' | 'rubbel' | 'poker' | 'brauerei' | 'drogen' | 'boerse' | 'keller' | 'rakete' | 'parkplatz';
+  | 'shop' | 'automaten' | 'slots' | 'blackjack' | 'roulette' | 'pferde' | 'maexchen' | 'dart' | 'billard' | 'kegeln' | 'werbinich' | 'tresen' | 'quiz' | 'admin' | 'klau' | 'turnier' | 'nachrichten' | 'einladungen' | 'wettbuero' | 'lotto' | 'rubbel' | 'poker' | 'brauerei' | 'drogen' | 'boerse' | 'keller' | 'rakete' | 'parkplatz' | 'hafen' | 'meinekneipe';
 /** Private Nachrichten: dieses Gespräch gleich öffnen. */
 let dmWith = '';
 /** Tisch-Code aus einer Mäxchen- oder Dart-Einladung (beim nächsten Öffnen der Seite beitreten). */
@@ -166,6 +169,8 @@ function show(r: Route): void {
     case 'keller': pageCleanup = renderKeller(app, () => show('kneipe'), () => go('tresen')); return;
     case 'rakete': pageCleanup = renderRakete(app, () => show('kneipe')); return;
     case 'parkplatz': pageCleanup = renderParkplatz(app, () => show('kneipe')); return;
+    case 'hafen': pageCleanup = renderHafen(app, () => show('kneipe')); return;
+    case 'meinekneipe': pageCleanup = renderMeineKneipe(app, () => show('kneipe')); return;
     case 'admin': pageCleanup = renderAdmin(app, () => show('kneipe')); return;
     case 'turnier': pageCleanup = renderTurnier(app, { back: () => show('kneipe'), join: joinAny }); return;
     case 'klau': { const h = pendingHunt; pendingHunt = ''; pageCleanup = renderKlau(app, () => show('kneipe'), h || undefined); return; }
@@ -378,7 +383,7 @@ function renderMenu() {
 }
 
 /** Seiten, für die man ein Konto braucht. */
-const NEEDS_ACCOUNT: Route[] = ['online', 'solo', 'profile', 'account', 'friends', 'room', 'support', 'tische', 'shop', 'automaten', 'slots', 'blackjack', 'roulette', 'pferde', 'maexchen', 'dart', 'billard', 'kegeln', 'werbinich', 'tresen', 'quiz', 'admin', 'klau', 'turnier', 'nachrichten', 'einladungen', 'wettbuero', 'lotto', 'rubbel', 'poker', 'brauerei', 'drogen', 'boerse', 'keller', 'rakete', 'parkplatz'];
+const NEEDS_ACCOUNT: Route[] = ['online', 'solo', 'profile', 'account', 'friends', 'room', 'support', 'tische', 'shop', 'automaten', 'slots', 'blackjack', 'roulette', 'pferde', 'maexchen', 'dart', 'billard', 'kegeln', 'werbinich', 'tresen', 'quiz', 'admin', 'klau', 'turnier', 'nachrichten', 'einladungen', 'wettbuero', 'lotto', 'rubbel', 'poker', 'brauerei', 'drogen', 'boerse', 'keller', 'rakete', 'parkplatz', 'hafen', 'meinekneipe'];
 /** Zu einer Seite wechseln; ohne Konto erst anmelden. */
 function go(to: Route): void {
   if (NEEDS_ACCOUNT.includes(to) && !loggedIn()) {
@@ -830,6 +835,8 @@ function renderRules() {
 
 // ---------------------------------------------------------------- Start
 initMusic();
+initWetter();
+initKatze();
 // Beim Runterscrollen rutscht der Musik-Knopf weg (verdeckt dann nichts), beim Hochscrollen kommt er wieder
 let lastScrollY = 0;
 document.addEventListener('scroll', (e) => {

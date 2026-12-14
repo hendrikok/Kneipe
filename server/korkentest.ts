@@ -403,7 +403,7 @@ happy.setHappyOverride(false);
     while (r.ok && r.next) r = klau.answerHeist(a, r.next.id, klau._solution(a), later());
     return r;
   };
-  const a = await fresh('Langfinger'), b = await fresh('Opferlamm'), c = await fresh('Fremder');
+  const a = await fresh('Langfinger'), b = await fresh('Opferlamm'), c = await fresh('Wildfremd7');
   friends(a, b); friends(c, b);
   check('Klauen: nur Freunde', /nur deine Freunde/.test(err(() => klau.startHeist(a, 'spieler', c.id))));
   const h = klau.startHeist(a, 'spieler', b.id);
@@ -1164,6 +1164,134 @@ happy.setHappyOverride(false);
   check('Rennen: nur geradeaus fahren → nicht angekommen', replay(gerade) === 0);
   const g = w.geist(r, r.id);
   check('Rennen: eigener Geist lässt sich laden', g.ticks === ts && g.runs.length > 0);
+}
+
+
+// ---------- Wetter ----------
+{
+  const { wetterAm, WETTER_MS, belagVon } = await import('../shared/wetter');
+  const t = Date.UTC(2026, 0, 15, 12);
+  const w1 = wetterAm(t), w2 = wetterAm(t + 60_000);
+  check('Wetter: gleiches Zeitfenster → gleiches Wetter', w1.id === w2.id && w1.temp === w2.temp, w1);
+  const ids = new Set<string>();
+  for (let i = 0; i < 400; i++) ids.add(wetterAm(Date.UTC(2026, 0, 1) + i * WETTER_MS).id);
+  check('Wetter: im Winter gibt es Schnee, aber keine Hitzewelle', ids.has('schnee') && !ids.has('hitze'), [...ids]);
+  const sommer = new Set<string>();
+  for (let i = 0; i < 400; i++) sommer.add(wetterAm(Date.UTC(2026, 6, 1) + i * WETTER_MS).id);
+  check('Wetter: im Sommer kein Schnee', !sommer.has('schnee') && sommer.has('hitze'), [...sommer]);
+  check('Wetter: Schnee = glatt, Regen = nass', belagVon('schnee') === 'glatt' && belagVon('regen') === 'nass' && belagVon('sonne') === 'trocken');
+}
+
+// ---------- Rennen bei Wetter, U-Boot, Zeitmaschine ----------
+{
+  const w = await import('./weltraum');
+  const { BELAEGE, WIRT_SKILLS, replay, wirtFahrt } = await import('../shared/rennen');
+  const { UBOOT_PREIS, ZEITMASCHINE_PREIS } = await import('../shared/weltraum');
+  const zeiten = BELAEGE.map((b) => WIRT_SKILLS.map((s) => w.wirtZeit(s, b)));
+  check('Rennen: der Wirt kommt bei jedem Wetter an', zeiten.flat().every((t) => t > 0), zeiten);
+  check('Rennen: nass und glatt dauert länger als trocken', zeiten[1][1] > zeiten[0][1] && zeiten[2][1] > zeiten[1][1], zeiten);
+  check('Rennen: eine Fahrt auf trockener Straße kommt bei Glatteis nicht genauso an', replay(wirtFahrt('schwer'), undefined, 'glatt') !== w.wirtZeit('schwer'));
+  const u = await fresh('Taucher');
+  u.korken = UBOOT_PREIS + ZEITMASCHINE_PREIS;
+  w.kaufeUboot(u);
+  w.tauchen(u, true);
+  check('U-Boot: abtauchen → Meeresgrund', acct.view(u).ort === 'meer' && u.korken === ZEITMASCHINE_PREIS);
+  let err = '';
+  try { w.tauchen(u, true); } catch (e) { err = (e as Error).message; }
+  check('U-Boot: zweimal abtauchen geht nicht', /schon unten/.test(err), err);
+  check('Rennen: unter Wasser gibt es kein Wetter', w.belagFuer(u) === 'trocken');
+  w.tauchen(u, false);
+  check('U-Boot: auftauchen → Erde', acct.view(u).ort === 'erde');
+  let zu = '';
+  try { w.zeitreise(u, true); } catch (e) { zu = (e as Error).message; }
+  check('Zeitmaschine: ohne Schlüssel bleibt der Schrank zu', /abgeschlossen/.test(zu), zu);
+  w.kaufeZeitmaschine(u);
+  w.zeitreise(u, true);
+  check('Zeitmaschine: ab ins Jahr 1985, alle Korken weg für den Schlüssel', acct.view(u).zeit1985 === true && u.korken === 0);
+  // Rennen mit Belag: Start merkt sich die Straße, das Ziel rechnet mit derselben
+  const st = w.rennStart(u, { gegner: 'leicht', stake: 0 }, Date.now() - 300_000);
+  const e = w.rennZiel(u, { id: st.id, runs: wirtFahrt('schwer', st.belag) });
+  check('Rennen: Fahrt wird mit der Straße vom Start nachgerechnet', e.ticks === w.wirtZeit('schwer', st.belag) && u.rennen?.belag === st.belag && u.rennen?.zeit === true, { e, belag: st.belag });
+}
+
+// ---------- Kneipenkatze ----------
+{
+  const k = await import('./katze');
+  const c = await fresh('Katzenfreund');
+  const vor = c.korken;
+  let zufrueh = '';
+  const p = k.katzeNaechste(c)!;
+  try { k.streicheln(c, p.token); } catch (e) { zufrueh = (e as Error).message; }
+  check('Katze: streicheln, bevor sie da ist → geht nicht', /noch gar nicht/.test(zufrueh), zufrueh);
+  let falsch = '';
+  try { k.streicheln(c, 'quatsch'); } catch (e) { falsch = (e as Error).message; }
+  check('Katze: falsches Zeichen → weg', /weg/.test(falsch), falsch);
+  const r1 = k.streicheln(c, k.katzeJetzt(c));
+  k.streicheln(c, k.katzeJetzt(c));
+  const r3 = k.streicheln(c, k.katzeJetzt(c));
+  check('Katze: drei Mal am Tag, beim dritten Mal mit Bonus', r1.n === 1 && r3.n === 3 && r3.bonus && c.korken > vor + k.KATZE_BONUS, { korken: c.korken - vor });
+  check('Katze: danach heute keine Katze mehr', k.katzeNaechste(c) === null);
+  let mehr = '';
+  try { k.streicheln(c, k.katzeJetzt(c)); } catch (e) { mehr = (e as Error).message; }
+  check('Katze: ein viertes Mal bringt nichts', /schläft/.test(mehr), mehr);
+}
+
+// ---------- Eigene Kneipe ----------
+{
+  const b = await import('./meinekneipe');
+  const { BAR_PREIS, BAR_PROST_KORKEN, deko } = await import('../shared/meinekneipe');
+  const wirt = await fresh('Zapfwirt7');
+  const gast = await fresh('Tresengast7');
+  const fremd = await fresh('Barfremdling');
+  let arm = '';
+  try { b.barEroeffnen(wirt, 'Zum Korken'); } catch (e) { arm = (e as Error).message; }
+  check('Eigene Kneipe: ohne genug Korken keine Eröffnung', !!arm && !wirt.bar, arm);
+  wirt.korken = BAR_PREIS + 1000;
+  let kurz = '';
+  try { b.barEroeffnen(wirt, 'X'); } catch (e) { kurz = (e as Error).message; }
+  check('Eigene Kneipe: zu kurzer Name → Fehler', /Zeichen/.test(kurz), kurz);
+  b.barEroeffnen(wirt, '  Zum   durstigen Korken ');
+  check('Eigene Kneipe: eröffnet, Name aufgeräumt, Preis bezahlt', wirt.bar?.name === 'Zum durstigen Korken' && wirt.korken === 1000);
+  b.dekoKaufen(wirt, 'dartscheibe');
+  check('Eigene Kneipe: gekaufte Deko steht gleich auf Platz 1', wirt.bar!.plaetze[0] === 'dartscheibe' && wirt.korken === 1000 - deko('dartscheibe')!.preis);
+  b.barAendern(wirt, { platz: 5, deko: 'dartscheibe', wand: 'hafen', musik: '20vN6VpKFfZzmeA0iDHCK3' });
+  check('Eigene Kneipe: umstellen, Wandfarbe und Musik', wirt.bar!.plaetze[0] === null && wirt.bar!.plaetze[5] === 'dartscheibe' && wirt.bar!.wand === 'hafen' && wirt.bar!.musik === '20vN6VpKFfZzmeA0iDHCK3');
+  let nicht = '';
+  try { b.barAendern(wirt, { platz: 1, deko: 'flipper' }); } catch (e) { nicht = (e as Error).message; }
+  check('Eigene Kneipe: nicht gekaufte Deko kann man nicht hinstellen', /noch nicht gekauft/.test(nicht), nicht);
+  let tuer = '';
+  try { b.barBesuch(fremd, wirt.id); } catch (e) { tuer = (e as Error).message; }
+  check('Eigene Kneipe: nur Freunde dürfen rein', /Freunde/.test(tuer), tuer);
+  acct.friendRequest(gast, wirt.name);
+  acct.acceptFriend(wirt, gast.id);
+  check('Eigene Kneipe: Freund sieht die Kneipe in der Liste', b.barListe(gast, () => false).freunde.some((f) => f.id === wirt.id));
+  const vor = wirt.korken;
+  const v = b.prost(gast, wirt.id, 0);
+  check('Eigene Kneipe: Prost bringt dem Wirt Korken und steht im Gästebuch', wirt.korken === vor + BAR_PROST_KORKEN && v.prost[0].name === gast.name && v.prostHeute);
+  let zweimal = '';
+  try { b.prost(gast, wirt.id, 1); } catch (e) { zweimal = (e as Error).message; }
+  check('Eigene Kneipe: nur einmal am Tag anstoßen', /heute schon/.test(zweimal), zweimal);
+  let selbst = '';
+  try { b.prost(wirt, wirt.id, 0); } catch (e) { selbst = (e as Error).message; }
+  check('Eigene Kneipe: sich selbst zuprosten geht nicht', /selbst/.test(selbst), selbst);
+}
+
+
+// ---------- Wetter vom Betreiber ----------
+{
+  const wt = await import('./wetter');
+  const now = Date.now();
+  wt.setWetter('schnee', 3, now);
+  check('Wetter: Betreiber stellt Schnee ein → gilt für alle', wt.wetterJetzt(now + 60_000).id === 'schnee' && wt.wetterJetzt(now).gemacht && !!wt.wetterWahl(now));
+  const w = await import('./weltraum');
+  const s1 = await fresh('Schneefahrer');
+  check('Wetter: eingestellter Schnee macht den Parkplatz glatt', w.belagFuer(s1, now + 1000) === 'glatt');
+  check('Wetter: nach Ablauf wieder automatisch', !wt.wetterJetzt(now + 3 * 3600_000 + 1000).gemacht && !wt.wetterWahl(now + 3 * 3600_000 + 1000));
+  let err = '';
+  try { wt.setWetter('hagel', 3); } catch (e) { err = (e as Error).message; }
+  check('Wetter: unbekanntes Wetter → Fehler', /gibt es nicht/.test(err), err);
+  wt.setWetter(null, 0);
+  check('Wetter: zurück auf automatisch', !wt.wetterWahl());
 }
 
 resetTables();

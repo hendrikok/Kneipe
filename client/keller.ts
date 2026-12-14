@@ -1,5 +1,8 @@
 // Keller: dunkler Raum, die Taschenlampe folgt Finger oder Maus. In eine Ecke tippen = hinleuchten (kostet eine Batterie).
-import { GUESTS } from '../shared/korken';
+// Dazu der alte Schrank: die Zeitmaschine ins Jahr 1985 (nur Optik, zu sehen auf der Erde).
+import { GUESTS, fmtKorken } from '../shared/korken';
+import { ZEITMASCHINE_PREIS } from '../shared/weltraum';
+import { zeitreisen } from './weltraum';
 import { KELLER_LAMPE, type Fund, type KellerView } from '../shared/keller';
 import { api, currentAccount } from './auth';
 import { korkenCall, korkenPill } from './shop';
@@ -37,6 +40,13 @@ export function renderKeller(app: HTMLElement, back: () => void, tresen: () => v
         </div>
         <p class="center ${leer ? '' : 'muted'}" style="margin:0">${leer ? '🪫 Batterien leer – morgen wartet ein neuer Raum.' : `Tipp auf eine Ecke, um hinzuleuchten · noch ${v.lampe} ${v.lampe === 1 ? 'Batterie' : 'Batterien'}`}</p>
       </div>
+      <div class="card stack zeitschrank"><h3 style="margin:0">🕰️ Der alte Schrank</h3>
+        ${a.zeitmaschine
+          ? `<p class="muted" style="margin:0">${a.zeit1985 ? 'Draußen ist 1985: Röhrenfernseher, Musikbox, Preise in D-Mark. Die Spiele laufen trotzdem wie immer.' : 'Hinter den Wintermänteln brummt die Zeitmaschine. Einmal rein, und die Kneipe sieht aus wie 1985.'}${a.ort && a.ort !== 'erde' ? ' <b>Zu sehen ist das nur auf der Erde.</b>' : ''}</p>
+            <button class="btn primary" id="zeit" type="button">${a.zeit1985 ? '📱 Zurück in die Gegenwart' : '📼 Ab ins Jahr 1985'}</button>`
+          : `<p class="muted" style="margin:0">Ganz hinten steht ein Schrank, der leise brummt. Der Hausmeister sagt, da drin ist eine Zeitmaschine ins Jahr 1985. Den Schlüssel rückt er nur gegen Korken raus.</p>
+            <button class="btn primary" id="zeitkauf" type="button" ${a.korken < ZEITMASCHINE_PREIS ? 'disabled' : ''}>🗝️ Schlüssel kaufen · ${fmtKorken(ZEITMASCHINE_PREIS)}${a.korken < ZEITMASCHINE_PREIS ? `<small>Dir fehlen noch ${fmtKorken(ZEITMASCHINE_PREIS - a.korken)}</small>` : ''}</button>`}
+      </div>
       <div class="card stack"><h3 style="margin:0">🧭 Verschollene Stammgäste · ${v.found.length}/${gaeste.length}</h3>
         <div class="shoplist">${gaeste.map((g) => v!.found.includes(g.id)
           ? `<div class="shopitem have"><span class="sicon">${g.icon}</span><div class="sbody"><b>${esc(g.name)}</b><small>${esc(g.text)}</small></div><div class="sbuy"><span class="tag">am Tresen ✓</span></div></div>`
@@ -46,6 +56,20 @@ export function renderKeller(app: HTMLElement, back: () => void, tresen: () => v
       <div class="card stack"><button class="btn ghost" id="back" type="button">← Zur Kneipe</button></div></div>`;
     app.querySelector<HTMLButtonElement>('#back')!.onclick = back;
     app.querySelector<HTMLButtonElement>('#totresen')?.addEventListener('click', tresen);
+    app.querySelector<HTMLButtonElement>('#zeitkauf')?.addEventListener('click', async () => {
+      if (busy || !confirm(`Den Schlüssel zur Zeitmaschine für ${ZEITMASCHINE_PREIS} Korken kaufen?`)) return;
+      busy = true;
+      try { await korkenCall('/api/zeitmaschine/kaufen'); toast('🗝️ Der Schrank ist offen. Es riecht nach Haarspray.', 'big'); } catch (e) { toast((e as Error).message, 'error'); }
+      busy = false;
+      draw();
+    });
+    app.querySelector<HTMLButtonElement>('#zeit')?.addEventListener('click', async () => {
+      if (busy) return;
+      busy = true;
+      try { await zeitreisen(!a.zeit1985); } catch (e) { toast((e as Error).message, 'error'); }
+      busy = false;
+      draw();
+    });
     const raum = app.querySelector<HTMLElement>('#kraum')!;
     const light = (e: PointerEvent) => {
       const r = raum.getBoundingClientRect();

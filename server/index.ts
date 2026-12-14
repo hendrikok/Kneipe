@@ -25,7 +25,10 @@ import { buyGuest, buyUpgrade, collect, serve, startShift, tresenView } from './
 import { bottle, brauView, brew, buyKessel, dump } from './brauerei';
 import { boerseView, kaufen, verkaufen } from './boerse';
 import { kellerView, leuchten } from './keller';
-import { fliegen, geist, kaufeRakete, rennStart, rennZiel, rennenView } from './weltraum';
+import { fliegen, geist, kaufeRakete, kaufeUboot, kaufeZeitmaschine, rennStart, rennZiel, rennenView, tauchen, zeitreise } from './weltraum';
+import { katzeNaechste, streicheln } from './katze';
+import { setWetter, wetterWahl } from './wetter';
+import { barAendern, barBesuch, barEroeffnen, barListe, dekoKaufen, prost } from './meinekneipe';
 import { answerQuiz, forgetQuiz, quizView, settle as settleQuiz, startQuiz } from './quiz';
 import { answerHeist, hitBrawl, hitHunt, klauOpen, klauView, setBounty, setKlauEmit, startBrawl, startHeist, startHunt, sweep as sweepKlau, wantedList } from './klau';
 import { deleteSupport, inbox, isAdmin, adminId, markRead, mySupport, replySupport, sendSupport, supportNew, unread, unreadCount } from './support';
@@ -288,6 +291,7 @@ app.post('/api/rubbel/buy', json, api((req, a) => ({ ...rubbel(a, req.body?.id),
 app.post('/api/hinterzimmer/nimm', json, api((req, a) => { nimmDroge(a, req.body?.id); return meView(a); }));
 // Betreiber: eigene Wirkung sofort beenden, Drogen für alle ab- oder anschalten
 app.post('/api/hinterzimmer/nuechtern', json, api((_req, a) => { adminOnly(a); nuechtern(a); return meView(a); }));
+app.post('/api/admin/wetter', json, api((req, a) => { adminOnly(a); const w = setWetter(req.body?.id, req.body?.stunden); pushTicker(); return { wetter: w }; }));
 app.post('/api/admin/drogen', json, api((req, a) => { adminOnly(a); setDrogenAus(!!req.body?.aus); pushTicker(); return { aus: drogenAus() }; }));
 app.post('/api/pferde/race', json, api((req, a) => ({ ...horseRace(a, req.body?.horse, req.body?.bet), me: meView(a) })));
 app.get('/api/blackjack', api((_req, a) => ({ hand: blackjackState(a) })));
@@ -319,6 +323,21 @@ app.post('/api/keller/leuchten', json, api((req, a) => ({ ...leuchten(a, req.bod
 // Rakete (Mond, Mars) und Parkplatz-Rennen
 app.post('/api/rakete/kaufen', json, api((_req, a) => { kaufeRakete(a); return { me: meView(a) }; }));
 app.post('/api/rakete/fliegen', json, api((req, a) => { fliegen(a, req.body?.ort); return { me: meView(a) }; }));
+// U-Boot (Meeresgrund) und Zeitmaschine im Keller (1985)
+app.post('/api/uboot/kaufen', json, api((_req, a) => { kaufeUboot(a); return { me: meView(a) }; }));
+app.post('/api/uboot/tauchen', json, api((req, a) => { tauchen(a, req.body?.ab); return { me: meView(a) }; }));
+app.post('/api/zeitmaschine/kaufen', json, api((_req, a) => { kaufeZeitmaschine(a); return { me: meView(a) }; }));
+app.post('/api/zeitmaschine/reisen', json, api((req, a) => { zeitreise(a, req.body?.nach1985); return { me: meView(a) }; }));
+// Kneipenkatze
+app.get('/api/katze', api((_req, a) => ({ katze: katzeNaechste(a) })));
+app.post('/api/katze/streicheln', json, api((req, a) => ({ ...streicheln(a, req.body?.token), me: meView(a) })));
+// Eigene Kneipe
+app.get('/api/bar', api((_req, a) => barListe(a, online)));
+app.post('/api/bar/eroeffnen', json, api((req, a) => { barEroeffnen(a, req.body?.name); return { ...barListe(a, online), me: meView(a) }; }));
+app.post('/api/bar/deko', json, api((req, a) => { dekoKaufen(a, req.body?.id); return { ...barListe(a, online), me: meView(a) }; }));
+app.post('/api/bar/aendern', json, api((req, a) => { barAendern(a, req.body ?? {}); return { ...barListe(a, online), me: meView(a) }; }));
+app.post('/api/bar/besuch', json, api((req, a) => barBesuch(a, req.body?.id)));
+app.post('/api/bar/prost', json, api((req, a) => prost(a, req.body?.id, req.body?.spruch)));
 app.get('/api/rennen', api((_req, a) => rennenView(a)));
 app.post('/api/rennen/geist', json, api((req, a) => geist(a, req.body?.id)));
 app.post('/api/rennen/start', json, api((req, a) => ({ ...rennStart(a, req.body ?? {}), me: meView(a) })));
@@ -417,7 +436,7 @@ function presence(a: Account, on: boolean) {
 /** Seiten der App → was Freunde sehen. Spiele erkennt der Server selbst (Raum, Spieltisch, Poker). */
 const ROUTE_WO: Record<string, string> = {
   automaten: '🎰 an den Automaten', slots: '🎰 an den Automaten', blackjack: '🃏 beim Blackjack', roulette: '🎡 beim Roulette', pferde: '🏇 beim Pferderennen',
-  lotto: '🍀 beim Kneipen-Lotto', rubbel: '🎟️ beim Rubbeln', tresen: '🍺 am Zapfhahn', brauerei: '🛢️ in der Brauerei', boerse: '📈 an der Kneipenbörse', keller: '🔦 im Keller', rakete: '🚀 an der Rakete', parkplatz: '🏎️ auf dem Parkplatz', quiz: '🧠 beim Kneipenquiz',
+  lotto: '🍀 beim Kneipen-Lotto', rubbel: '🎟️ beim Rubbeln', tresen: '🍺 am Zapfhahn', brauerei: '🛢️ in der Brauerei', boerse: '📈 an der Kneipenbörse', keller: '🔦 im Keller', rakete: '🚀 an der Rakete', parkplatz: '🏎️ auf dem Parkplatz', hafen: '⚓ am Hafen', meinekneipe: '🏠 in der eigenen Kneipe', quiz: '🧠 beim Kneipenquiz',
   practice: '🍺 übt Leberschuss', drinks: '🍺 übt Trinkspiele', poker: '🃏 am Pokertisch', wettbuero: '🎟️ im Wettbüro', klau: '🦹 beim Klauen',
   turnier: '🏆 beim Turnier', tische: '🍻 am Stammtisch', nachrichten: '✉️ schreibt Nachrichten', shop: '🛒 im Korken-Shop', leaderboard: '🏆 schaut die Rangliste an',
 };
@@ -455,7 +474,7 @@ function pushTicker() {
   if (tickerTimer) return;
   tickerTimer = setTimeout(() => { tickerTimer = null; io.emit('ticker'); }, 400);
 }
-function tickerFor(a: Account | null): TickerView { return { happy: happyView(), turnier: turnierTicker(a), poker: pokerTicker(a), drogenAus: drogenAus() }; }
+function tickerFor(a: Account | null): TickerView { return { happy: happyView(), turnier: turnierTicker(a), poker: pokerTicker(a), drogenAus: drogenAus(), wetter: wetterWahl() }; }
 setTurnierNotify({ emitTo, changed: pushTicker });
 setLottoNotify((id, text) => emitTo(id, 'notice', { text }));
 setPokerNotify({ emitTo, changed: pushTicker });

@@ -2074,3 +2074,157 @@ html.ort-mars .screen::before {
     linear-gradient(to bottom, transparent 9px, #3a1005 9px 11px, transparent 11px);
   filter: drop-shadow(0 0 5px rgba(255, 140, 80, 0.9));
 }
+
+/* ---------------------------------------------------------------- Wetter (nur auf der Erde, für alle gleich) */
+#wetter { position: fixed; inset: 0; z-index: 40; pointer-events: none; overflow: hidden; }
+#wetter i { position: absolute; inset: -20% -10% 0; display: block; }
+.w-regen { background-image: linear-gradient(105deg, transparent 47%, rgba(180, 205, 240, 0.5) 49%, transparent 51%); background-size: 26px 64px; opacity: .55; animation: wRegen .5s linear infinite; }
+.w-regen.b { background-size: 41px 90px; opacity: .35; animation-duration: .7s; }
+@keyframes wRegen { to { transform: translate(-18px, 90px); } }
+.w-schnee { background-image: radial-gradient(2.5px 2.5px at 20px 30px, #fff, transparent), radial-gradient(2px 2px at 90px 80px, #fff, transparent), radial-gradient(3px 3px at 150px 20px, #fff, transparent); background-size: 180px 120px; opacity: .8; animation: wSchnee 9s linear infinite; }
+.w-schnee.b { background-size: 130px 160px; opacity: .55; animation-duration: 13s; }
+.w-schnee.c { background-size: 240px 200px; opacity: .4; animation-duration: 19s; }
+@keyframes wSchnee { to { transform: translate(40px, 240px); } }
+.w-hitze { inset: 0 !important; background: linear-gradient(to top, rgba(255, 140, 40, .12), transparent 40%); animation: wHitze 3s ease-in-out infinite alternate; }
+@keyframes wHitze { to { opacity: .5; } }
+/* Gewitter: ein Blitz alle 9 Sekunden (zwei kurze Aufhellungen) – weit unter 3 Blitzen pro Sekunde */
+.w-blitz { inset: 0 !important; background: rgba(235, 240, 255, .5); opacity: 0; animation: wBlitz 9s infinite; }
+@keyframes wBlitz { 0%, 91%, 93.5%, 100% { opacity: 0; } 91.5% { opacity: .9; } 93% { opacity: .35; } }
+html.wetter-regen body, html.wetter-gewitter body { filter: saturate(.85) brightness(.93); }
+@media (prefers-reduced-motion: reduce) { #wetter i { animation: none !important; } .w-blitz { display: none !important; } }
+.wetterzeile { display: flex; align-items: center; gap: 10px; width: 100%; max-width: min(var(--col), 100%); padding: 8px 12px; border-radius: 8px; background: rgba(0, 0, 0, .3); box-shadow: 0 0 0 1px var(--line); }
+.wetterzeile .wicon { font-size: 28px; }
+.wetterzeile > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.wetterzeile small { color: var(--muted); }
+.rbelag { padding: 6px 10px; border-radius: 6px; background: rgba(120, 170, 255, .14); }
+
+/* ---------------------------------------------------------------- Kneipenkatze */
+.kneipenkatze { position: fixed; z-index: 45; left: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; border: 0; background: none; padding: 6px; cursor: pointer;
+  font-family: var(--font); color: var(--text); animation: katzeLauf var(--dauer, 12s) linear forwards; }
+.kneipenkatze.links { animation-name: katzeLaufLinks; }
+.kneipenkatze .kkopf { font-size: 44px; line-height: 1; display: inline-block; animation: katzeHops .45s ease-in-out infinite alternate; filter: drop-shadow(0 3px 0 rgba(0,0,0,.5)); }
+.kneipenkatze.rechts .kkopf { transform: scaleX(-1); }
+.kneipenkatze .kblase { order: -1; font-size: 12px; background: #fff7e6; color: #3a2410; padding: 2px 8px; border-radius: 10px; box-shadow: 0 2px 0 rgba(0,0,0,.4); white-space: nowrap; }
+.kneipenkatze.gestreichelt { animation-play-state: paused; }
+.kneipenkatze.gestreichelt .kkopf { animation: katzeFreu .3s ease-in-out 3; }
+@keyframes katzeLauf { from { transform: translateX(-80px); } to { transform: translateX(calc(100vw + 20px)); } }
+@keyframes katzeLaufLinks { from { transform: translateX(calc(100vw + 20px)); } to { transform: translateX(-80px); } }
+@keyframes katzeHops { to { translate: 0 -4px; } }
+@keyframes katzeFreu { 50% { scale: 1.25; } }
+@media (prefers-reduced-motion: reduce) { .kneipenkatze { animation-duration: calc(var(--dauer, 12s) * 1.3); } .kneipenkatze .kkopf { animation: none; } }
+
+/* ---------------------------------------------------------------- U-Boot und Zeitreise */
+.tauchgang { position: fixed; inset: 0; z-index: 2000; overflow: hidden; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(#5fb9e6, #1f6f9c); transition: background 2.2s ease-in; animation: rFade .4s ease-out; }
+.tauchgang.ab.los { background: linear-gradient(#0f4a6b, #031520); }
+.tauchgang.auf { background: linear-gradient(#0f4a6b, #031520); }
+.tauchgang.auf.los { background: linear-gradient(#9fdcff, #2e8fc4); }
+.tauchgang.weg { animation: rFadeOut .7s ease-in forwards; }
+.tblasen i { position: absolute; bottom: -20px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%; border: 1.5px solid rgba(220, 250, 255, .7); animation: tBlase 2.2s ease-in var(--d) infinite; }
+@keyframes tBlase { to { transform: translate(10px, -110vh); } }
+.tboot { position: absolute; top: 40%; font-size: 70px; transition: top 2.2s ease-in-out; }
+.tboot::after { content: '🚤'; display: none; }
+.tauchgang.ab.los .tboot { top: 62%; } .tauchgang.auf.los .tboot { top: 18%; }
+.zeitreise { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; background: #05050a; animation: rFade .3s ease-out; overflow: hidden; }
+.zeitreise.weg { animation: rFadeOut .7s ease-in forwards; }
+.zjahr { position: relative; z-index: 2; font-family: var(--pixel); font-size: min(26vw, 160px); color: #7fffd4; text-shadow: -4px 0 #ff2bd6, 4px 0 #2bd9ff, 0 0 30px rgba(127, 255, 212, .6); }
+.zeitreise.da .zjahr { font-size: min(14vw, 90px); }
+.zrausch { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(255,255,255,.07) 0 2px, transparent 2px 4px); animation: zRausch .2s steps(2) infinite; }
+@keyframes zRausch { 50% { transform: translateY(2px); } }
+@media (prefers-reduced-motion: reduce) { .tblasen i, .zrausch { animation: none; } }
+
+/* ---------------------------------------------------------------- Meeresgrund (nur Aussehen) */
+html.ort-meer {
+  --bg: #031822; --ink: #010a0f; --panel: rgba(4, 34, 46, 0.93); --panel-2: #06303f; --panel-3: #0a3d50;
+  --frame: #1f7f96; --frame-hi: #4fc3d9; --line: rgba(140, 230, 255, 0.16); --text: #e4fbff; --muted: #8fc9d6;
+  --amber: #3fe0c8; --amber-2: #a6fff0; --glow: rgba(60, 220, 210, 0.42);
+}
+html.ort-meer body {
+  background:
+    radial-gradient(3px 3px at 30px 200px, rgba(220, 250, 255, .5), transparent), radial-gradient(2px 2px at 140px 120px, rgba(220, 250, 255, .45), transparent),
+    radial-gradient(4px 4px at 90px 40px, rgba(220, 250, 255, .35), transparent),
+    linear-gradient(100deg, transparent 30%, rgba(160, 240, 255, .06) 40%, transparent 50%), linear-gradient(80deg, transparent 55%, rgba(160, 240, 255, .05) 62%, transparent 70%),
+    radial-gradient(ellipse 60% 14% at 20% 102%, #c9b27a, transparent 70%), radial-gradient(ellipse 55% 12% at 85% 102%, #b89d63, transparent 70%),
+    linear-gradient(to bottom, #0a6b8c 0%, #053a52 40%, #031822 100%);
+  background-size: 200px 260px, 200px 260px, 200px 260px, auto, auto, auto, auto, auto;
+  animation: meerBlasen 14s linear infinite;
+}
+@keyframes meerBlasen { to { background-position: 0 -260px, 0 -260px, 0 -260px, 0 0, 0 0, 0 0, 0 0, 0 0; } }
+html.ort-meer body::after { content: "🐟"; inset: auto; background: none; position: fixed; z-index: 39; top: 22%; left: -60px; font-size: 34px; pointer-events: none; opacity: .75; animation: fisch 38s linear infinite; }
+html.ort-meer body::before { content: "🐠"; inset: auto; background: none; position: fixed; z-index: 39; top: 64%; right: -60px; font-size: 28px; pointer-events: none; opacity: .7; transform: scaleX(-1); animation: fisch2 51s linear 8s infinite; }
+@keyframes fisch { 0% { transform: translate(0, 0) scaleX(-1); } 50% { transform: translate(60vw, 30px) scaleX(-1); } 100% { transform: translate(calc(100vw + 120px), 0) scaleX(-1); } }
+@keyframes fisch2 { 0% { transform: scaleX(1) translate(0, 0); } 100% { transform: scaleX(1) translate(calc(-100vw - 120px), -40px); } }
+@media (prefers-reduced-motion: reduce) { html.ort-meer body { animation: none; } html.ort-meer body::before, html.ort-meer body::after { display: none; } }
+html.ort-meer .wall .stk { filter: hue-rotate(170deg) saturate(.8) brightness(.85); }
+html.ort-meer .btn.primary { color: #022127; }
+html.ort-meer .btn.primary, html.ort-meer .btn.primary:active:not(:disabled) { box-shadow: 0 0 0 3px var(--ink), 0 0 0 5px var(--amber-2), 0 7px 0 5px #0b4a55, 0 0 30px var(--glow); }
+html.ort-meer .btn.primary:hover:not(:disabled) { background: #7ff5e4; box-shadow: 0 0 0 3px var(--ink), 0 0 0 5px #e4fffb, 0 7px 0 5px #0b4a55, 0 0 38px var(--glow); }
+html.ort-meer .brand .leber, html.ort-meer .brand .schuss { text-shadow: -3px 0 0 rgba(40, 200, 255, 0.6), 3px 0 0 rgba(120, 255, 220, 0.45), 0 0 22px var(--glow), 0 5px 0 #01151c; }
+/* Lichterkette → leuchtende Quallen-Lämpchen */
+html.ort-meer .screen::before {
+  background:
+    radial-gradient(circle at 18px 15px, #b6fff2 0 4px, transparent 5px) 0 0 / 96px 30px repeat-x,
+    radial-gradient(circle at 50px 19px, #ff9ae6 0 4px, transparent 5px) 0 0 / 96px 30px repeat-x,
+    radial-gradient(circle at 82px 15px, #8fd8ff 0 4px, transparent 5px) 0 0 / 96px 30px repeat-x,
+    linear-gradient(to bottom, transparent 9px, #0b4a55 9px 11px, transparent 11px);
+  filter: drop-shadow(0 0 6px rgba(140, 255, 240, 0.9));
+}
+
+/* ---------------------------------------------------------------- 1985 (Zeitmaschine, nur auf der Erde) */
+html.zeit-1985 {
+  --bg: #1a0f1f; --panel: rgba(30, 18, 34, 0.94); --panel-2: #2a1830; --panel-3: #36203c;
+  --frame: #b0428f; --frame-hi: #ff6ec7; --line: rgba(255, 120, 220, 0.18); --text: #fff0fa; --muted: #d7a3c8;
+  --amber: #ff6ec7; --amber-2: #7fffd4; --glow: rgba(255, 110, 199, 0.45);
+}
+html.zeit-1985 body {
+  background:
+    linear-gradient(to bottom, transparent 62%, rgba(255, 110, 199, .25) 62.2%, transparent 62.6%),
+    repeating-linear-gradient(90deg, transparent 0 79px, rgba(127, 255, 212, .2) 79px 80px),
+    linear-gradient(to bottom, #2b0f3a 0%, #5a1a5c 35%, #ff6e7f 61%, #1a0f1f 62%, #0d0612 100%);
+}
+/* Röhrenfernseher: Bildzeilen und leicht gewölbte Ränder */
+html.zeit-1985 body::after { content: ""; position: fixed; inset: 0; z-index: 1000; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .14) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 62%, rgba(0, 0, 0, .55) 100%); }
+html.zeit-1985 .wall .stk { filter: sepia(.4) hue-rotate(260deg) saturate(1.4); }
+html.zeit-1985 .btn.primary { color: #2a0520; }
+html.zeit-1985 .brand .leber, html.zeit-1985 .brand .schuss { text-shadow: -3px 0 0 #2bd9ff, 3px 0 0 #ff2bd6, 0 0 22px var(--glow), 0 5px 0 #12001a; }
+html.zeit-1985 .tagline::after { content: ' 📼'; }
+html.zeit-1985 .screen::before {
+  background:
+    radial-gradient(circle at 18px 15px, #ff6ec7 0 4px, transparent 5px) 0 0 / 96px 30px repeat-x,
+    radial-gradient(circle at 50px 19px, #7fffd4 0 4px, transparent 5px) 0 0 / 96px 30px repeat-x,
+    radial-gradient(circle at 82px 15px, #ffe66e 0 4px, transparent 5px) 0 0 / 96px 30px repeat-x,
+    linear-gradient(to bottom, transparent 9px, #5a1a5c 9px 11px, transparent 11px);
+  filter: drop-shadow(0 0 6px rgba(255, 110, 199, 0.9));
+}
+.zeitschrank { background-image: linear-gradient(rgba(127, 255, 212, .05), transparent); }
+
+/* ---------------------------------------------------------------- Eigene Kneipe */
+.barszene { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 14px 12px 16px; border-radius: 8px;
+  background: repeating-linear-gradient(90deg, var(--wa) 0 34px, var(--wb) 34px 38px), var(--wa); box-shadow: inset 0 0 0 3px rgba(0,0,0,.4), inset 0 -60px 60px rgba(0,0,0,.35); }
+.bschild { align-self: center; padding: 6px 18px; border-radius: 6px; background: #120806; box-shadow: 0 0 0 2px #3a2010, 0 4px 0 2px rgba(0,0,0,.5); max-width: 100%; }
+.bschild span { display: block; font-family: var(--font); font-size: 22px; color: #ffe0a8; text-shadow: 0 0 8px #ff9c2e, 0 0 18px #ff6a00; overflow-wrap: anywhere; text-align: center; }
+.breihe { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.bplatz { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 8px; border: 2px dashed rgba(255, 255, 255, .18); background: rgba(0, 0, 0, .18); color: inherit; font: inherit; padding: 0; }
+button.bplatz { cursor: pointer; }
+button.bplatz:hover { border-color: var(--amber-2); }
+.bplatz.voll { border-style: solid; border-color: rgba(0, 0, 0, .25); background: rgba(0, 0, 0, .12); }
+div.bplatz:not(.voll) { border-color: transparent; background: none; }
+.bdeko { font-size: clamp(26px, 9vw, 44px); filter: drop-shadow(0 3px 0 rgba(0,0,0,.45)); }
+.bdeko.d-discokugel { animation: dreh 3s linear infinite; }
+.bdeko.d-neon { filter: drop-shadow(0 0 10px #ffe66e); }
+@keyframes dreh { to { rotate: 360deg; } }
+.bleer { opacity: .4; font-size: 22px; }
+.btheke { display: flex; justify-content: space-around; padding: 10px 6px 14px; border-radius: 6px; background: linear-gradient(#7a4a24, #4a2a12); box-shadow: 0 6px 0 #2a160a, inset 0 3px 0 rgba(255,255,255,.15); font-size: 22px; }
+.wandwahl { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-top: 6px; }
+.wfarbe { height: 52px; border-radius: 6px; border: 0; cursor: pointer; display: flex; align-items: flex-end; padding: 4px; color: #fff; font: 12px var(--font); text-shadow: 0 1px 2px #000;
+  background: repeating-linear-gradient(90deg, var(--wa) 0 12px, var(--wb) 12px 14px); box-shadow: 0 0 0 2px var(--ink); }
+.wfarbe.on { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--amber-2); }
+.dekowahl { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.dekowahl .btn { font-size: 26px; padding: 8px 4px; }
+.dekowahl .btn small { font-size: 11px; }
+.sprueche { display: flex; flex-wrap: wrap; gap: 8px; }
+.gbuch { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.gbuch li { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; padding: 6px 8px; background: rgba(0,0,0,.25); border-radius: 6px; }
+.gbuch li small { margin-left: auto; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .bdeko.d-discokugel { animation: none; } }

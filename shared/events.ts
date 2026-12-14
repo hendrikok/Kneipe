@@ -73,6 +73,8 @@ export interface TickerView {
   /** Nächster oder laufender Poker-Abend (blinkt oben). */
   /** Der Betreiber hat die Drogen im Hinterzimmer abgeschaltet. */
   drogenAus?: boolean;
+  /** Vom Betreiber eingestelltes Wetter (fehlt = automatisch). */
+  wetter?: import('./wetter').WetterWahl | null;
   poker?: { id: string; name: string; start: number; state: 'geplant' | 'laeuft' | 'fertig' | 'abgesagt'; count: number; max: number; buyIn: number; me: boolean; myTurn: boolean } | null;
 }
 

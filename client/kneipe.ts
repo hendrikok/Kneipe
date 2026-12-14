@@ -9,6 +9,7 @@ import { KK, WALL, avatarHtml, esc, keepScroll, ownDeko, scarf, tischChip, toast
 import { ticker, when } from './ticker';
 import { versionHtml } from './version';
 import { ortInfo } from '../shared/weltraum';
+import { wetterZeile } from './wetter';
 
 export interface Spot {
   id: string;
@@ -64,6 +65,8 @@ export const KATEGORIEN: Kategorie[] = [
     spots: [
       { id: 'parkplatz', icon: '🏎️', name: 'Parkplatz', text: 'Rennen um den Block · gegen den Wirt oder die Geister deiner Freunde', status: 'live' },
       { id: 'rakete', icon: '🚀', name: 'Raketenstartplatz', text: 'Eigene Rakete · mit der ganzen Kneipe zum Mond oder Mars', status: 'live' },
+      { id: 'hafen', icon: '⚓', name: 'Hafen', text: 'Eigenes U-Boot · mit der ganzen Kneipe auf den Meeresgrund', status: 'live' },
+      { id: 'meinekneipe', icon: '🏠', name: 'Eigene Kneipe', text: 'Deine Zweigstelle: Name, Deko, Musik · Freunde stoßen bei dir an', status: 'live' },
     ],
   },
   {
@@ -134,7 +137,8 @@ export function renderKneipe(app: HTMLElement, a: AccountView | null, act: Kneip
   const open = openKats();
   app.innerHTML = `
   <div class="screen">${WALL}
-    <div class="logo">${KNEIPE_LOGO}${scarf('★ Komm rein, setz dich ★')}<p class="tagline">${a?.ort && a.ort !== 'erde' ? `${ortInfo(a.ort).icon} Filiale auf dem ${ortInfo(a.ort).name} – gleiches Bier, weniger Schwerkraft` : 'Spiele, Freunde und ein Bier – alles an einem Tresen'}</p></div>
+    <div class="logo">${KNEIPE_LOGO}${scarf('★ Komm rein, setz dich ★')}<p class="tagline">${a?.ort && a.ort !== 'erde' ? `${ortInfo(a.ort).icon} Filiale ${ortInfo(a.ort).auf} – ${a.ort === 'meer' ? 'gleiches Bier, mehr Blubb' : 'gleiches Bier, weniger Schwerkraft'}` : a?.zeit1985 ? '📼 1985 – Pils für 2,50 DM, Musikbox läuft' : 'Spiele, Freunde und ein Bier – alles an einem Tresen'}</p></div>
+    ${wetterZeile()}
     <div class="card stack">${acct}</div>
     <div class="card stack pokerbox hidden" id="pokerspot"></div>
     <div class="card stack wantedcard hidden" id="wanted"></div>

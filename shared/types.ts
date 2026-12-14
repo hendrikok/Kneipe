@@ -459,7 +459,12 @@ export interface AccountView {
   sipsPerBeer: number | null;
   /** Eigene Rakete gekauft, und wo die Kneipe gerade steht (nur Aussehen). */
   rakete?: boolean;
+  uboot?: boolean;
   ort?: import('./weltraum').Ort;
+  zeitmaschine?: boolean;
+  zeit1985?: boolean;
+  /** Eigene Kneipe eröffnet. */
+  bar?: boolean;
   /** Hinterzimmer: was gerade wirkt und bis wann (Zeitstempel). */
   rausch?: Partial<Record<import("./korken").DrogeId, number>>;
   /** Diebstähle gegen mich (oder meinen Stammtisch), bei denen noch eine Schlägerei geht. */

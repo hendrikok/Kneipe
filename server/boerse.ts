@@ -1,10 +1,13 @@
 // Kneipenbörse: Kurse für alle (Datei boerse.json), Depot im Konto (a.boerse).
 // Alle 2 Minuten ein neuer Kurs: Zufall, ein Zug zurück zum Startkurs, dazu was gehandelt und gezapft wurde.
+// Das Wetter (shared/wetter.ts) zieht leicht an einzelnen Sorten.
 // Manchmal gibt es eine Nachricht (Hitzewelle, Oktoberfest …), die eine Sorte kräftig bewegt.
 import { AKTIEN, BOERSE, aktie, kaufPreis, verkaufErloes, fmtKurs, type AktieId, type BoerseView } from '../shared/boerse';
 import { Account, AuthError, addKorken, saveAccounts, takeKorken } from './accounts';
 import { rng } from './casino';
 import { jsonStore } from './store';
+import { WETTER_BOERSE } from '../shared/wetter';
+import { wetterJetzt } from './wetter';
 
 interface BoerseData { kurse: Record<string, number>; verlauf: Record<string, number[]>; news: { at: number; text: string }[]; last: number; druck: Record<string, number> }
 const startKurse = () => Object.fromEntries(AKTIEN.map((a) => [a.id, a.start]));
@@ -36,6 +39,8 @@ const gauss = () => {
 function tick(at: number) {
   const d = store.data;
   const news = rng(100) < 7 ? NEWS[rng(NEWS.length)] : null;
+  // Das Wetter draußen zieht an manchen Sorten (Hitze → Radler, Schnee → Korn und Kakao …)
+  const wetter = WETTER_BOERSE[wetterJetzt(at).id] ?? {};
   for (const a of AKTIEN) {
     let k = d.kurse[a.id] ?? a.start;
     // Zufall + leichter Zug zurück zum Startkurs (damit nichts ewig steigt oder auf null fällt)
@@ -44,6 +49,7 @@ function tick(at: number) {
     // Handel und Zapfhahn
     k *= 1 + Math.max(-0.25, Math.min(0.25, d.druck[a.id] ?? 0));
     if (news?.id === a.id) k *= news.f;
+    k *= 1 + (wetter[a.id] ?? 0);
     d.kurse[a.id] = clamp(k);
     const v = (d.verlauf[a.id] ??= []);
     v.push(d.kurse[a.id]);

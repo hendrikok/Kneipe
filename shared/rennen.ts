@@ -1,4 +1,4 @@
-// Parkplatz-Rennen: zwei Runden um den Block (um die Kneipe herum), von oben gesehen.
+// Parkplatz-Rennen: drei Runden um den Block (um die Kneipe herum), von oben gesehen.
 // Die Fahrt wird als Liste von Eingaben aufgezeichnet (60 pro Sekunde). Der Server rechnet sie mit genau dieser
 // Physik nach – nur seine Zeit zählt. Damit Browser und Server dasselbe rechnen, kommen hier nur +, −, ×, ÷ und
 // Wurzel vor (die sind überall gleich genau); Richtungen stehen in einer festen Tabelle.
@@ -11,6 +11,16 @@ const DT = 1 / TPS;
 export const MAX_TICKS = TPS * 240;
 export const RENN_STAKES = [0, 5, 10, 25, 50, 100];
 export type WirtSkill = 'leicht' | 'mittel' | 'schwer';
+/** Straße je nach Wetter: trocken, nass (Regen, Gewitter) oder glatt (Schnee). Auf nassem und glattem Belag rutscht
+ *  das Auto: es fährt nicht sofort dorthin, wohin es zeigt (slide = wie schnell die Fahrtrichtung nachkommt). */
+export type Belag = 'trocken' | 'nass' | 'glatt';
+export const BELAEGE: Belag[] = ['trocken', 'nass', 'glatt'];
+const BELAG: Record<Belag, { slide: number; acc: number; brake: number }> = {
+  trocken: { slide: 1024, acc: 1, brake: 1 },
+  nass: { slide: 6, acc: 0.9, brake: 0.75 },
+  glatt: { slide: 4, acc: 0.7, brake: 0.5 },
+};
+export const BELAG_TEXT: Record<Belag, string> = { trocken: '', nass: '💧 Nasse Straße – das Auto rutscht ein wenig', glatt: '🧊 Glatteis – bremse früh, das Auto rutscht stark' };
 export const WIRT_SKILLS: WirtSkill[] = ['leicht', 'mittel', 'schwer'];
 
 // ---------------------------------------------------------------- Strecke
@@ -57,10 +67,10 @@ const START_H = 0;
 // ---------------------------------------------------------------- Fahren
 /** Eingabe-Code: Lenken (0 links, 1 gerade, 2 rechts) + 3 × Bremse. */
 export const code = (steer: -1 | 0 | 1, brake: boolean) => steer + 1 + (brake ? 3 : 0);
-export interface CarState { x: number; y: number; h: number; v: number; idx: number; sector: number; lap: number; off: boolean; done: number }
+export interface CarState { x: number; y: number; h: number; m: number; v: number; idx: number; sector: number; lap: number; off: boolean; done: number }
 export function startState(): CarState {
   const p = PATH[0];
-  return { x: p.x - 14, y: p.y, h: START_H, v: 0, idx: 0, sector: 0, lap: 0, off: false, done: 0 };
+  return { x: p.x - 14, y: p.y, h: START_H, m: START_H, v: 0, idx: 0, sector: 0, lap: 0, off: false, done: 0 };
 }
 const ACC = 150, VMAX = 230, VMAX_OFF = 75, BRAKE = 380, DRAG = 0.35;
 
@@ -76,19 +86,26 @@ function nearest(s: CarState): { i: number; d2: number } {
 }
 
 /** Ein Schritt (1/60 s). tick = laufende Nummer, für die Zielzeit. */
-export function step(s: CarState, c: number, tick: number) {
+export function step(s: CarState, c: number, tick: number, belag: Belag = 'trocken') {
+  const b = BELAG[belag] ?? BELAG.trocken;
   if (s.done) return;
   const steer = (c % 3) - 1, brake = c >= 3;
   // Lenken: erst ab etwas Tempo, bei vollem Tempo etwas träger
   const turn = s.v < 8 ? 0 : s.v < 40 ? 4 : s.v < 150 ? 9 : 8;
   s.h = (((s.h + steer * turn) % STEPS) + STEPS) % STEPS;
+  // Fahrtrichtung kommt der Lenkung nach (auf trockener Straße sofort)
+  if (b.slide >= STEPS) s.m = s.h;
+  else {
+    const diff = ((s.h - s.m + STEPS + STEPS / 2) % STEPS) - STEPS / 2;
+    s.m = (((s.m + Math.max(-b.slide, Math.min(b.slide, diff))) % STEPS) + STEPS) % STEPS;
+  }
   const vmax = s.off ? VMAX_OFF : VMAX;
-  if (brake) s.v = Math.max(0, s.v - BRAKE * DT);
-  else s.v += ACC * DT;
+  if (brake) s.v = Math.max(0, s.v - BRAKE * b.brake * DT);
+  else s.v += ACC * b.acc * DT;
   s.v -= s.v * DRAG * DT;
   if (s.v > vmax) s.v = Math.max(vmax, s.v - 400 * DT);
-  s.x += COS[s.h] * s.v * DT;
-  s.y += SIN[s.h] * s.v * DT;
+  s.x += COS[s.m] * s.v * DT;
+  s.y += SIN[s.m] * s.v * DT;
   // Rand der Welt: abprallen und bremsen
   if (s.x < 6 || s.x > TRACK_W - 6 || s.y < 6 || s.y > TRACK_H - 6) {
     s.x = Math.max(6, Math.min(TRACK_W - 6, s.x)); s.y = Math.max(6, Math.min(TRACK_H - 6, s.y));
@@ -113,7 +130,7 @@ export function pack(codes: number[]): Runs {
   return out;
 }
 /** Eine Fahrt nachrechnen: Zielzeit in Ticks (0 = nicht angekommen). positions = jedes 2. Bild für den Geist. */
-export function replay(runs: Runs, positions?: { x: number; y: number; h: number }[]): number {
+export function replay(runs: Runs, positions?: { x: number; y: number; h: number }[], belag: Belag = 'trocken'): number {
   const s = startState();
   let tick = 0;
   for (const [c, n] of runs) {
@@ -121,7 +138,7 @@ export function replay(runs: Runs, positions?: { x: number; y: number; h: number
     for (let k = 0; k < n; k++) {
       tick++;
       if (tick > MAX_TICKS) return 0;
-      step(s, c, tick);
+      step(s, c, tick, belag);
       if (positions && tick % 2 === 0) positions.push({ x: s.x, y: s.y, h: s.h });
       if (s.done) return s.done;
     }
@@ -136,25 +153,31 @@ const WIRT: Record<WirtSkill, { vmax: number; look: number; corner: number }> = 
   mittel: { vmax: 185, look: 8, corner: 135 },
   schwer: { vmax: 230, look: 9, corner: 165 },
 };
-export function wirtFahrt(skill: WirtSkill): Runs {
+const MAXLAG = 12;
+export function wirtFahrt(skill: WirtSkill, belag: Belag = 'trocken'): Runs {
   const w = WIRT[skill];
+  // Bei Nässe und Glätte fährt auch der Wirt vorsichtiger
+  const vorsicht = belag === 'glatt' ? 0.75 : belag === 'nass' ? 0.9 : 1;
   const s = startState();
   const codes: number[] = [];
   for (let tick = 1; tick <= MAX_TICKS && !s.done; tick++) {
     const t = PATH[(s.idx + w.look) % NP];
     const dx = t.x - s.x, dy = t.y - s.y;
     // Kreuzprodukt: liegt das Ziel links oder rechts der Fahrtrichtung?
-    const cross = COS[s.h] * dy - SIN[s.h] * dx;
-    const dot = COS[s.h] * dx + SIN[s.h] * dy;
+    const cross = COS[s.m] * dy - SIN[s.m] * dx;
+    const dot = COS[s.m] * dx + SIN[s.m] * dy;
     const len = Math.sqrt(dx * dx + dy * dy) || 1;
     const sin = cross / len;
-    const steer: -1 | 0 | 1 = sin > 0.06 ? 1 : sin < -0.06 ? -1 : 0;
+    let steer: -1 | 0 | 1 = sin > 0.06 ? 1 : sin < -0.06 ? -1 : 0;
+    // Beim Rutschen nicht weiter einlenken, als die Fahrtrichtung hinterherkommt
+    const lag = ((s.h - s.m + STEPS + STEPS / 2) % STEPS) - STEPS / 2;
+    if (steer * lag > MAXLAG) steer = 0;
     // Vor Kurven vom Gas (Bremse), sonst bis zum eigenen Höchsttempo
     const sharp = dot / len < 0.85;
-    const brake = s.v > w.vmax || (sharp && s.v > w.corner);
+    const brake = s.v > w.vmax * vorsicht || (sharp && s.v > w.corner * vorsicht);
     const c = code(steer, brake);
     codes.push(c);
-    step(s, c, tick);
+    step(s, c, tick, belag);
   }
   return pack(codes);
 }
