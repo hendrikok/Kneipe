@@ -35,7 +35,7 @@ function renderWrite(app: HTMLElement, back: () => void) {
     const k = KIND[kind];
     keepScroll(app, 'support');
     app.innerHTML = `<div class="screen">${WALL}<div class="card stack support">
-      <h2>💬 Hilfe & Vorschläge</h2>
+      <h2>Hilfe & Vorschläge</h2>
       <div class="tabs">${(Object.keys(KIND) as SupportKind[]).map((x) =>
         `<button class="btn small ${x === kind ? 'primary' : 'ghost'}" data-kind="${x}" type="button">${KIND[x].icon} ${KIND[x].name}</button>`).join('')}</div>
       <p class="muted" style="margin-bottom:0">${esc(k.intro)}</p>
@@ -44,7 +44,7 @@ function renderWrite(app: HTMLElement, back: () => void) {
       <button class="btn primary" id="ssend" type="button">${k.icon} ${k.name === 'Hilfe' ? 'Hilfe anfragen' : 'Vorschlag schicken'}</button>
       <p class="footnote" style="margin-bottom:0">🔒 Deine Nachricht geht direkt an den Betreiber – nur er kann sie lesen, sonst niemand. Seine Antwort erscheint unten bei deinen Nachrichten – du bekommst einen Hinweis.</p>
       <button class="btn ghost" id="back" type="button">← Zurück</button></div>
-      ${mine.length ? `<div class="card stack support"><h3>📬 Deine Nachrichten</h3><ul class="slist">${mine.map((m) => `<li class="${m.fresh ? 'unread' : ''}">
+      ${mine.length ? `<div class="card stack support"><h3>Deine Nachrichten</h3><ul class="slist">${mine.map((m) => `<li class="${m.fresh ? 'unread' : ''}">
         <div class="shead"><span class="tag ${m.kind}">${KIND[m.kind].icon} ${KIND[m.kind].name}</span><small>${when(m.at)}</small>${m.fresh ? '<span class="tag snew">Neue Antwort</span>' : ''}</div>
         <div class="stxt">${esc(m.text)}</div>
         ${m.reply ? `<div class="sreply"><b>🍺 Antwort vom Wirt</b> <small>${when(m.reply.at)}</small><div class="stxt">${esc(m.reply.text)}</div></div>` : '<small class="muted">Noch keine Antwort.</small>'}</li>`).join('')}</ul></div>` : ''}</div>`;
@@ -96,7 +96,7 @@ function renderInbox(app: HTMLElement, back: () => void) {
       `<button class="btn small ${f === filter ? 'primary' : 'ghost'}" data-f="${f}" type="button">${label}${n ? ` <span class="cbadge">${n}</span>` : ''}</button>`;
     keepScroll(app, 'inbox');
     app.innerHTML = `<div class="screen">${WALL}<div class="card stack support">
-      <h2>📥 Postfach <span class="tag">nur du</span></h2>
+      <h2>Postfach <span class="tag">nur du</span></h2>
       <div class="tabs">${tab('alle', 'Alle', box?.unread ?? 0)}${tab('hilfe', '🆘 Hilfe', count('hilfe'))}${tab('vorschlag', '💡 Vorschläge', count('vorschlag'))}</div>
       ${!box ? '<p class="muted">Lade…</p>' : !list.length ? '<p class="muted" style="margin-bottom:0">Noch keine Nachrichten. Sobald jemand unter „💬 Hilfe & Vorschläge“ schreibt, landet es hier.</p>'
         : `<ul class="slist">${list.map((m) => `<li class="${m.read ? '' : 'unread'}">

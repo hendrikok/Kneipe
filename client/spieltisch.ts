@@ -185,7 +185,7 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
       <p class="footnote">Gespielt wird um Korken – Spielgeld ohne echten Wert. Prost mit Verstand. 🍺</p>`;
     } else if (view === 'online') {
       body = `${logo(true)}
-      <div class="card stack"><h2>🍻 Online spielen</h2>
+      <div class="card stack"><h2>Online spielen</h2>
         ${a ? `<div class="acctbar">${avatarHtml(a.name, a.avatar, 'small')}<div class="who"><b>${esc(a.name)}</b></div>${korkenPill(a)}</div>` : ''}
         <p class="muted small-note" style="margin:0">Tisch aufmachen und Freunde oder den Stammtisch einladen – per Code, Link oder QR-Code (${esc(M.online)}). Läuft ein Spiel schon, kannst du zuschauen und wetten.</p>
         ${game === 'werbinich' ? '' : `<div class="setting"><span>Einsatz (Korken)</span>${stakeSeg()}</div>`}
@@ -200,7 +200,7 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
         <button class="btn ghost" data-view="menu" type="button">← Zurück</button></div>`;
     } else if (view === 'solo') {
       const many = game === 'maexchen' || game === 'kegeln';
-      body = `<div class="card stack"><h2>🤖 Solo gegen Bots</h2>
+      body = `<div class="card stack"><h2>Solo gegen Bots</h2>
         <p class="muted" style="margin:0;font-size:14px">${esc(M.solo)}</p>
         ${many ? `<div class="setting"><div><b>Bots</b><small>Wie viele sitzen mit am Tisch</small></div>${stepper('bots', Math.min(setup.bots, maxBots), 1, maxBots)}</div>` : ''}
         <div><label class="field">Stärke der Bots</label>${segmented('skill', SKILLS, setup.skill)}</div>
@@ -210,7 +210,7 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
         <button class="btn primary" data-new="${game === 'dart' ? 'bot' : 'solo'}" type="button">Spiel starten</button>
         <button class="btn ghost" data-view="menu" type="button">← Zurück</button></div>`;
     } else {
-      body = `<div class="card rules"><h2>📜 Regeln: ${GAME_TITLE[game]}</h2>${M.rules}
+      body = `<div class="card rules"><h2>Regeln: ${GAME_TITLE[game]}</h2>${M.rules}
         <button class="btn ghost" data-view="menu" type="button" style="margin-top:14px">← Zurück</button></div>`;
     }
     app.innerHTML = `<div class="screen">${WALL}${body}</div>`;
@@ -386,7 +386,7 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
         <div class="ttags">${t.solo ? `<span class="tag">${t.players.some((p) => p.bot) ? 'gegen Bots' : 'allein'}</span>` : `<span class="tag">Tisch ${esc(t.code)}</span>`}${(t.game === 'dart' || t.game === 'kegeln') && t.dTempo ? `<span class="tag">${DART_TEMPO.find((x) => x.value === t.dTempo)!.label}</span>` : ''}${t.stake ? `<span class="tag">Einsatz ${fmtKorken(t.stake)}</span>` : ''}${t.pot ? `<span class="tag">Topf ${fmtKorken(t.pot)}</span>` : ''}${t.watching ? '<span class="tag">👀 Du schaust zu</span>' : ''}${t.watchers ? `<span class="tag" title="Zuschauer">👀 ${t.watchers}</span>` : ''}
           ${t.phase === 'play' && left !== null ? `<span class="tag tclock" id="clock">⏱ ${left} s</span>` : ''}</div>
         ${playersHtml()}</div>
-      ${t.phase === 'lobby' && t.tourney ? `<div class="card stack center"><h2 style="margin:0">🏆 ${esc(t.tourney)}</h2>
+      ${t.phase === 'lobby' && t.tourney ? `<div class="card stack center"><h2 style="margin:0">${esc(t.tourney)}</h2>
           <p style="margin:0">${t.watching ? 'Du schaust zu. Das Spiel beginnt, sobald beide Spieler da sind.' : t.players.length < 2 ? 'Du bist da – jetzt fehlt nur noch dein Gegner. Sobald er sich hinsetzt, geht es los.' : 'Gleich geht es los …'}</p>
           <p class="muted small-note" style="margin:0">Wer nach 5 Minuten nicht da ist, verliert kampflos.</p></div>`
       : t.phase === 'lobby' ? `<div class="card stack"><label class="field center">Tisch-Code</label><div class="roomcode tcode">${esc(t.code)}</div>
@@ -394,15 +394,15 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
           <div class="row"><button class="btn small" id="tshare" type="button">🔗 Link teilen</button><button class="btn small ghost" id="tqrbtn" type="button">📱 QR-Code</button></div>
           ${tableQr(t.code)}
           ${host ? `<div class="setting"><span>Sichtbar</span>${segmented('tpub', [{ value: 'an', label: 'Öffentlich' }, { value: 'aus', label: 'Privat' }], t.isPublic ? 'an' : 'aus')}</div>` : ''}</div>
-        <div class="card stack"><h3>📣 Leute an den Tisch holen</h3>
+        <div class="card stack"><h3>Leute an den Tisch holen</h3>
           <button class="btn" id="invtisch" type="button" ${a?.tisch ? '' : 'disabled'}>📣 Ganzen Stammtisch einladen${a?.tisch ? '' : '<small>Du sitzt an keinem Stammtisch</small>'}</button>
-          <h3 style="margin:4px 0 0">👥 Freunde einladen</h3>
+          <h3 style="margin:4px 0 0">Freunde einladen</h3>
           <div id="friendinv">${friends.length ? `<ul class="flist">${friends.map((f) => friendRow(f, t.players.some((p) => p.id === f.id) ? '<span class="tag">am Tisch</span>'
             : `<button class="btn small ${f.online ? 'primary' : 'ghost'}" data-inv="${f.id}" data-name="${esc(f.name)}" data-on="${f.online ? 1 : 0}" type="button" title="${f.online ? 'Einladung schicken' : 'Offline – die Einladung wartet im Einladungen-Ordner'}">Einladen</button>`)).join('')}</ul>
             <p class="muted small-note" style="margin:0">Auch wer offline ist, findet die Einladung später unter 📨 Einladungen (und bekommt eine Mitteilung aufs Handy, wenn eingeschaltet).</p>` : '<p class="muted small-note" style="margin:0">Noch keine Freunde – unter 👥 in der Kneipe kannst du welche anfragen.</p>'}</div>
           ${host ? `${game === 'werbinich' ? '<p class="muted small-note center" style="margin:0">Ohne Bots – holt Leute an den Tisch (2 bis 8).</p>' : `<div class="setting"><span>Bot dazu</span>${segmented('addbot', SKILLS, '')}</div>`}
             <button class="btn primary" id="start" type="button" ${t.players.length < 2 ? 'disabled' : ''}>▶️ Starten</button>` : `<p class="center muted" style="margin:0">${esc(nameOf(t.host))} startet das Spiel.</p>`}</div>`
-        : t.phase === 'over' ? `<div class="card stack center">${talkHtml()}<h2 style="margin:0">${winner ? `🏆 ${esc(winner.name)} gewinnt!` : 'Spiel vorbei'}</h2>
+        : t.phase === 'over' ? `<div class="card stack center">${talkHtml()}<h2 style="margin:0">${winner ? `${esc(winner.name)} gewinnt!` : 'Spiel vorbei'}</h2>
           ${winner?.id === me() && t.pot ? `<p style="margin:0">Der Topf gehört dir: <b>+${fmtKorken(t.pot)}</b></p>` : ''}
           ${t.game === 'dart' && t.mode === 'uhr' ? `<p style="margin:0">${t.players[0]?.darts ?? 0} Pfeile</p>` : ''}
           ${t.game === 'dart' ? dartHtml() : ''}
@@ -412,7 +412,7 @@ export function renderTableGame(app: HTMLElement, game: TableGame, act: TableAct
           ${t.solo && lastOpts ? '<button class="btn primary" id="again" type="button">🔁 Nochmal</button>' : ''}
           ${t.tourney && act.turnier ? '<button class="btn primary" id="toturnier" type="button">🏆 Zum Turnierbaum</button>' : ''}</div>`
           : `<div class="card stack">${talkHtml()}${t.game === 'maexchen' ? maexHtml() : t.game === 'billard' ? billHtml() : t.game === 'kegeln' ? kegelHtml() : t.game === 'werbinich' ? werHtml(t, me(), nameOf, wd) : dartHtml()}</div>`}
-      <div class="card stack"><h3>📜 Verlauf</h3><ul class="tlog">${t.log.slice().reverse().map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
+      <div class="card stack"><h3>Verlauf</h3><ul class="tlog">${t.log.slice().reverse().map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
         <button class="btn ghost" id="leave" type="button">${t.watching ? '👀 Zuschauen beenden' : t.phase === 'play' && !t.players.find((p) => p.id === me())?.lives && t.game === 'maexchen' ?'🚪 Tisch verlassen' : t.phase === 'play' ? '🏳️ Aufgeben und gehen' : '🚪 Tisch verlassen'}</button></div></div>`;
     wireTable();
     if (t.game === 'dart') paintBoard();

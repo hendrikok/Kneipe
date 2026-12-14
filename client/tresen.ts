@@ -89,19 +89,19 @@ export function renderTresen(app: HTMLElement, back: () => void): () => void {
     const lvl = (id: string) => v!.up[id] ?? 0;
     const aus = lvl('aushilfe');
     app.innerHTML = `<div class="screen">${WALL}
-      <div class="card stack"><div class="hrow"><h2 style="margin:0">🍺 Zapfmeister</h2>${korkenPill(a)}</div>
+      <div class="card stack"><div class="hrow"><h2 style="margin:0">Zapfmeister</h2>${korkenPill(a)}</div>
         <p class="muted" style="margin:0">Zapf für deine Stammgäste und kassier Trinkgeld. Bessere Biere, mehr Trinkgeld – und neue Stammgäste zahlen besser.</p></div>
       ${zapf}
-      ${aus ? `<div class="card stack"><h3>🧑‍🍳 Aushilfe</h3><p style="margin:0">Zapft ${fmtKorken(AUSHILFE_PER_HOUR[aus])} pro Stunde, auch wenn du nicht da bist (höchstens ${AUSHILFE_MAX_H} Stunden, dann abholen).</p>
+      ${aus ? `<div class="card stack"><h3>Aushilfe</h3><p style="margin:0">Zapft ${fmtKorken(AUSHILFE_PER_HOUR[aus])} pro Stunde, auch wenn du nicht da bist (höchstens ${AUSHILFE_MAX_H} Stunden, dann abholen).</p>
         <button class="btn" id="collect" type="button" ${v.pending ? '' : 'disabled'}>💰 Abholen: ${fmtKorken(v.pending)}</button></div>` : ''}
-      <div class="card stack"><h3>👥 Stammgäste</h3><div class="shoplist">${GUESTS.map((x) => {
+      <div class="card stack"><h3>Stammgäste</h3><div class="shoplist">${GUESTS.map((x) => {
         const have = v!.guests.includes(x.id);
         if (x.keller && !have) return `<div class="shopitem"><span class="sicon">❓</span><div class="sbody"><b>Verschollener Stammgast</b><small>${esc(x.keller)}</small></div><div class="sbuy"><span class="tag">🔦 im Keller suchen</span></div></div>`;
         return `<div class="shopitem ${have ? 'have' : ''}"><span class="sicon">${x.icon}</span><div class="sbody"><b>${esc(x.name)}</b><small>${esc(x.text)}</small>
           <small class="muted">Trinkt ${x.drinks.map((d) => DRINK_NAME[d]).join(', ')} · bis ${x.tip} Korken Trinkgeld${x.picky ? ' · wählerisch' : ''}</small></div>
           <div class="sbuy">${have ? '<span class="tag">Stammgast ✓</span>' : x.keller ? '<span class="tag">🔦 im Keller verschollen</span>' : `<button class="btn small primary" data-guest="${x.id}" type="button" ${a.korken < x.price ? 'disabled' : ''}>Holen · ${fmtKorken(x.price)}</button>`}</div></div>`;
       }).join('')}</div></div>
-      <div class="card stack"><h3>🔧 Upgrades</h3><div class="shoplist">${UPGRADES.map((u) => {
+      <div class="card stack"><h3>Upgrades</h3><div class="shoplist">${UPGRADES.map((u) => {
         const l = lvl(u.id);
         const nextL = u.levels[l];
         const now = l ? u.levels[l - 1].text : u.id === 'glaeser' ? `+${Math.round(TIP_BONUS[0] * 100)} % Trinkgeld` : u.id === 'aushilfe' ? 'Keine Aushilfe' : 'Standard-Hahn';

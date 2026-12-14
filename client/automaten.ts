@@ -327,7 +327,7 @@ export function renderBlackjack(app: HTMLElement, back: () => void): () => void 
     const cards = (cs: Card[], shown: number) => cs.map((c, i) => cardHtml(c, i >= shown ? 'deal' : '')).join('');
     const res = h?.done ? (h.payout! > h.bet ? 'win' : h.payout === h.bet ? 'push' : 'lose') : '';
     app.innerHTML = `<div class="screen">${WALL}
-      <div class="card stack"><div class="hrow"><h2 style="margin:0">🃏 Blackjack</h2>${korkenPill(a)}</div>
+      <div class="card stack"><div class="hrow"><h2 style="margin:0">Blackjack</h2>${korkenPill(a)}</div>
         <div class="felt bjtable">
           <div class="arc">BLACKJACK 3:2 · BANK ZIEHT BIS 16</div>
           <div class="bjrow dealer"><small>Bank${h ? ` · <b>${h.done ? dv!.total : handValue(h.dealer).total}</b>` : ''}</small><div class="cards">${h ? cards(h.dealer, shownD) + (h.done ? '' : cardHtml(null, shownD === 0 ? 'deal' : '')) : '<span class="pcard ghost"></span><span class="pcard ghost"></span>'}</div></div>
@@ -433,7 +433,7 @@ export function renderRoulette(app: HTMLElement, back: () => void): () => void {
     if (!a) return back();
     keepScroll(app, 'roulette');
     app.innerHTML = `<div class="screen wide">${WALL}
-      <div class="card stack"><div class="hrow"><h2 style="margin:0">🎡 Roulette</h2>${korkenPill(a)}</div>
+      <div class="card stack"><div class="hrow"><h2 style="margin:0">Roulette</h2>${korkenPill(a)}</div>
         <div class="rlayout">
           <div class="rwheelbox">
             <canvas id="rwheel" class="rwheel" width="300" height="300" aria-label="Roulette-Kessel"></canvas>
@@ -598,7 +598,7 @@ export function renderPferde(app: HTMLElement, back: () => void): () => void {
     keepScroll(app, 'pferde');
     const place = (i: number) => (race && !running ? race.order.indexOf(i) + 1 : 0);
     app.innerHTML = `<div class="screen">${WALL}
-      <div class="card stack"><div class="hrow"><h2 style="margin:0">🏇 Pferderennen</h2>${korkenPill(a)}</div>
+      <div class="card stack"><div class="hrow"><h2 style="margin:0">Pferderennen</h2>${korkenPill(a)}</div>
         <div class="track" id="track">${HORSES.map((h, i) => `<div class="lane ${i === horse ? 'mine' : ''}">
           <span class="lnum" style="background:${h.color}">${i + 1}</span>
           <span class="runner" data-h="${i}" style="--c:${h.color}"><span class="hemo">🏇</span></span>

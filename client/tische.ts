@@ -99,18 +99,18 @@ export function renderTische(app: HTMLElement, act: TischeActions): () => void {
         <div class="row"><button class="btn small ${myVote === 'ja' ? 'primary' : ''}" data-vote="ja" type="button">👍 Dafür</button><button class="btn small ${myVote === 'nein' ? 'primary' : ''}" data-vote="nein" type="button">👎 Dagegen</button></div></div>` : ''}
       <form class="cform" id="payin"><input id="payamount" class="text" type="number" min="1" step="1" inputmode="numeric" placeholder="Korken einzahlen"><button class="btn small primary" type="submit">💰 Einzahlen</button></form>
       <p class="muted small-note" style="margin:8px 2px 0">Du hast ${fmtKorken(currentAccount()?.korken ?? 0)}. Eingezahlt ist eingezahlt – zurückholen geht nicht. Ausgeben können der Wirt, die Ersatzwirte und die Kassenwarte; ab ${fmtKorken(VOTE_FROM)} stimmt der Stammtisch ab.</p>
-      ${owner ? `<h3>🧾 Ausgeben</h3><div class="kopts">
+      ${owner ? `<h3>Ausgeben</h3><div class="kopts">
         ${RUNDE_EACH.map((e) => opt({ kind: 'runde', each: e }, `🍻 Runde: je ${fmtKorken(e)}`, e * Math.max(1, online), `${online} online`, !online)).join('')}
         ${opt({ kind: 'freibier' }, '🍺 Freibier-Stunde', FREIBIER_PRICE, 'doppelte Korken in Leberschuss')}
         ${opt({ kind: 'platz' }, `🪑 ${SEATS_STEP} Plätze mehr`, SEATS_PRICE, `jetzt ${t.seats}`, t.seats >= SEATS_MAX)}
         ${opt({ kind: 'quiz' }, '🧠 Kneipenquiz-Startgeld', QUIZ_FEE, t.quiz ? 'angemeldet ✓' : 'diese Woche', t.quiz)}
       </div>
-      <h3>🚩 Wimpel</h3>
+      <h3>Wimpel</h3>
       <div class="wpick">${WIMPEL_COLORS.map((c) => `<button class="wcol ${c === wc ? 'on' : ''}" data-wcol="${c}" style="background:${c}" type="button" aria-label="Farbe"></button>`).join('')}</div>
       ${t.color ? `<button class="btn" data-spend='${esc(JSON.stringify({ kind: 'wimpel', color: wc }))}' type="button">🚩 Wimpel-Farbe ändern<small>kostenlos</small></button>`
         : opt({ kind: 'wimpel', color: wc }, '🚩 Stammtisch-Wimpel kaufen', shopItem('wimpel')!.price, 'Farbe am Schild + exklusive Zeichen')}
       ` : ''}
-      <h3>📒 Kassenbuch</h3>
+      <h3>Kassenbuch</h3>
       ${t.buch.length ? `<ul class="buch">${t.buch.map((b) => `<li><span>${new Date(b.at).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}</span><span><b>${esc(b.name)}</b> ${esc(b.text)}</span><b class="${b.amount < 0 ? 'neg' : 'pos'}">${b.amount > 0 ? '+' : '−'}${fmtKorken(Math.abs(b.amount))}</b></li>`).join('')}</ul>` : '<p class="muted" style="margin:0">Noch nichts gebucht.</p>'}`;
   };
 
@@ -122,19 +122,19 @@ export function renderTische(app: HTMLElement, act: TischeActions): () => void {
     const other = (o: FehdeView['other']) => tischChip(o).trim() || `${esc(o.icon)} ${esc(o.name)}`;
     if (f?.state === 'laeuft') {
       const lead = f.mine > f.theirs ? 'Ihr führt!' : f.mine < f.theirs ? 'Ihr liegt hinten – ran an die Spiele!' : 'Gleichstand.';
-      return `<h3>⚔️ Fehde gegen ${other(f.other)}</h3>
+      return `<h3>Fehde gegen ${other(f.other)}</h3>
         <div class="fscore"><div><span>${esc(t.icon)}</span><b>${f.mine}</b><small>${esc(t.name)}</small></div><span class="fvs">:</span><div><span>${esc(f.other.icon)}</span><b>${f.theirs}</b><small>${esc(f.other.name)}</small></div></div>
         <p class="center" style="margin:0">${lead} Noch ${left(f.end)} · im Topf ${fmtKorken(f.stake * 2)}</p>${rules}`;
     }
-    if (f && !f.ours) return `<h3>⚔️ ${other(f.other)} sagt euch die Fehde an!</h3>
+    if (f && !f.ours) return `<h3>${other(f.other)} sagt euch die Fehde an!</h3>
         <p style="margin:0">${f.hours} Stunden, je ${fmtKorken(f.stake)} Einsatz aus der Kasse (ihr habt ${fmtKorken(t.kasse)}). Antwort bis ${left(f.created + FEHDE_OFFER_MS)}.</p>
         ${owner ? `<div class="row"><button class="btn primary" data-fehde="ja" type="button" ${t.kasse < f.stake ? 'disabled' : ''}>⚔️ Annehmen</button><button class="btn ghost" data-fehde="nein" type="button">🏳️ Ablehnen</button></div>` : '<p class="muted" style="margin:0">Euer Wirt oder ein Ersatzwirt entscheidet.</p>'}${rules}`;
-    if (f) return `<h3>⚔️ Fehde angesagt</h3>
+    if (f) return `<h3>Fehde angesagt</h3>
         <p style="margin:0">Ihr habt ${other(f.other)} herausgefordert: ${f.hours} Stunden, je ${fmtKorken(f.stake)}. Deren Wirt hat noch ${left(f.created + FEHDE_OFFER_MS)} Zeit. Lehnen sie ab oder antworten nicht, ist euer Einsatz wieder da.</p>
         ${owner ? '<button class="btn ghost" id="fehdeback" type="button">🏳️ Zurückziehen</button>' : ''}${rules}`;
-    if (!owner) return `<h3>⚔️ Fehde</h3><p style="margin:0">Gerade keine Fehde. Der Wirt oder ein Ersatzwirt kann einem anderen Stammtisch eine ansagen.</p>${rules}`;
-    if (!t.fehdeZiele.length) return `<h3>⚔️ Fehde</h3><p class="muted" style="margin:0">Gerade ist kein anderer Stammtisch frei für eine Fehde.</p>${rules}`;
-    return `<h3>⚔️ Fehde ansagen</h3>
+    if (!owner) return `<h3>Fehde</h3><p style="margin:0">Gerade keine Fehde. Der Wirt oder ein Ersatzwirt kann einem anderen Stammtisch eine ansagen.</p>${rules}`;
+    if (!t.fehdeZiele.length) return `<h3>Fehde</h3><p class="muted" style="margin:0">Gerade ist kein anderer Stammtisch frei für eine Fehde.</p>${rules}`;
+    return `<h3>Fehde ansagen</h3>
       <form class="stack" id="fehdeform">
         <label class="field" for="fgegner">Gegen</label><select id="fgegner" class="text">${t.fehdeZiele.map((x) => `<option value="${x.id}">${esc(x.icon)} ${esc(x.name)}</option>`).join('')}</select>
         <label class="field" for="fstake">Einsatz je Stammtisch</label><select id="fstake" class="text">${FEHDE_STAKES.map((n) => `<option value="${n}" ${n > t.kasse ? 'disabled' : ''}>${fmtKorken(n)}</option>`).join('')}</select>
@@ -166,8 +166,8 @@ export function renderTische(app: HTMLElement, act: TischeActions): () => void {
   const memberView = (t: TischDetail) => {
     const owner = tischCan(t.myRole, 'anfragen');
     const isWirt = t.myRole === 'wirt';
-    return `${owner && t.requests.length ? `<h3>📨 Beitrittsanfragen</h3><ul class="flist">${t.requests.map((f) => friendRow(f, `<button class="btn small primary" data-accept="${f.id}" type="button">Aufnehmen</button><button class="btn small ghost" data-decline="${f.id}" type="button" aria-label="Ablehnen">✕</button>`)).join('')}</ul>` : ''}
-      <h3>👥 Am Stammtisch</h3>
+    return `${owner && t.requests.length ? `<h3>Beitrittsanfragen</h3><ul class="flist">${t.requests.map((f) => friendRow(f, `<button class="btn small primary" data-accept="${f.id}" type="button">Aufnehmen</button><button class="btn small ghost" data-decline="${f.id}" type="button" aria-label="Ablehnen">✕</button>`)).join('')}</ul>` : ''}
+      <h3>Am Stammtisch</h3>
       <ul class="flist tmembers">${t.members.map((f) => friendRow({ ...f, tisch: null }, `${f.id === me() ? '<span class="tag">Du</span>' : ''}${isWirt && f.id !== me() ? roleSelect(t, f.id, f.role) : roleTag(f.role)}${f.id !== me() && tischCanKick(t.myRole, f.role) ? `<button class="btn small ghost" data-kick="${f.id}" data-name="${esc(f.name)}" type="button" aria-label="Rausnehmen">✕</button>` : ''}`)).join('')}</ul>
       <details class="roles"><summary>📜 Ämter am Stammtisch</summary><ul>${TISCH_ROLE_ORDER.map((r) => `<li><b>${TISCH_ROLES[r].icon} ${TISCH_ROLES[r].name}</b>${TISCH_ROLES[r].max && r !== 'wirt' ? ` <small>(bis ${TISCH_ROLES[r].max})</small>` : ''}<span>${esc(TISCH_ROLES[r].text)}</span></li>`).join('')}</ul></details>
       ${isWirt ? `<p class="muted small-note">Als Wirt vergibst du die Ämter über das Feld neben jedem Namen. Gehst du, wird ${t.members.length > 1 ? 'der erste Ersatzwirt (oder wer am längsten dabei ist)' : 'niemand'} neuer Wirt${t.members.length > 1 ? '' : ' – der Stammtisch wird dann aufgelöst'}.</p>` : ''}`;
@@ -205,16 +205,16 @@ export function renderTische(app: HTMLElement, act: TischeActions): () => void {
         <button class="btn ghost" id="back" type="button">← Zur Kneipe</button></div>`;
     } else {
       const list = v.list.filter((x) => !filter || x.name.toLocaleLowerCase('de').includes(filter.toLocaleLowerCase('de')));
-      body = `<div class="card stack"><h2>🍻 Stammtische</h2>
+      body = `<div class="card stack"><h2>Stammtische</h2>
         <p class="muted" style="margin:0">Ein Stammtisch ist deine feste Runde in der Kneipe: eigener Chat, Spieleinladungen an alle und gemeinsame Punkte für die Stammtisch-Rangliste. Du sitzt an höchstens einem.</p>
         ${v.pending ? `<div class="pending">⏳ Deine Anfrage an <b>${v.pending.icon} ${esc(v.pending.name)}</b> liegt beim Wirt.<button class="btn small ghost" id="cancel" type="button">Zurückziehen</button></div>` : ''}
       </div>
-      <form class="card stack" id="createform"><h3>➕ Stammtisch gründen</h3>
+      <form class="card stack" id="createform"><h3>Stammtisch gründen</h3>
         <input id="tname" class="text" maxlength="${TISCH_NAME_MAX}" placeholder="Name, z. B. Die Durstigen" autocomplete="off">
         <label class="field">Zeichen</label>${iconPicker(icon)}
         <p class="muted small-note" style="margin:0">Du bist dann der Wirt und bestätigst, wer dazukommt.</p>
         <button class="btn primary" type="submit">Gründen</button><div class="err"></div></form>
-      <div class="card stack"><h3>🔎 Einem Stammtisch beitreten</h3>
+      <div class="card stack"><h3>Einem Stammtisch beitreten</h3>
         ${v.list.length > 5 ? `<input id="tfilter" class="text" placeholder="Suchen…" value="${esc(filter)}" autocomplete="off">` : ''}
         ${list.length ? `<ul class="flist">${list.map((x) => `<li><span class="ticon small">${x.icon}</span><span class="fn"><b>${esc(x.name)}</b><small>${x.members} ${x.members === 1 ? 'Person' : 'Leute'} · ${x.points} Punkte · Wirt: ${esc(x.ownerName)}</small></span>
           ${x.requested ? '<span class="tag">Angefragt ✓</span>' : x.full ? '<span class="tag">Voll</span>' : `<button class="btn small primary" data-request="${x.id}" type="button">Anfragen</button>`}</li>`).join('')}</ul>`

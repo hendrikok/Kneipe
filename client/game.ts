@@ -493,7 +493,7 @@ export class GameScreen {
         <span>Ich</span><span class="planstep"><button class="btn small" data-adj="-1" type="button" aria-label="Einer weniger für mich">−</button><b data-mine>${sug}</b><button class="btn small" data-adj="1" type="button" aria-label="Einer mehr für mich">+</button></span>
         <span>· ${mateName} <b data-matecount>${sugMate}</b></span>
         <button class="btn ${team}" data-plan="own" type="button">✔ So trinken wir</button></div>` : '';
-    return `<div class="omerbox planbox"><h3>🍺 Wer trinkt eure ${n} ${sipWord(n)}?</h3>
+    return `<div class="omerbox planbox"><h3>Wer trinkt eure ${n} ${sipWord(n)}?</h3>
       <div class="planquick">
         <button class="btn ${team}" data-plan="me" type="button">🙋 Ich trinke ${n === 1 ? 'ihn' : 'alle'}</button>
         <button class="btn" data-plan="mate" type="button">👉 ${mateName} trinkt ${n === 1 ? 'ihn' : 'alle'}</button>
@@ -534,7 +534,7 @@ export class GameScreen {
         let body: string;
         if (myTeam && ask.includes(myTeam)) {
           const victim = otherTeam(myTeam);
-          body = `<div class="omerbox"><h3>🛑 Omern?</h3>
+          body = `<div class="omerbox"><h3>Omern?</h3>
             <p>Geht nur <b>einmal pro Spiel</b>: Team ${TEAM_NAME[victim]} darf dann diese Runde nicht trinken – ${s.owed[victim]} ${sipWord(s.owed[victim])} verfallen.</p>
             <div class="row"><button class="btn ${myTeam}" data-omer="1" type="button">🛑 Omern!</button><button class="btn" data-omer="0" type="button">Nicht omern</button></div></div>`;
         } else body = `<p class="center muted omerwait">${esc(this.omerWaitText(s))}</p>`;

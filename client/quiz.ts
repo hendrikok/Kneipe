@@ -67,16 +67,16 @@ export function renderQuiz(app: HTMLElement, back: () => void, toTische: () => v
     }
     const pot = v.pot;
     app.innerHTML = `<div class="screen">${WALL}
-      <div class="card stack"><div class="hrow"><h2 style="margin:0">🧠 Kneipenquiz</h2>${korkenPill(a)}</div>
+      <div class="card stack"><div class="hrow"><h2 style="margin:0">Kneipenquiz</h2>${korkenPill(a)}</div>
         <p class="muted" style="margin:0">Jede Woche im Hinterzimmer – Stammtische spielen gegeneinander. Abrechnung ${esc(ends(v.endsAt))} Uhr.</p>
         <div class="statgrid tstats"><div><b>${kk(pot)}</b><small>Korken im Topf</small></div><div><b>${v.teams.length}</b><small>Stammtische</small></div><div><b>${QUIZ_POINTS[0]}</b><small>Punkte für Platz 1</small></div></div></div>
       ${main}
-      <div class="card stack"><h3>🏆 Stammtische diese Woche</h3>
+      <div class="card stack"><h3>Stammtische diese Woche</h3>
         ${v.teams.length ? `<ol class="qteams">${v.teams.map((t, i) => `<li class="${a.tisch?.id === t.id ? 'me' : ''}"><span>${t.icon} ${esc(t.name)}</span><small>${t.players} gespielt</small><b>${t.score}</b>${i < 3 ? `<small class="muted">≈ ${fmtKorken(Math.floor(pot * QUIZ_SHARE[i]))}</small>` : ''}</li>`).join('')}</ol>`
           : '<p class="muted" style="margin:0">Noch kein Stammtisch angemeldet.</p>'}
         <p class="muted small-note" style="margin:0">Topf: ${fmtKorken(QUIZ_FEE)} Startgeld pro Stammtisch + ${fmtKorken(QUIZ_HOUSE)} von der Kneipe. Platz 1–3 bekommen ${QUIZ_SHARE.map((x) => `${x * 100} %`).join(' / ')} in die Stammtisch-Kasse und ${QUIZ_POINTS.join(' / ')} Ranglisten-Punkte. Es zählen die besten ${QUIZ_BEST} Ergebnisse jedes Stammtischs.</p>
         ${a.tisch && !v.registered ? `<button class="btn" id="totische" type="button">💰 Zur Stammtisch-Kasse${tischCan(a.tisch.role, 'kasse') ? ' – anmelden' : ''}</button>` : ''}</div>
-      ${v.last ? `<div class="card stack"><h3>📜 Letzte Woche</h3>${v.last.rows.length ? `<ol class="qteams">${v.last.rows.map((r) => `<li><span>${r.icon} ${esc(r.name)}</span><b>${r.score}</b>${r.won ? `<small>+${fmtKorken(r.won)} · +${r.points} P.</small>` : ''}</li>`).join('')}</ol>` : '<p class="muted" style="margin:0">Kein Stammtisch hat gepunktet.</p>'}</div>` : ''}
+      ${v.last ? `<div class="card stack"><h3>Letzte Woche</h3>${v.last.rows.length ? `<ol class="qteams">${v.last.rows.map((r) => `<li><span>${r.icon} ${esc(r.name)}</span><b>${r.score}</b>${r.won ? `<small>+${fmtKorken(r.won)} · +${r.points} P.</small>` : ''}</li>`).join('')}</ol>` : '<p class="muted" style="margin:0">Kein Stammtisch hat gepunktet.</p>'}</div>` : ''}
       <div class="card stack"><button class="btn ghost" id="back" type="button">← Zur Kneipe</button></div></div>`;
     app.querySelector<HTMLButtonElement>('#back')!.onclick = () => { stop(); back(); };
     app.querySelector<HTMLButtonElement>('#totische')?.addEventListener('click', () => { stop(); toTische(); });

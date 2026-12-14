@@ -129,8 +129,11 @@ export function renderKneipe(app: HTMLElement, a: AccountView | null, act: Kneip
         ${a.klauOpen ? `<button class="btn klaualarm" data-go="klau" type="button">🚨 Du wurdest beklaut!<small>${a.klauOpen === 1 ? 'Ein Dieb' : `${a.klauOpen} Diebe`} – Schlägerei? Musst du nicht, geht aber 24 Stunden lang.</small></button>` : ''}
         <div class="korkbar"><span class="kpill" title="Deine Korken">${KK}<span data-korken>${numKorken(a.korken)}</span></span>${a.bonusReady ? `<button class="btn small primary" id="bonus" type="button">🎁 +${DAILY_BONUS} Tagesbonus</button>` : ''}<button class="btn small" data-go="shop" type="button">🛒 Korken-Shop</button><button class="btn small" data-go="klau" type="button">🦝 Klauen</button></div>${tischBtn}`
     : `<button class="btn" data-go="login" type="button">🔑 Anmelden / Konto erstellen<small>Ein Konto für die ganze Kneipe: Spiele, Freunde, Stammtische und Statistik</small></button>`;
+  // Leberschuss ist das Hauptspiel und bekommt die große Kachel; alles andere steht als Zeile darunter wie auf einer Getränkekarte.
   const spot = (s: Spot) => s.status === 'live'
-    ? `<button class="btn primary big spot" data-spot="${s.id}" type="button">${s.icon} ${esc(s.name)}<small>${esc(s.text)}</small></button>`
+    ? s.id === 'leberschuss'
+      ? `<button class="btn primary big spot" data-spot="${s.id}" type="button">${s.icon} ${esc(s.name)}<small>${esc(s.text)}</small></button>`
+      : `<button class="btn spot zeile" data-spot="${s.id}" type="button"><span class="zicon" aria-hidden="true">${s.icon}</span><span class="ztext"><b>${esc(s.name)}</b><small>${esc(s.text)}</small></span></button>`
     : `<button class="btn spot soon ${admin ? 'open' : ''}" data-spot="${s.id}" type="button" ${admin ? '' : 'aria-disabled="true"'}>
         <span class="sname">${s.icon} ${esc(s.name)}</span><span class="tag">${admin ? `🔧 ${s.progress ?? 0} %` : 'Bald verfügbar'}</span><small>${esc(s.text)}</small></button>`;
   keepScroll(app, 'kneipe');
@@ -143,7 +146,7 @@ export function renderKneipe(app: HTMLElement, a: AccountView | null, act: Kneip
     <div class="card stack pokerbox hidden" id="pokerspot"></div>
     <div class="card stack wantedcard hidden" id="wanted"></div>
     ${KATEGORIEN.map((k, i) => `<details class="card kat" data-kat="${k.id}" ${open.has(k.id) ? 'open' : ''}>
-      <summary><h3>${k.icon} ${esc(katName(k, i))}${k.name ? '' : ' <span class="tag">Name folgt</span>'}</h3><span class="katpeek" aria-hidden="true">${k.spots.map((s) => s.icon).join('')}</span><span class="katarrow" aria-hidden="true">▾</span></summary>
+      <summary><h3>${esc(katName(k, i))}${k.name ? '' : ' <span class="tag">Name folgt</span>'}</h3><span class="katpeek" aria-hidden="true">${k.spots.map((s) => s.icon).join('')}</span><span class="katarrow" aria-hidden="true">▾</span></summary>
       <div class="stack katbody">${k.spots.map(spot).join('')}</div>
     </details>`).join('')}
     <div class="card stack">
@@ -207,7 +210,7 @@ async function paintWanted(app: HTMLElement) {
   el.classList.toggle('hidden', !list.length);
   if (!list.length) return;
   const left = (until: number) => { const h = Math.max(0, Math.ceil((until - Date.now()) / 3600_000)); return h <= 1 ? 'noch unter 1 Std' : `noch ${h} Std`; };
-  el.innerHTML = `<h3>🎯 Meistgesucht</h3>
+  el.innerHTML = `<h3>Meistgesucht</h3>
     <ol class="wanted">${list.map((w) => `<li>${avatarHtml(w.name, w.avatar, 'small')}<span class="wname"><b>${esc(w.name)}</b><small>${w.thefts === 1 ? 'ein Diebstahl' : `${w.thefts} Diebstähle`} · ${left(w.until)}</small></span><span class="wpot">${fmtKorken(w.pot)}</span></li>`).join('')}</ol>
     <small class="muted">Wer mit einem Gesuchten spielt, kann ihn danach zur Schlägerei herausfordern – der Schnellste zuerst.</small>`;
 }

@@ -28,7 +28,7 @@ export function renderKeller(app: HTMLElement, back: () => void, tresen: () => v
     const gaeste = GUESTS.filter((g) => g.keller);
     const leer = v.lampe <= 0;
     app.innerHTML = `<div class="screen">${WALL}
-      <div class="card stack"><div class="hrow"><h2 style="margin:0">🔦 Keller</h2>${korkenPill(a)}</div>
+      <div class="card stack"><div class="hrow"><h2 style="margin:0">Keller</h2>${korkenPill(a)}</div>
         <p class="muted" style="margin:0">Jeden Tag ein anderer Raum. Leuchte mit der Taschenlampe in die Ecken: Korken, alte Fässer, Ratten – und manchmal ein verschollener Stammgast, der danach an deinem Tresen trinkt.</p></div>
       <div class="card stack">
         <div class="hrow"><h3 style="margin:0">${v.raum.icon} ${esc(v.raum.name)}</h3><span class="tag" title="Batterien">${'🔋'.repeat(v.lampe)}${'🪫'.repeat(KELLER_LAMPE - v.lampe)}</span></div>
@@ -40,14 +40,14 @@ export function renderKeller(app: HTMLElement, back: () => void, tresen: () => v
         </div>
         <p class="center ${leer ? '' : 'muted'}" style="margin:0">${leer ? '🪫 Batterien leer – morgen wartet ein neuer Raum.' : `Tipp auf eine Ecke, um hinzuleuchten · noch ${v.lampe} ${v.lampe === 1 ? 'Batterie' : 'Batterien'}`}</p>
       </div>
-      <div class="card stack zeitschrank"><h3 style="margin:0">🕰️ Der alte Schrank</h3>
+      <div class="card stack zeitschrank"><h3 style="margin:0">Der alte Schrank</h3>
         ${a.zeitmaschine
           ? `<p class="muted" style="margin:0">${a.zeit1985 ? 'Draußen ist 1985: Röhrenfernseher, Musikbox, Preise in D-Mark. Die Spiele laufen trotzdem wie immer.' : 'Hinter den Wintermänteln brummt die Zeitmaschine. Einmal rein, und die Kneipe sieht aus wie 1985.'}${a.ort && a.ort !== 'erde' ? ' <b>Zu sehen ist das nur auf der Erde.</b>' : ''}</p>
             <button class="btn primary" id="zeit" type="button">${a.zeit1985 ? '📱 Zurück in die Gegenwart' : '📼 Ab ins Jahr 1985'}</button>`
           : `<p class="muted" style="margin:0">Ganz hinten steht ein Schrank, der leise brummt. Der Hausmeister sagt, da drin ist eine Zeitmaschine ins Jahr 1985. Den Schlüssel rückt er nur gegen Korken raus.</p>
             <button class="btn primary" id="zeitkauf" type="button" ${a.korken < ZEITMASCHINE_PREIS ? 'disabled' : ''}>🗝️ Schlüssel kaufen · ${fmtKorken(ZEITMASCHINE_PREIS)}${a.korken < ZEITMASCHINE_PREIS ? `<small>Dir fehlen noch ${fmtKorken(ZEITMASCHINE_PREIS - a.korken)}</small>` : ''}</button>`}
       </div>
-      <div class="card stack"><h3 style="margin:0">🧭 Verschollene Stammgäste · ${v.found.length}/${gaeste.length}</h3>
+      <div class="card stack"><h3 style="margin:0">Verschollene Stammgäste · ${v.found.length}/${gaeste.length}</h3>
         <div class="shoplist">${gaeste.map((g) => v!.found.includes(g.id)
           ? `<div class="shopitem have"><span class="sicon">${g.icon}</span><div class="sbody"><b>${esc(g.name)}</b><small>${esc(g.text)}</small></div><div class="sbuy"><span class="tag">am Tresen ✓</span></div></div>`
           : `<div class="shopitem"><span class="sicon">❓</span><div class="sbody"><b>???</b><small>${esc(g.keller ?? '')}</small></div><div class="sbuy"><span class="tag">verschollen</span></div></div>`).join('')}</div>

@@ -63,7 +63,7 @@ export function renderWettbuero(app: HTMLElement, o: Opts): () => void {
     const count = (k: Filter) => (list ?? []).filter((m) => (k === 'alle' || m.kind === k) && m.result === null).length;
     const tab = (k: Filter, name: string) => `<button class="btn small ${filter === k ? 'primary' : 'ghost'}" type="button" data-filter="${k}">${name}${count(k) ? ` · ${count(k)}` : ''}</button>`;
     app.innerHTML = `<div class="screen">${WALL}
-      <div class="card stack"><div class="hrow"><h2 style="margin:0">🎟️ Wettbüro</h2>${korkenPill(a)}</div>
+      <div class="card stack"><div class="hrow"><h2 style="margin:0">Wettbüro</h2>${korkenPill(a)}</div>
         <p class="muted" style="margin:0">Hier wird auf alles gewettet, was gerade in der Kneipe läuft: Online-Spiele, Turniere und Stammtisch-Fehden.
           Wer richtig liegt, teilt sich den Topf (5 % an die Bank). Ohne Gegenwette gibt es den Einsatz zurück. Wer mitspielt, wettet nicht.</p>
         <div class="wamt"><span>Einsatz</span>${WETTE.stakes.map((n) => `<button class="btn small ${n === amount ? 'on' : ''}" data-wamt="${n}" type="button">${n}</button>`).join('')}</div>

@@ -33,7 +33,7 @@ function szene(v: BarView, edit: boolean): string {
 }
 
 function gaestebuch(v: BarView): string {
-  return `<div class="card stack"><h3 style="margin:0">📖 Gästebuch · ${v.besuche} ${v.besuche === 1 ? 'Prost' : 'Prosts'}</h3>
+  return `<div class="card stack"><h3 style="margin:0">Gästebuch · ${v.besuche} ${v.besuche === 1 ? 'Prost' : 'Prosts'}</h3>
     ${v.prost.length ? `<ul class="gbuch">${v.prost.map((p) => `<li><b>${esc(p.name)}</b> ${esc(PROST_SPRUECHE[p.spruch] ?? '🍻')}<small>${wann(p.at)}</small></li>`).join('')}</ul>`
       : `<p class="muted" style="margin:0">${v.mein ? 'Noch keiner da. Sag deinen Freunden Bescheid – jedes Prost bringt dir ' + fmtKorken(BAR_PROST_KORKEN) + '.' : 'Noch keiner hat hier angestoßen. Sei der Erste!'}</p>`}</div>`;
 }
@@ -74,32 +74,32 @@ export function renderMeineKneipe(app: HTMLElement, back: () => void): () => voi
       ? `<div class="shoplist">${liste.freunde.map((f) => `<div class="shopitem"><span class="sicon">${avatarHtml(f.wirt, f.avatar, 'small')}</span><div class="sbody"><b>${esc(f.name)}</b><small>Wirt: ${esc(f.wirt)}${f.online ? ' · 🟢 online' : ''}</small></div>
           <div class="sbuy"><button class="btn small primary" data-besuch="${f.id}" type="button">🚪 Reingehen</button></div></div>`).join('')}</div>`
       : '<p class="muted" style="margin:0">Noch hat keiner deiner Freunde eine eigene Kneipe.</p>';
-    const head = `<div class="card stack"><div class="hrow"><h2 style="margin:0">🏠 Eigene Kneipe</h2>${korkenPill(a)}</div>
+    const head = `<div class="card stack"><div class="hrow"><h2 style="margin:0">Eigene Kneipe</h2>${korkenPill(a)}</div>
       <p class="muted" style="margin:0">Deine eigene Zweigstelle: Name, Wandfarbe, Deko und Musik suchst du aus. Freunde können reinschauen und einmal am Tag anstoßen – jedes Prost bringt dir ${fmtKorken(BAR_PROST_KORKEN)}.</p></div>`;
     if (!m) {
       app.innerHTML = `<div class="screen">${WALL}${head}
-        <div class="card stack"><h3 style="margin:0">🔑 Kneipe eröffnen</h3>
+        <div class="card stack"><h3 style="margin:0">Kneipe eröffnen</h3>
           <label class="field"><span>Wie soll sie heißen?</span><input id="barname" maxlength="${BAR_NAME_MAX}" placeholder="z. B. Zum durstigen Korken" autocomplete="off"></label>
           <button class="btn primary big" id="eroeffnen" type="button" ${a.korken < BAR_PREIS ? 'disabled' : ''}>🏠 Eröffnen · ${fmtKorken(BAR_PREIS)}${a.korken < BAR_PREIS ? `<small>Dir fehlen noch ${fmtKorken(BAR_PREIS - a.korken)}</small>` : ''}</button></div>
-        <div class="card stack"><h3 style="margin:0">🍻 Kneipen deiner Freunde</h3>${freunde}</div>
+        <div class="card stack"><h3 style="margin:0">Kneipen deiner Freunde</h3>${freunde}</div>
         <div class="card stack"><button class="btn ghost" id="back" type="button">← Zur Kneipe</button></div></div>`;
     } else {
-      const wahl = platzWahl !== null ? `<div class="card stack platzwahl"><div class="hrow"><h3 style="margin:0">${platzWahl < BAR_PLAETZE / 2 ? '🖼️ Wandplatz' : '🪑 Bodenplatz'} ${platzWahl + 1}</h3><button class="btn small ghost" id="wahlzu" type="button">✕</button></div>
+      const wahl = platzWahl !== null ? `<div class="card stack platzwahl"><div class="hrow"><h3 style="margin:0">${platzWahl < BAR_PLAETZE / 2 ? 'Wandplatz' : 'Bodenplatz'} ${platzWahl + 1}</h3><button class="btn small ghost" id="wahlzu" type="button">✕</button></div>
           ${m.deko.length ? `<div class="dekowahl">${m.deko.map((id) => { const d = deko(id)!; return `<button class="btn ${m.plaetze[platzWahl!] === id ? 'primary' : ''}" data-stelle="${id}" type="button">${d.icon}<small>${esc(d.name)}</small></button>`; }).join('')}
             ${m.plaetze[platzWahl] ? '<button class="btn ghost" data-stelle="" type="button">🧹<small>Wegräumen</small></button>' : ''}</div>` : '<p class="muted" style="margin:0">Du hast noch keine Deko. Kauf unten welche!</p>'}</div>` : '';
       app.innerHTML = `<div class="screen">${WALL}${head}
         <div class="card stack">${szene(m, true)}<small class="muted center">Seit ${datum(m.seit)} geöffnet · Tipp auf einen Platz, um etwas hinzustellen.</small></div>
         ${wahl}
-        <div class="card stack"><h3 style="margin:0">🎨 Einrichten</h3>
+        <div class="card stack"><h3 style="margin:0">Einrichten</h3>
           <label class="field"><span>Name</span><span class="hrow" style="gap:8px"><input id="barname" maxlength="${BAR_NAME_MAX}" value="${esc(m.name)}" autocomplete="off"><button class="btn small" id="namesave" type="button">Speichern</button></span></label>
           <div><b>Wandfarbe</b><div class="wandwahl">${WAENDE.map((w) => `<button class="wfarbe ${w.id === m.wand ? 'on' : ''}" data-wand="${w.id}" type="button" style="--wa:${w.a};--wb:${w.b}" title="${esc(w.name)}"><span>${esc(w.name)}</span></button>`).join('')}</div></div>
           <label class="field"><span>🎵 Musik (Link zu einer Spotify-Playlist)</span><span class="hrow" style="gap:8px"><input id="barmusik" placeholder="https://open.spotify.com/playlist/…" value="${m.musik ? `https://open.spotify.com/playlist/${m.musik}` : ''}" autocomplete="off"><button class="btn small" id="musiksave" type="button">Speichern</button></span>
             <small class="muted">Freunde können die Musik deiner Kneipe mit einem Knopf abspielen.</small></label></div>
-        <div class="card stack"><h3 style="margin:0">🛒 Deko kaufen</h3>
+        <div class="card stack"><h3 style="margin:0">Deko kaufen</h3>
           <div class="shoplist">${DEKO.map((d) => { const hat = m.deko.includes(d.id); return `<div class="shopitem ${hat ? 'have' : ''}"><span class="sicon">${d.icon}</span><div class="sbody"><b>${esc(d.name)}</b></div>
             <div class="sbuy">${hat ? '<span class="tag">gekauft ✓</span>' : `<button class="btn small primary" data-kauf="${d.id}" type="button" ${a.korken < d.preis ? 'disabled' : ''}>${fmtKorken(d.preis)}</button>`}</div></div>`; }).join('')}</div></div>
         ${gaestebuch(m)}
-        <div class="card stack"><h3 style="margin:0">🍻 Kneipen deiner Freunde</h3>${freunde}</div>
+        <div class="card stack"><h3 style="margin:0">Kneipen deiner Freunde</h3>${freunde}</div>
         <div class="card stack"><button class="btn ghost" id="back" type="button">← Zur Kneipe</button></div></div>`;
     }
     app.querySelector<HTMLButtonElement>('#back')!.onclick = back;
@@ -133,11 +133,11 @@ export function renderMeineKneipe(app: HTMLElement, back: () => void): () => voi
 
   const drawBesuch = (v: BarView) => {
     app.innerHTML = `<div class="screen">${WALL}
-      <div class="card stack"><div class="hrow"><h2 style="margin:0">🚪 ${esc(v.name)}</h2></div>
+      <div class="card stack"><div class="hrow"><h2 style="margin:0">${esc(v.name)}</h2></div>
         <p class="muted hrow" style="margin:0;justify-content:flex-start;gap:8px">${avatarHtml(v.wirt, v.avatar, 'small')} Wirt: <b>${esc(v.wirt)}</b> · seit ${datum(v.seit)} geöffnet</p></div>
       <div class="card stack">${szene(v, false)}
         ${v.musik ? '<button class="btn" id="barmusik" type="button">🎵 Musik dieser Kneipe abspielen</button>' : ''}</div>
-      <div class="card stack"><h3 style="margin:0">🍻 Anstoßen</h3>
+      <div class="card stack"><h3 style="margin:0">Anstoßen</h3>
         ${v.prostHeute ? '<p class="muted" style="margin:0">Hier hast du heute schon angestoßen. Morgen wieder! 🍺</p>'
           : `<p class="muted" style="margin:0">Einmal am Tag – ${esc(v.wirt)} bekommt dafür ${fmtKorken(BAR_PROST_KORKEN)}.</p>
             <div class="sprueche">${PROST_SPRUECHE.map((s, i) => `<button class="btn small" data-spruch="${i}" type="button">${esc(s)}</button>`).join('')}</div>`}</div>

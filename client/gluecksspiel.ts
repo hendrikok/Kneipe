@@ -41,7 +41,7 @@ export function renderLotto(app: HTMLElement, back: () => void): () => void {
     const full = next.length >= LOTTO.perDraw;
     app.innerHTML = `<div class="screen">${WALL}
       <div class="card stack lotto">
-        <div class="hrow"><h2 style="margin:0">🎱 Kneipen-Lotto</h2>${korkenPill(a)}</div>
+        <div class="hrow"><h2 style="margin:0">Kneipen-Lotto</h2>${korkenPill(a)}</div>
         <div class="ljack"><small>Jackpot</small><b>${v ? fmtKorken(v.jackpot) : '…'}</b>
           <small>Ziehung ${v ? `${fmtDate(v.next)} · noch <span data-lclock="${v.next}">${countdown(v.next)}</span>` : '…'}${v ? ` · ${v.sold} ${v.sold === 1 ? 'Schein' : 'Scheine'} im Topf` : ''}</small></div>
         <p class="muted" style="margin:0">Kreuz ${LOTTO.pick} aus ${LOTTO.max} an. Ein Schein kostet ${LOTTO.price} Korken, höchstens ${LOTTO.perDraw} pro Ziehung.</p>
@@ -117,7 +117,7 @@ export function renderRubbel(app: HTMLElement, back: () => void): () => void {
     keepScroll(app, 'rubbel');
     const los = RUBBEL.find((l) => l.id === sel)!;
     app.innerHTML = `<div class="screen">${WALL}
-      <div class="card stack"><div class="hrow"><h2 style="margin:0">🎟️ Rubbellose</h2>${korkenPill(a)}</div>
+      <div class="card stack"><div class="hrow"><h2 style="margin:0">Rubbellose</h2>${korkenPill(a)}</div>
         <div class="lospick">${RUBBEL.map((l) => `<button type="button" class="losbtn los-${l.id} ${l.id === sel ? 'on' : ''}" data-los="${l.id}" ${ticket && !revealed ? 'disabled' : ''}>
           <span class="losicon">${l.icon}</span><b>${esc(l.name)}</b><small>${l.price} Korken · bis ${fmtKorken(l.top)}</small></button>`).join('')}</div>
       </div>

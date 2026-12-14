@@ -86,7 +86,7 @@ export function renderPoker(app: HTMLElement, back: () => void): () => void {
     } else if (p.state === 'fertig') {
       body = `<ul class="paytable plist">${p.result.map((r) => `<li><span>${r.place === 1 ? '🏆' : `${r.place}.`} ${esc(r.name)}</span>${r.prize ? `<b>${kk(r.prize)}</b>` : ''}</li>`).join('')}</ul>`;
     }
-    const head = `<div class="hrow"><h3 style="margin:0">🃏 ${esc(p.name)}</h3><span class="tag">${STATE[p.state]}</span></div>
+    const head = `<div class="hrow"><h3 style="margin:0">${esc(p.name)}</h3><span class="tag">${STATE[p.state]}</span></div>
       ${p.text ? `<p style="margin:0">📣 ${esc(p.text)}</p>` : ''}
       <p class="muted small-note" style="margin:0">Topf ${kk(p.prize)} · Preisgeld ${p.split.join('/')} % · ${POKER.chips} Startchips</p>`;
     return p.state === 'laeuft' ? `<div class="card stack">${head}</div>${body}` : `<div class="card stack">${head}${body}</div>`;
@@ -98,7 +98,7 @@ export function renderPoker(app: HTMLElement, back: () => void): () => void {
     keepScroll(app, 'poker');
     const shown = (list ?? []).filter((p) => p.state !== 'abgesagt').slice(0, 5);
     app.innerHTML = `<div class="screen">${WALL}
-      <div class="card stack"><div class="hrow"><h2 style="margin:0">🃏 Poker-Abend</h2>${korkenPill(a)}</div>
+      <div class="card stack"><div class="hrow"><h2 style="margin:0">Poker-Abend</h2>${korkenPill(a)}</div>
         <p class="muted" style="margin:0">Texas Hold'em um Spielchips: Jeder startet mit ${POKER.chips}, die Blinds steigen alle ${POKER.levelMs / 60_000} Minuten. Wer keine Chips mehr hat, ist raus – die Besten teilen sich den Topf in Korken. ${POKER.turnMs / 1000} Sekunden Bedenkzeit pro Zug.</p></div>
       ${list === null ? '<div class="card"><p class="muted">Lade…</p></div>' : shown.length ? shown.map(abend).join('') : '<div class="card"><p class="muted" style="margin:0">Gerade ist kein Poker-Abend geplant. Der Wirt kündigt ihn an – dann blinkt er oben auf der Startseite.</p></div>'}
       <button class="btn ghost" id="back" type="button">← Zur Kneipe</button></div>`;

@@ -62,7 +62,7 @@ export function renderTurnier(app: HTMLElement, o: Opts): () => void {
     const people = t.state === 'geplant' && t.players.length
       ? `<div class="tplayers">${t.players.map((p) => `<span class="tpl">${avatarHtml(p.name, p.avatar, 'small')}${esc(p.name)}</span>`).join('')}</div>` : '';
     return `<div class="card stack turnier ${t.state}">
-      <div class="thead"><h2>🏆 ${esc(t.name)}</h2><span class="tag">${STATE[t.state]}</span></div>
+      <div class="thead"><h2>${esc(t.name)}</h2><span class="tag">${STATE[t.state]}</span></div>
       <div class="tfacts">
         <span>${TURNIER_GAME_NAME[t.game]}</span>
         <span>🕗 ${when(t.start)} Uhr</span>
@@ -79,7 +79,7 @@ export function renderTurnier(app: HTMLElement, o: Opts): () => void {
     if (!alive) return;
     const y = window.scrollY;
     app.innerHTML = `<div class="screen">${WALL}
-      <div class="card stack"><h2 style="margin:0">🏆 Kneipen-Turnier</h2>
+      <div class="card stack"><h2 style="margin:0">Kneipen-Turnier</h2>
         <p class="muted" style="margin:0">K.-o.-System, jedes Spiel 1 gegen 1 an einem eigenen Tisch. Wenn dein Spiel bereit ist, bekommst du Bescheid – dann hast du 5 Minuten, sonst gewinnt dein Gegner kampflos. Abmelden geht bis zum Start (Startgeld zurück).</p></div>
       ${list === null ? '<div class="card center muted">Lade…</div>' : list.length ? list.map(card).join('') : '<div class="card center muted">Gerade ist kein Turnier geplant. Der Wirt kündigt das nächste oben an.</div>'}
       <div class="card stack"><button class="btn ghost" id="back" type="button">← Zur Kneipe</button></div></div>`;

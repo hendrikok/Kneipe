@@ -96,7 +96,7 @@ export function renderRakete(app: HTMLElement, back: () => void): () => void {
     keepScroll(app, 'rakete');
     const hier = ortInfo(a.ort);
     app.innerHTML = `<div class="screen">${WALL}
-      <div class="card stack"><div class="hrow"><h2 style="margin:0">🚀 Raketenstartplatz</h2>${korkenPill(a)}</div>
+      <div class="card stack"><div class="hrow"><h2 style="margin:0">Raketenstartplatz</h2>${korkenPill(a)}</div>
         <p class="muted" style="margin:0">Mit der eigenen Rakete nimmst du die ganze Kneipe mit – zum Mond oder zum Mars. Alles sieht dann aus wie dort, gespielt wird ganz normal weiter. Auf dem Parkplatz fährst du dort Mondauto oder Mars-Rover.</p>
         <div class="ortnow"><span class="oicon">${hier.icon}</span><div><small class="muted">Deine Kneipe steht gerade</small><b>${esc(hier.auf)}</b></div></div></div>
       ${a.rakete
@@ -154,7 +154,7 @@ export function renderHafen(app: HTMLElement, back: () => void): () => void {
     const unten = a.ort === 'meer';
     const hier = ortInfo(a.ort);
     app.innerHTML = `<div class="screen">${WALL}
-      <div class="card stack"><div class="hrow"><h2 style="margin:0">⚓ Hafen</h2>${korkenPill(a)}</div>
+      <div class="card stack"><div class="hrow"><h2 style="margin:0">Hafen</h2>${korkenPill(a)}</div>
         <p class="muted" style="margin:0">Mit dem eigenen U-Boot geht die ganze Kneipe auf Tauchstation: Fische vorm Fenster, Luftblasen, blaues Licht. Gespielt wird ganz normal weiter – auf dem Parkplatz fährst du dort Mini-U-Boot.</p>
         <div class="ortnow"><span class="oicon">${hier.icon}</span><div><small class="muted">Deine Kneipe steht gerade</small><b>${esc(hier.auf)}</b></div></div></div>
       ${a.uboot

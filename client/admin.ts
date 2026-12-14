@@ -28,7 +28,7 @@ export function renderAdmin(app: HTMLElement, back: () => void): () => void {
     if (!a?.admin) return back();
     if (!v) { app.innerHTML = `<div class="screen">${WALL}<div class="card center muted">Lade…</div></div>`; return; }
     app.innerHTML = `<div class="screen">${WALL}
-      <div class="card stack"><h2 style="margin:0">🛠️ Betreiber</h2>
+      <div class="card stack"><h2 style="margin:0">Betreiber</h2>
         <p class="muted" style="margin:0">Korken verschenken – an einzelne Konten oder in die Kasse eines Stammtischs. Der Empfänger bekommt eine Nachricht. <span class="tag">Nur du siehst das</span></p></div>
       <form class="card stack" id="fkonto"><h3>${KK} An ein Konto</h3>
         <label class="field" for="aname">Name</label>
@@ -37,20 +37,20 @@ export function renderAdmin(app: HTMLElement, back: () => void): () => void {
         <label class="field" for="aamount">Korken</label>
         <input id="aamount" class="text" type="number" inputmode="numeric" min="1" max="100000" placeholder="z. B. 500" required>
         <button class="btn primary" type="submit">🎁 Korken geben</button></form>
-      <form class="card stack" id="ftisch"><h3>💰 In eine Stammtisch-Kasse</h3>
+      <form class="card stack" id="ftisch"><h3>In eine Stammtisch-Kasse</h3>
         ${v.tische.length ? `<label class="field" for="ttisch">Stammtisch</label>
         <select id="ttisch" class="text">${v.tische.map((t) => `<option value="${esc(t.id)}">${t.icon} ${esc(t.name)} · Kasse ${t.kasse} · ${t.members} Leute</option>`).join('')}</select>
         <label class="field" for="tamount">Korken</label>
         <input id="tamount" class="text" type="number" inputmode="numeric" min="1" max="100000" placeholder="z. B. 1000" required>
         <button class="btn primary" type="submit">🎁 In die Kasse legen</button>` : '<p class="muted" style="margin:0">Es gibt noch keinen Stammtisch.</p>'}</form>
       ${happyCard()}
-      <div class="card stack"><h3>🚬 Drogen im Hinterzimmer</h3>
+      <div class="card stack"><h3>Drogen im Hinterzimmer</h3>
         <p class="muted" style="margin:0">${ticker()?.drogenAus ? '<b>Abgeschaltet:</b> Niemand kann etwas nehmen, und bei allen wirkt nichts.' : 'An: Koks, Marihuana und Heroin unter der Theke wirken bei allen.'}</p>
         <button class="btn small ${ticker()?.drogenAus ? 'primary' : 'ghost'}" id="drogenaus" type="button">${ticker()?.drogenAus ? '✅ Drogen wieder anschalten' : '🚫 Drogen für alle abschalten'}</button></div>
       ${wetterCard()}
       ${turnierCard()}
       ${pokerCard()}
-      <div class="card stack"><h3>🧹 Eigenes Konto zurücksetzen</h3>
+      <div class="card stack"><h3>Eigenes Konto zurücksetzen</h3>
         <p class="muted">Setzt <b>nur dein Konto</b> auf Anfang: ${START_KORKEN} Korken, alles Gekaufte (Accessoires, Korken, Flaschen, Walzen-Designs) weg, Statistik und Titel auf null, Tresen neu, Tagesbonus wieder frei. Deinen Stammtisch verlässt du (bist du allein, ist er weg), das Quiz dieser Woche darfst du nochmal spielen. Name, Passwort, Anmeldung, Freunde und <b>alle Betreiber-Rechte bleiben</b>.</p>
         <button class="btn ghost" id="resetself" type="button">🧹 Mein Konto zurücksetzen</button></div>
       <div class="card stack"><button class="btn ghost" id="back" type="button">← Zur Kneipe</button></div></div>`;
@@ -127,7 +127,7 @@ export function renderAdmin(app: HTMLElement, back: () => void): () => void {
   const wetterCard = () => {
     const w = aktuellesWetter();
     const bis = new Date(w.bis).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-    return `<div class="card stack"><h3>🌦️ Wetter</h3>
+    return `<div class="card stack"><h3>Wetter</h3>
       <p class="muted" style="margin:0">Gerade: <b>${w.icon} ${w.name}</b> – ${w.gemacht ? `von dir eingestellt bis ${bis} Uhr` : `kommt von selbst, wechselt um ${bis} Uhr`}. Gilt für alle auf der Erde: Aussehen, Börse und Parkplatz.</p>
       <label class="field" for="wetterdauer">Wie lange?</label>
       <select id="wetterdauer" class="text">${WETTER_STUNDEN.map((h) => `<option value="${h}" ${h === 3 ? 'selected' : ''}>${h} ${h === 1 ? 'Stunde' : 'Stunden'}</option>`).join('')}</select>
@@ -140,7 +140,7 @@ export function renderAdmin(app: HTMLElement, back: () => void): () => void {
     const h = ticker()?.happy;
     const on = !!h?.until && h.until > Date.now();
     const until = on ? new Date(h!.until!).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '';
-    return `<div class="card stack"><h3>🍻 Happy Hour</h3>
+    return `<div class="card stack"><h3>Happy Hour</h3>
       <p class="muted" style="margin:0">Feste Zeit: ${HAPPY_TEXT}. Dann gibt es doppelte Korken (Leberschuss, Dart-Bonus, Trinkgeld, Tagesbonus). ${on ? `<b>Läuft gerade bis ${until} Uhr${h!.special ? ' (von dir ausgerufen)' : ''}.</b>` : 'Gerade keine.'}</p>
       <div class="row">${HAPPY.adminMinutes.map((m) => `<button class="btn small primary" data-happy="${m}" type="button">${on ? '+' : ''}${m} Min</button>`).join('')}</div>
       ${h?.special ? '<button class="btn small ghost" data-happy="0" type="button">Ausgerufene Happy Hour beenden</button>' : ''}</div>`;
@@ -151,7 +151,7 @@ export function renderAdmin(app: HTMLElement, back: () => void): () => void {
     d.setHours(20, 0, 0, 0);
     const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const open = turniere.filter((t) => t.state === 'geplant' || t.state === 'laeuft');
-    return `<form class="card stack" id="fturnier"><h3>🏆 Kneipen-Turnier planen</h3>
+    return `<form class="card stack" id="fturnier"><h3>Kneipen-Turnier planen</h3>
       <p class="muted" style="margin:0">Erscheint bei allen ganz oben als kleine Leiste zum Anmelden. Ist es voll, kann man sich zum Zuschauen eintragen. Zur Startzeit wird gelost (K.-o., Freilose wenn nötig); unter 2 Anmeldungen fällt es aus und alle bekommen das Startgeld zurück.</p>
       <label class="field" for="tuname">Name</label>
       <input id="tuname" class="text" maxlength="40" placeholder="z. B. Freitags-Billard-Cup" required>
@@ -206,7 +206,7 @@ export function renderAdmin(app: HTMLElement, back: () => void): () => void {
     d.setHours(20, 0, 0, 0);
     const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const open = abende.filter((p) => p.state === 'geplant' || p.state === 'laeuft');
-    return `<form class="card stack" id="fpoker"><h3>🃏 Poker-Abend planen</h3>
+    return `<form class="card stack" id="fpoker"><h3>Poker-Abend planen</h3>
       <p class="muted" style="margin:0">Texas Hold'em als Turnier: Alle starten mit ${POKER.chips} Spielchips, die Blinds steigen alle ${POKER.levelMs / 60_000} Minuten, wer blank ist, fliegt raus. Der Abend blinkt bei allen oben auf der Startseite. Preisgeld: bis 3 Spieler alles an den Sieger, 4–5: 70/30, ab 6: 60/30/10.</p>
       <label class="field" for="poname">Name</label>
       <input id="poname" class="text" maxlength="40" placeholder="z. B. Freitags-Pokerrunde" required>

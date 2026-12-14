@@ -84,7 +84,7 @@ export function renderBrauerei(app: HTMLElement, back: () => void): () => void {
     const tapR = v.tap ? BIERE.find((b) => b.id === v!.tap!.bier)! : null;
     const nextKessel = BRAU.kessel[v.kessel];
     app.innerHTML = `<div class="screen">${WALL}
-      <div class="card stack"><div class="hrow"><h2 style="margin:0">🛢️ Hausbrauerei</h2>${korkenPill(a)}</div>
+      <div class="card stack"><div class="hrow"><h2 style="margin:0">Hausbrauerei</h2>${korkenPill(a)}</div>
         <p class="muted" style="margin:0">Unter dem Tresen braust du dein eigenes Bier. Je näher Malz, Hopfen und Temperatur am Rezept liegen, desto besser wird es.
           Fertiges Bier verkaufst du oder hängst es an den Zapfhahn – dann geben deine Gäste mehr Trinkgeld. Neue Rezepte gibt es mit Erfahrung.</p>
         <p style="margin:0">🍺 ${v.brewed} ${v.brewed === 1 ? 'Sud' : 'Sude'} gebraut</p>

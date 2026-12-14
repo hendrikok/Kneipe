@@ -41,7 +41,7 @@ export function renderDms(app: HTMLElement, back: () => void, openWith?: string)
 
   const drawInbox = () => {
     const v = inbox;
-    return `<div class="card stack"><h2 style="margin:0">✉️ Nachrichten</h2>
+    return `<div class="card stack"><h2 style="margin:0">Nachrichten</h2>
       <form class="dmnew" id="newdm"><input id="dmto" class="text" list="dmnames" maxlength="${NAME_MAX}" placeholder="An … (Name)" aria-label="An wen? Name eines Spielers" autocomplete="off" spellcheck="false" required>
         <datalist id="dmnames">${names.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
         <button class="btn primary" type="submit">✏️ Schreiben</button></form>

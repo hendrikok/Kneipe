@@ -75,7 +75,7 @@ export function renderShop(app: HTMLElement, back: () => void): () => void {
     };
     keepScroll(app, 'shop');
     app.innerHTML = `<div class="screen">${WALL}
-      <div class="card stack"><h2>🛒 Korken-Shop</h2>
+      <div class="card stack"><h2>Korken-Shop</h2>
         <div class="kasse"><span class="kbig">${KK}<span data-korken>${numKorken(a.korken)}</span></span><small>deine Kronkorken</small></div>
         ${a.bonusReady ? `<button class="btn primary" id="bonus" type="button">🎁 Tagesbonus abholen<small>+${fmtKorken(DAILY_BONUS)} – einmal am Tag</small></button>` : ''}
         <p class="muted small-note" style="margin:0">Korken verdienst du in Leberschuss, an den Automaten, beim Dart, am Tresen und im Kneipenquiz. Kaufen kann man sie nicht, auszahlen auch nicht – sie sind nur für die Kneipe.</p>

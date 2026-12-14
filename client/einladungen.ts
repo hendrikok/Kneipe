@@ -37,7 +37,7 @@ export function renderInvites(app: HTMLElement, back: () => void, join: (code: s
   const draw = () => {
     if (!alive) return;
     app.innerHTML = `<div class="screen">${WALL}
-      <div class="card stack"><h2 style="margin:0">📨 Einladungen</h2>
+      <div class="card stack"><h2 style="margin:0">Einladungen</h2>
         <p class="muted small-note" style="margin:0">Hier landen alle Einladungen – von Freunden und an deinen Stammtisch, auch wenn du gerade nicht da warst. Sobald das Spiel losgeht oder der Tisch zu ist, verschwinden sie von selbst.</p>
         ${!list ? '<p class="muted">Lade…</p>' : list.length ? `<ul class="invlist">${list.map(row).join('')}</ul>
           <button class="btn small ghost" id="clear" type="button">🗑️ Alle entfernen</button>` : '<p class="muted center">Gerade keine Einladungen. 🍺</p>'}

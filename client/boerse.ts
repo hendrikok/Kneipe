@@ -66,7 +66,7 @@ export function renderBoerse(app: HTMLElement, back: () => void): () => void {
       </div>`;
     }).join('');
     app.innerHTML = `<div class="screen">${WALL}
-      <div class="card stack"><div class="hrow"><h2 style="margin:0">📈 Kneipenbörse</h2>${korkenPill(a)}</div>
+      <div class="card stack"><div class="hrow"><h2 style="margin:0">Kneipenbörse</h2>${korkenPill(a)}</div>
         <p class="muted" style="margin:0">Aktien auf Getränke: billig kaufen, teuer verkaufen. Die Kurse gelten für alle in der Kneipe – wer viel kauft, treibt den Kurs hoch, wer verkauft, drückt ihn. Was am Zapfhahn bestellt wird, hebt die Sorte. Gebühr: ${Math.round(BOERSE.fee * 100)} % pro Kauf und Verkauf.</p>
         <div class="hrow"><span>💼 Depot: <b>${fmtKorken(wert)}</b>${einsatz ? ` <small class="${wert - einsatz >= 0 ? 'up' : 'down'}">(${signed(wert - einsatz, 0)})</small>` : ''}</span><span class="tag">Neuer Kurs in <span id="bnext">${left()}</span></span></div>
         <div class="setting"><span>Stück pro Klick</span>${segmented('menge', BOERSE_MENGEN.map((n) => ({ value: String(n), label: String(n) })), String(menge))}</div>

@@ -69,20 +69,20 @@ export function renderKlau(app: HTMLElement, back: () => void, hunt?: string): (
       return `<li><span>${who} ${fmtKorken(e.amount)} geklaut${how}</span><small class="muted">${new Date(e.at).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</small></li>`;
     };
     app.innerHTML = `<div class="screen klau">${WALL}
-      <div class="card stack"><div class="hrow"><h2 style="margin:0">🦝 Klauen</h2>${korkenPill(a)}</div>
+      <div class="card stack"><div class="hrow"><h2 style="margin:0">Klauen</h2>${korkenPill(a)}</div>
         <p class="muted" style="margin:0">Schleich dich an Freunde oder fremde Stammtisch-Kassen ran. Dafür musst du <b>5 schwere Minispiele</b> hintereinander schaffen. Vorher hinterlegst du eine Kaution – wirst du erwischt, ist sie weg.</p></div>
-      ${v.open.map((e) => `<div class="card stack klaualarm"><h3>🚨 ${esc(e.thief)} hat ${e.tisch ? `eurem Stammtisch ${esc(e.tisch.icon)} ${esc(e.tisch.name)}` : 'dir'} ${fmtKorken(e.amount)} geklaut!</h3>
+      ${v.open.map((e) => `<div class="card stack klaualarm"><h3>${esc(e.thief)} hat ${e.tisch ? `eurem Stammtisch ${esc(e.tisch.icon)} ${esc(e.tisch.name)}` : 'dir'} ${fmtKorken(e.amount)} geklaut!</h3>
           <p style="margin:0">Du kannst dich mit ${esc(e.thief)} prügeln, um die Korken zurückzuholen – musst du aber nicht. Jeder Treffer erhöht die Chance (${Math.round(BRAWL_BASE * 100)} % + ${Math.round(BRAWL_PER_HIT * 100)} % pro Treffer), aber es kann trotzdem schiefgehen. Dann bleiben die Korken weg.</p>
           <small class="muted">Noch ${mmss(e.until - v!.now)} möglich.</small>
           <button class="btn primary" data-brawl="${e.id}" type="button">🥊 Schlägerei mit ${esc(e.thief)}</button></div>`).join('')}
-      ${v.chances.map((c) => `<div class="card stack klaujagd"><h3>🎯 ${esc(c.wanted)} wird gesucht!</h3>
+      ${v.chances.map((c) => `<div class="card stack klaujagd"><h3>${esc(c.wanted)} wird gesucht!</h3>
           <p style="margin:0">Ihr habt gerade zusammen gespielt. Kopfgeld: <b>${fmtKorken(c.pot)}</b>. Wer zuerst zuschlägt, darf ${esc(c.wanted)} herausfordern. Gewinnst du die Schlägerei, kassierst du das Kopfgeld – und die Beklauten bekommen ${Math.round(KOPFGELD.pct * 100)} % seiner Korken zurück.</p>
           <small class="muted">Noch ${mmss(c.until - v!.now)}.</small>
           <button class="btn primary" data-hunt="${c.id}" type="button">🥊 ${esc(c.wanted)} herausfordern</button></div>`).join('')}
-      ${v.myBounty ? `<div class="card stack klaualarm"><h3>🎯 Du wirst gesucht!</h3><p style="margin:0">Auf dich sind <b>${fmtKorken(v.myBounty.pot)}</b> Kopfgeld ausgesetzt. Wer mit dir spielt, kann dich danach zur Schlägerei herausfordern. Noch ${mmss(v.myBounty.until - v.now)}.</p></div>` : ''}
+      ${v.myBounty ? `<div class="card stack klaualarm"><h3>Du wirst gesucht!</h3><p style="margin:0">Auf dich sind <b>${fmtKorken(v.myBounty.pot)}</b> Kopfgeld ausgesetzt. Wer mit dir spielt, kann dich danach zur Schlägerei herausfordern. Noch ${mmss(v.myBounty.until - v.now)}.</p></div>` : ''}
       ${bountyCard(v.recent.filter((e) => e.canBounty && !e.mine))}
       ${cool > 0 ? `<div class="card center"><p style="margin:0">🕶️ Lass dich erst mal nicht blicken. Nächster Coup in <b data-cool>${mmss(cool)}</b>.</p></div>` : ''}
-      <div class="card stack"><h3>📜 So läuft's</h3>
+      <div class="card stack"><h3>So läuft's</h3>
         <ul class="klaurules">
           <li><b>👥 Freunde:</b> Beute ${Math.round(KLAU.spieler.pct * 100)} % ihrer Korken (${KLAU.spieler.min}–${KLAU.spieler.max}), Kaution ${fmtKorken(KLAU.spieler.loss)}.</li>
           <li><b>🍻 Stammtische:</b> noch schwerer – Beute ${Math.round(KLAU.tisch.pct * 100)} % der Kasse (${KLAU.tisch.min}–${KLAU.tisch.max}), Kaution ${fmtKorken(KLAU.tisch.loss)}.</li>
@@ -90,11 +90,11 @@ export function renderKlau(app: HTMLElement, back: () => void, hunt?: string): (
           <li>Der Beklaute bekommt Bescheid und kann sich 24 Stunden lang mit dir prügeln.</li>
           <li><b>🎯 Kopfgeld:</b> Beklaute können ${KOPFGELD.min}–${KOPFGELD.max} Korken auf den Dieb aussetzen. ${Math.round(KOPFGELD.ms / 3600_000)} Stunden lang ist er „Gesucht“ (Abzeichen am Namen, Meistgesucht in der Kneipe). Wer danach mit ihm spielt, kann ihn herausfordern – der Schnellste zuerst. Verfällt es, gibt es die Korken zurück.</li>
         </ul></div>
-      <div class="card stack"><h3>👥 Freunde</h3>
+      <div class="card stack"><h3>Freunde</h3>
         ${v.friends.length ? `<div class="shoplist">${v.friends.map((t) => target('spieler', t)).join('')}</div>` : '<p class="muted" style="margin:0">Du hast noch keine Freunde – beklauen kann man nur Freunde.</p>'}</div>
-      <div class="card stack"><h3>🍻 Fremde Stammtische</h3>
+      <div class="card stack"><h3>Fremde Stammtische</h3>
         ${v.tische.length ? `<div class="shoplist">${v.tische.map((t) => target('tisch', t)).join('')}</div>` : '<p class="muted" style="margin:0">Hier gibt es noch keine anderen Stammtische.</p>'}</div>
-      ${v.recent.length ? `<div class="card stack"><h3>🗞️ Zuletzt</h3><ul class="klaulog">${v.recent.map(ev).join('')}</ul></div>` : ''}
+      ${v.recent.length ? `<div class="card stack"><h3>Zuletzt</h3><ul class="klaulog">${v.recent.map(ev).join('')}</ul></div>` : ''}
       <div class="card stack"><button class="btn ghost" id="back" type="button">← Zur Kneipe</button></div></div>`;
     app.querySelector<HTMLButtonElement>('#back')!.onclick = back;
     app.querySelectorAll<HTMLButtonElement>('[data-steal]').forEach((b) => (b.onclick = () => {
@@ -298,7 +298,7 @@ export function renderKlau(app: HTMLElement, back: () => void, hunt?: string): (
   function bountyCard(list: KlauEvent[]) {
     if (!list.length) return '';
     const a = currentAccount()!;
-    return `<div class="card stack"><h3>🎯 Kopfgeld aussetzen</h3>
+    return `<div class="card stack"><h3>Kopfgeld aussetzen</h3>
       <p class="muted small-note" style="margin:0">Mach den Dieb zum Gesuchten. Wer mit ihm spielt und die Schlägerei gewinnt, kassiert das Kopfgeld – und ihr bekommt ${Math.round(KOPFGELD.pct * 100)} % seiner Korken zurück (höchstens, was geklaut wurde).</p>
       <div class="shoplist">${list.map((e) => `<div class="shopitem"><span class="sicon">🎯</span>
         <div class="sbody"><b>${esc(e.thief)}</b><small class="muted">hat ${e.tisch ? `bei ${esc(e.tisch.icon)} ${esc(e.tisch.name)}` : 'dir'} ${fmtKorken(e.amount)} geklaut${e.bounty ? ` · Kopfgeld jetzt ${fmtKorken(e.bounty)}` : ''}</small></div>
@@ -322,7 +322,7 @@ export function renderKlau(app: HTMLElement, back: () => void, hunt?: string): (
     const a = currentAccount()!;
     app.innerHTML = `<div class="screen klau">${WALL}
       <div class="card stack brawl">
-        <h2 style="margin:0" class="center">${b.kind === 'kopfgeld' ? '🎯 Kopfgeldjagd' : '🥊 Schlägerei'}</h2>${b.kind === 'kopfgeld' ? `<p class="center muted" style="margin:0">Kopfgeld: ${fmtKorken(b.pot ?? 0)}</p>` : ''}
+        <h2 style="margin:0" class="center">${b.kind === 'kopfgeld' ? 'Kopfgeldjagd' : 'Schlägerei'}</h2>${b.kind === 'kopfgeld' ? `<p class="center muted" style="margin:0">Kopfgeld: ${fmtKorken(b.pot ?? 0)}</p>` : ''}
         <div class="fighters"><div class="fighter me">${avatarHtml(a.name, a.avatar, 'big')}<b>${esc(b.victim)}</b></div><span class="vs">VS</span><div class="fighter foe"><span class="foeface">😈</span><b>${esc(b.thief)}</b></div></div>
         <p class="center" id="bmsg">Triff im grünen Feld! ${b.rounds} Runden.</p>
         <div class="bbar"><span class="bwin"></span><span class="bmark"></span></div>

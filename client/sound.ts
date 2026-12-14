@@ -75,7 +75,17 @@ function noise(dur: number, o: { gain?: number; delay?: number; freq?: number; f
   src.stop(t0 + dur + 0.02);
 }
 
-const notes = (freqs: number[], step: number, o: ToneOpts = {}) => freqs.forEach((f, i) => tone(f, step * 1.6, { ...o, delay: (o.delay ?? 0) + i * step }));
+/** Tresenglocke: ein Schlag mit unharmonischen Obertönen, wie eine echte Messingglocke. */
+function bell(delay = 0, base = 1046) {
+  ([[1, 1.4, 0.12], [2, 0.9, 0.06], [2.76, 0.6, 0.05], [5.4, 0.3, 0.025]] as const)
+    .forEach(([r, d, g]) => tone(base * r, d, { gain: g, delay, attack: 0.002 }));
+  noise(0.015, { gain: 0.15, freq: 6000, filter: 'bandpass', delay });
+}
+/** Mit den Knöcheln auf den Holztisch klopfen. */
+function knock(delay = 0, v = 1) {
+  tone(150 + Math.random() * 30, 0.09, { type: 'triangle', gain: 0.3 * v, slideTo: 90, delay });
+  noise(0.04, { gain: 0.25 * v, freq: 900, filter: 'lowpass', delay });
+}
 
 export const sfx = {
   /** Fingerschnipp gegen den Kronkorken. */
@@ -109,12 +119,18 @@ export const sfx = {
     noise(0.07, { gain: 0.2, freq: 500, filter: 'lowpass', delay: 0.45 });
     sfx.clack(0.25);
   },
+  /** Punkte: so viele Korken, wie es Punkte gibt, klimpern ins Glas. */
   points(n: number) {
-    notes([523, 659, 784].slice(0, Math.max(1, n)), 0.09, { type: 'square', gain: 0.07 });
+    for (let i = 0; i < Math.max(1, n); i++) {
+      const d = i * 0.11 + Math.random() * 0.02;
+      tone(2600 + Math.random() * 700, 0.18, { gain: 0.07, delay: d });
+      noise(0.02, { gain: 0.12, freq: 5000, filter: 'bandpass', delay: d });
+    }
   },
+  /** Dreier: drei Korken ins Glas, dann läutet der Wirt die Glocke. */
   three() {
-    notes([523, 659, 784, 1047], 0.09, { type: 'square', gain: 0.08 });
-    tone(1047, 0.5, { type: 'square', gain: 0.07, delay: 0.36, vibrato: 7 });
+    sfx.points(3);
+    bell(0.4);
   },
   /** Leberknaller-Ansage: tiefes Tröten. */
   leberknaller() {
@@ -126,9 +142,11 @@ export const sfx = {
     tone(2900, 0.18, { gain: 0.12, vibrato: 32 });
     tone(2900, 0.45, { gain: 0.12, vibrato: 32, delay: 0.24 });
   },
+  /** Sieg: zweimal die Tresenglocke, dann klopfen die Stammgäste auf den Tisch. */
   win() {
-    notes([523, 659, 784, 1047, 784, 1047], 0.12, { type: 'square', gain: 0.08 });
-    tone(1319, 0.8, { type: 'square', gain: 0.07, delay: 0.75, vibrato: 6 });
+    bell(0);
+    bell(0.34);
+    [0.8, 0.95, 1.07, 1.22, 1.31, 1.45].forEach((d, i) => knock(d + Math.random() * 0.03, 0.6 + (i % 2) * 0.3));
   },
   /** Anstoßen: zwei Gläser. */
   prost() {
@@ -142,9 +160,10 @@ export const sfx = {
   pop() {
     tone(620, 0.07, { gain: 0.12, slideTo: 1150 });
   },
+  /** Du bist dran: zweimal auf den Tisch klopfen. */
   turn() {
-    tone(880, 0.1, { type: 'triangle', gain: 0.1 });
-    tone(1320, 0.14, { type: 'triangle', gain: 0.1, delay: 0.1 });
+    knock(0);
+    knock(0.13, 0.8);
   },
 };
 

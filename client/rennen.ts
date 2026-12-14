@@ -53,22 +53,22 @@ export function renderParkplatz(app: HTMLElement, back: () => void): () => void 
     const fz = ort.fahrzeug;
     if (!v) { app.innerHTML = `<div class="screen">${WALL}<div class="card center muted">Lade…</div></div>`; return; }
     const res = result ? `<div class="card stack center rergebnis ${result.won ? 'won' : ''}">
-        <h2 style="margin:0">${!result.ticks ? '🚧 Nicht angekommen' : result.won ? '🏁 Gewonnen!' : '🏁 Im Ziel'}</h2>
+        <h2 style="margin:0">${!result.ticks ? 'Nicht angekommen' : result.won ? 'Gewonnen!' : 'Im Ziel'}</h2>
         ${result.ticks ? `<p style="margin:0">Deine Zeit: <b>${fmtZeit(result.ticks)}</b> · ${esc(result.gegner)}: ${fmtZeit(result.ziel)}</p>` : ''}
         ${result.ticks && !result.won ? `<p class="muted" style="margin:0">${fmtZeit(result.ticks - result.ziel).replace(/^0:/, '')} s zu langsam.</p>` : ''}
         ${result.gewinn ? `<p style="margin:0">💰 +${fmtKorken(result.gewinn)}</p>` : result.stake && !result.won ? `<p class="muted" style="margin:0">Der Einsatz (${fmtKorken(result.stake)}) bleibt beim Wirt.</p>` : ''}
         ${result.neu ? '<p style="margin:0">⭐ Neue Bestzeit!</p>' : ''}
         ${lastGegner ? '<button class="btn primary" id="again" type="button">🔁 Nochmal</button>' : ''}</div>` : '';
     app.innerHTML = `<div class="screen">${WALL}
-      <div class="card stack"><div class="hrow"><h2 style="margin:0">🏎️ Parkplatz</h2>${korkenPill(a)}</div>
+      <div class="card stack"><div class="hrow"><h2 style="margin:0">Parkplatz</h2>${korkenPill(a)}</div>
         <p class="muted" style="margin:0">${RUNDEN} Runden um den Block – ${ort.id === 'erde' ? 'um die Kneipe herum' : ort.id === 'mond' ? 'um die Mondbasis herum' : ort.id === 'mars' ? 'um die Mars-Station herum' : 'um die Unterwasser-Kuppel herum'}. Du fährst ${ort.id === 'mars' ? 'einen' : 'ein'} <b>${esc(ort.id === 'erde' && zeit1985() ? 'Oldtimer von 1985' : fz)}</b>${ort.id === 'erde' ? '' : ` (${ort.icon} ${esc(ort.name)})`}. Gas gibt es von selbst, du lenkst mit ◀ ▶ und bremst mit 🛑 – am PC mit den Pfeiltasten. Neben der Straße wird es langsam.</p>
         ${v.belagText ? `<p class="rbelag" style="margin:0">${esc(v.belagText)}. Der Wirt fährt bei dem Wetter auch langsamer.</p>` : ''}
         <p style="margin:0">⏱ Deine Bestzeit: <b>${v.best ? fmtZeit(v.best) : '–'}</b></p></div>
       ${res}
-      <div class="card stack"><h3 style="margin:0">🍺 Gegen den Wirt</h3>
+      <div class="card stack"><h3 style="margin:0">Gegen den Wirt</h3>
         <div class="setting"><div><b>Einsatz</b><small>Schneller als der Wirt = doppelt zurück.</small></div>${segmented('stake', RENN_STAKES.map((s) => ({ value: String(s), label: s ? String(s) : 'ohne' })), String(stake))}</div>
         ${WIRT_SKILLS.map((s) => `<button class="btn ${s === 'mittel' ? 'primary' : ''}" data-wirt="${s}" type="button" ${stake && a.korken < stake ? 'disabled' : ''}>${WIRT_NAME[s]}<small>Fährt ${fmtZeit(v!.wirt[s])}</small></button>`).join('')}</div>
-      <div class="card stack"><h3 style="margin:0">👻 Bestzeiten · gegen den Geist fahren</h3>
+      <div class="card stack"><h3 style="margin:0">Bestzeiten · gegen den Geist fahren</h3>
         ${v.liste.length ? `<ul class="rliste">${v.liste.map((x, i) => `<li class="${x.ich ? 'ich' : ''}"><span class="rplatz">${i + 1}.</span>${avatarHtml(x.name, x.avatar, 'small')}
           <span class="ri"><b>${esc(x.name)}${x.ich ? ' <small>(du)</small>' : x.freund ? ' <small>👥</small>' : ''}</b><small>${fmtZeit(x.ticks)} · ${ortInfo(x.ort).icon}${x.belag === 'glatt' ? ' 🧊' : x.belag === 'nass' ? ' 💧' : ''}</small></span>
           <button class="btn small" data-geist="${x.id}" data-name="${esc(x.name)}" type="button">👻 Fahren</button></li>`).join('')}</ul>

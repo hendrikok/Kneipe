@@ -1545,7 +1545,7 @@ body.has-topbar.has-happy .topbar { padding-right: calc(max(8px, env(safe-area-i
 .slines polyline { fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; filter: drop-shadow(0 0 4px #fff); animation: linepulse 0.7s steps(2) infinite; }
 @keyframes linepulse { 50% { opacity: 0.35; } }
 .slotmsg { text-align: center; font-family: var(--pixel); font-size: 24px; color: var(--amber-2); min-height: 1.2em; text-shadow: 0 0 8px rgba(255, 176, 46, 0.6); }
-.freebanner { text-align: center; padding: 4px 8px; border-radius: 6px; background: linear-gradient(90deg, #6a1b9a, #c2185b); color: #fff; font-family: var(--pixel); font-size: 20px; animation: tkpulse 1s steps(2) infinite; }
+.freebanner { text-align: center; padding: 4px 8px; border-radius: 6px; background: var(--rot); color: #fff; box-shadow: 0 0 0 2px var(--ink); font-family: var(--pixel); font-size: 20px; animation: tkpulse 1s steps(2) infinite; }
 .slotcab.win { animation: slotwin 0.4s 3; }
 .slotcab.lose { animation: shake 0.3s 1; }
 @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
@@ -1779,7 +1779,7 @@ details.kat { display: block; padding-top: 0; padding-bottom: 0; }
 details.kat > summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 14px 0; cursor: pointer; user-select: none; }
 details.kat > summary::-webkit-details-marker { display: none; }
 details.kat > summary h3 { flex: 1; min-width: 0; }
-details.kat .katpeek { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: clip; font-size: 15px; opacity: 0.75; letter-spacing: 2px; }
+details.kat .katpeek { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: clip; font-size: 15px; opacity: 0.6; letter-spacing: 2px; filter: grayscale(1) sepia(0.8); }
 details.kat .katarrow { flex: none; font-size: 18px; transition: transform 0.2s; color: var(--amber-2); }
 details.kat[open] .katarrow { transform: rotate(180deg); }
 details.kat[open] .katpeek { display: none; }
@@ -2228,3 +2228,27 @@ div.bplatz:not(.voll) { border-color: transparent; background: none; }
 .gbuch li { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; padding: 6px 8px; background: rgba(0,0,0,.25); border-radius: 6px; }
 .gbuch li small { margin-left: auto; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .bdeko.d-discokugel { animation: none; } }
+
+/* ---------- Einheitlicher Pixel-Look (Dezember 2026) ----------
+   Startseite: Leberschuss bleibt die große Kachel, alle anderen Bereiche stehen als Zeilen darunter
+   wie auf einer Getränkekarte (Symbol links, Name und Beschreibung linksbündig). */
+.btn.spot.zeile {
+  display: grid; grid-template-columns: 34px 1fr; align-items: center; justify-content: stretch; gap: 12px;
+  padding: 11px 14px 10px; text-align: left; font-size: 22px;
+}
+.katbody .btn.spot.zeile + .btn.spot.zeile { margin-top: 14px; }
+.btn.spot.zeile .zicon { font-size: 24px; line-height: 1; text-align: center; }
+.btn.spot.zeile .ztext { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.btn.spot.zeile .ztext b { font-weight: 400; color: var(--amber-2); }
+.btn.spot.zeile small { font-family: var(--font); font-size: 13px; line-height: 1.3; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.btn.spot.zeile:hover:not(:disabled) .ztext b { color: var(--amber); }
+
+/* Spätere Bereiche hatten weiche, runde Kästen – der Rest der Kneipe hat harte Pixel-Ecken. Jetzt überall eckig.
+   Rund bleiben nur Dinge, die in echt rund sind: Chips, Kugeln, Würfelbecher, Sprechblasen, Pokertisch, Automaten. */
+.rank, .flist li, .roles li, .rooms li, .slist li, .pending, .invrow, .dmrow, .dmmsgs, .tm, .tmine, .aturnier,
+.tfacts span, .werlast, .wersug, .riskbox, .ortnow, .rliste li, .gbuch li, .wetterzeile, .rbelag, .taphahn,
+.support .sreply, .pres, .kellerraum, .kellerraum > *, .bplatz, .bschild, .barszene, .wfarbe, .bierbtn, .losbtn, .rlos,
+.ipick, .cinvite, .pseat, .realdrink .rd-due, .realdrink .rd-warn, .realdrink .rd-empty, .rd-photo .rd-pcard,
+.proofbox, .votebox, .invitebox, .tchip, .dpow, .spark, details.version > summary, .tag {
+  border-radius: 0;
+}

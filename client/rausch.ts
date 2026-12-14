@@ -77,10 +77,10 @@ export function renderDrogen(app: HTMLElement, back: () => void): () => void {
     const zu = aus();
     const irgendwas = DROGEN.some((d) => bis(d.id) + KATER_MS > Date.now());
     app.innerHTML = `<div class="screen">${WALL}
-      <div class="card stack"><div class="hrow"><h2 style="margin:0">🚬 Unter der Theke</h2>${korkenPill(a)}</div>
+      <div class="card stack"><div class="hrow"><h2 style="margin:0">Unter der Theke</h2>${korkenPill(a)}</div>
         <p class="muted" style="margin:0">Der Typ in der Ecke hat was dabei. Alles nur im Spiel und nur für Korken. Nochmal nehmen verlängert die Wirkung, danach kommt eine Minute Kater. Koks und Heroin zusammen gibt einen 💥 Speedball.</p>
         ${zu ? '<p style="margin:0"><b>🚫 Der Wirt hat das Hinterzimmer dichtgemacht.</b> Gerade gibt es nichts, und nichts wirkt.</p>' : ''}</div>
-      ${a.admin ? `<div class="card stack"><h3 style="margin:0">🛠️ Betreiber</h3>
+      ${a.admin ? `<div class="card stack"><h3 style="margin:0">Betreiber</h3>
         <div class="row">${irgendwas ? '<button class="btn small" type="button" id="nuechtern">🧯 Meine Wirkung beenden</button>' : ''}
         <button class="btn small ${zu ? 'primary' : 'ghost'}" type="button" id="drogenaus">${zu ? '✅ Drogen wieder anschalten' : '🚫 Drogen für alle abschalten'}</button></div></div>` : ''}
       ${DROGEN.map((d) => {

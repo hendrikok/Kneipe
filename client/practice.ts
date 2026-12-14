@@ -259,7 +259,7 @@ export class DrinkPractice {
     this.panel?.destroy();
     keepScroll(this.app, 'drinkpractice');
     this.app.innerHTML = `<div class="screen"><div class="card stack drinkcard">
-      <h2>🍺 Trinkspiele üben</h2>
+      <h2>Trinkspiele üben</h2>
       <div><label class="field">Minispiel</label>${segmented('game', MINIGAMES.map((g) => ({ value: g, label: MINIGAME_TITLE[g] })), this.game)}</div>
       <div><label class="field">Schwierigkeit</label>${segmented('diff', DRINK_DIFFICULTIES.map((d) => ({ value: d, label: LEVEL_LABEL[d] })), this.diff)}</div>
       <div id="mgbox"></div>

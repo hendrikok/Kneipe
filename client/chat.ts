@@ -52,7 +52,7 @@ export class ChatBox {
     this.el = document.createElement('div');
     this.el.className = kind === 'card' ? 'card chat' : 'chat drawer';
     this.el.innerHTML = `
-      <div class="chead"><h3>💬 Tresen-Talk</h3>${kind === 'drawer' ? '<button class="btn small ghost cclose" type="button" title="Chat schließen">✕</button>' : ''}</div>
+      <div class="chead"><h3>Tresen-Talk</h3>${kind === 'drawer' ? '<button class="btn small ghost cclose" type="button" title="Chat schließen">✕</button>' : ''}</div>
       <div class="clist" aria-live="polite"></div>
       <div class="cquick">${QUICK.map((q) => `<button class="qchip" type="button">${esc(q)}</button>`).join('')}</div>
       <form class="cform"><input class="text" maxlength="${CHAT_MAX_LEN}" placeholder="Nachricht…" autocomplete="off" enterkeyhint="send" />

@@ -37,7 +37,7 @@ export async function renderProfil(app: HTMLElement, back: () => void) {
     app.innerHTML = `
     <div class="screen">${WALL}
       <div class="card stack stammtisch">
-        <h2>👤 Mein Profil</h2>
+        <h2>Mein Profil</h2>
         <div class="whoami">${avatarHtml(p.name, p.avatar, 'big', ownDeko(p))}<div class="wname">${esc(p.name)}</div><div class="wtitle">${title.icon} ${esc(title.name)}</div>
           <div class="wtisch">${p.tisch ? `🍻 Stammtisch ${tischChip(p.tisch)}${p.tisch.role && p.tisch.role !== 'gast' ? ` · ${TISCH_ROLES[p.tisch.role].icon} ${TISCH_ROLES[p.tisch.role].name}` : ''}` : '<span class="muted">An keinem Stammtisch – in der Kneipe kannst du einen gründen oder beitreten.</span>'}</div></div>
         <div class="statgrid">
@@ -47,7 +47,7 @@ export async function renderProfil(app: HTMLElement, back: () => void) {
         </div>
         <p class="muted small-note" style="margin-top:0">Zählt alle Spiele, auch Solo. Die Rangliste wertet nur Online-Spiele (${p.online.games} bisher).</p>
 
-        <h3>🏷️ Titel</h3>
+        <h3>Titel</h3>
         <div class="titles">${TITLES.map((t) => {
           const ok = reached(t, s);
           return `<button class="ttl ${t.id === title.id ? 'on' : ''} ${ok ? '' : 'locked'}" data-title="${t.id}" type="button" ${ok ? '' : 'aria-disabled="true"'}>
@@ -56,7 +56,7 @@ export async function renderProfil(app: HTMLElement, back: () => void) {
 
         <h3>${KK} Kronkorken</h3>
         ${tiles('cork', CORK_UNLOCK, p.cork)}
-        <h3>🍾 Flaschen am Leberknaller</h3>
+        <h3>Flaschen am Leberknaller</h3>
         <p class="muted small-note" style="margin-top:-6px">Jede der beiden Flaschen gehört dem Spieler auf ihrer Seite.</p>
         ${tiles('bottle', BOTTLE_UNLOCK, p.bottle)}
 

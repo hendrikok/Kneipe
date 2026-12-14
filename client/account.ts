@@ -29,7 +29,7 @@ export function renderLogin(app: HTMLElement, done: () => void, back: () => void
   let mode: 'login' | 'register' = 'login';
   const draw = () => {
     app.innerHTML = `<div class="screen">${WALL}<div class="card stack">
-      <h2>${mode === 'login' ? '🔑 Anmelden' : '🍺 Konto erstellen'}</h2>
+      <h2>${mode === 'login' ? 'Anmelden' : 'Konto erstellen'}</h2>
       ${why ? `<p class="muted" style="margin:0">${esc(why)}</p>` : ''}
       <div class="tabs"><button class="btn small ${mode === 'login' ? 'primary' : 'ghost'}" data-mode="login" type="button">Anmelden</button>
         <button class="btn small ${mode === 'register' ? 'primary' : 'ghost'}" data-mode="register" type="button">Neues Konto</button></div>
@@ -82,7 +82,7 @@ export function renderAccount(app: HTMLElement, back: () => void, loggedOut: () 
     keepScroll(app, 'account');
     app.innerHTML = `<div class="screen">${WALL}
       <div class="card stack">
-        <h2>⚙️ Konto</h2>
+        <h2>Konto</h2>
         <div class="avarow">${avatarHtml(a.name, a.avatar, 'big', ownDeko(a))}
           <div class="stack" style="gap:6px;flex:1;min-width:160px"><b style="font-size:20px">${esc(a.name)}</b>
             ${a.tisch ? `<span>🍻 Stammtisch: ${tischChip(a.tisch)}${a.tisch.role && a.tisch.role !== 'gast' ? ` <span class="tag">${TISCH_ROLES[a.tisch.role].icon} ${TISCH_ROLES[a.tisch.role].name}</span>` : ''}</span>` : '<small class="muted">An keinem Stammtisch</small>'}
@@ -91,13 +91,13 @@ export function renderAccount(app: HTMLElement, back: () => void, loggedOut: () 
             ${a.avatar ? '<button class="btn small ghost" id="avadel" type="button">Bild entfernen</button>' : ''}</div></div>
       </div>
       <form class="card stack" id="nameform">
-        <h3>✏️ Name ändern</h3>
+        <h3>Name ändern</h3>
         <p class="muted small-note" style="margin:0">Mit dem neuen Namen meldest du dich ab jetzt an.</p>
         <input id="newname" class="text" maxlength="${NAME_MAX}" value="${esc(a.name)}" autocomplete="username" spellcheck="false">
         <button class="btn" type="submit">Name speichern</button><div class="err"></div>
       </form>
       <form class="card stack" id="pwform">
-        <h3>🔒 Passwort ändern</h3>
+        <h3>Passwort ändern</h3>
         <input type="text" autocomplete="username" value="${esc(a.name)}" hidden>
         ${pwField('pwcur', 'Aktuelles Passwort', 'current-password')}
         ${pwField('pwnew', 'Neues Passwort', 'new-password')}
@@ -105,7 +105,7 @@ export function renderAccount(app: HTMLElement, back: () => void, loggedOut: () 
         <p class="muted small-note" style="margin:0">Zur Sicherheit nur mit deinem aktuellen Passwort. Andere Geräte werden danach abgemeldet.</p>
         <button class="btn" type="submit">Passwort ändern</button><div class="err"></div>
       </form>
-      <div class="card stack" id="pushcard"><h3>🔔 Mitteilungen aufs Handy</h3><div class="stack" id="pushbody"><p class="muted small-note" style="margin:0">Lade …</p></div></div>
+      <div class="card stack" id="pushcard"><h3>Mitteilungen aufs Handy</h3><div class="stack" id="pushbody"><p class="muted small-note" style="margin:0">Lade …</p></div></div>
       <div class="card stack">
         <button class="btn ghost" id="logout" type="button">🚪 Abmelden</button>
         <button class="btn ghost" id="back" type="button">← Zurück</button>
@@ -221,15 +221,15 @@ export function renderFriends(app: HTMLElement, back: () => void, dm?: (id: stri
     if (!alive) return;
     keepScroll(app, 'friends');
     app.innerHTML = `<div class="screen">${WALL}<div class="card stack">
-      <h2>👥 Freunde</h2>
+      <h2>Freunde</h2>
       <form class="row" id="addform"><input id="fname" class="text" maxlength="${NAME_MAX}" placeholder="Name eines Spielers" autocomplete="off" spellcheck="false">
         <button class="btn" type="submit" style="flex:.6">➕ Anfragen</button></form>
       ${!v ? '<p class="muted">Lade…</p>' : `
-      ${v.incoming.length ? `<h3>📨 Anfragen an dich</h3><ul class="flist">${v.incoming.map((f) => friendRow(f, `<button class="btn small primary" data-accept="${f.id}" type="button">Annehmen</button><button class="btn small ghost" data-remove="${f.id}" type="button" aria-label="Ablehnen">✕</button>`)).join('')}</ul>` : ''}
-      <h3>🍻 Deine Freunde</h3>
+      ${v.incoming.length ? `<h3>Anfragen an dich</h3><ul class="flist">${v.incoming.map((f) => friendRow(f, `<button class="btn small primary" data-accept="${f.id}" type="button">Annehmen</button><button class="btn small ghost" data-remove="${f.id}" type="button" aria-label="Ablehnen">✕</button>`)).join('')}</ul>` : ''}
+      <h3>Deine Freunde</h3>
       ${v.friends.length ? `<ul class="flist">${v.friends.map((f) => friendRow(f, `${dm ? `<button class="btn small" data-dm="${f.id}" type="button" title="Nachricht schreiben" aria-label="${esc(f.name)} schreiben">✉️</button>` : ''}<button class="btn small ghost" data-remove="${f.id}" data-name="${esc(f.name)}" type="button" aria-label="Entfernen">✕</button>`)).join('')}</ul>`
         : '<p class="muted" style="margin:0">Noch keine Freunde. Frag jemanden per Namen an – sobald er annimmt, könnt ihr euch direkt an den Tisch einladen.</p>'}
-      ${v.outgoing.length ? `<h3>⏳ Wartet auf Antwort</h3><ul class="flist">${v.outgoing.map((f) => friendRow(f, `<button class="btn small ghost" data-remove="${f.id}" type="button">Zurückziehen</button>`)).join('')}</ul>` : ''}`}
+      ${v.outgoing.length ? `<h3>Wartet auf Antwort</h3><ul class="flist">${v.outgoing.map((f) => friendRow(f, `<button class="btn small ghost" data-remove="${f.id}" type="button">Zurückziehen</button>`)).join('')}</ul>` : ''}`}
       <button class="btn ghost" id="back" type="button">← Zurück</button></div></div>`;
     app.querySelector<HTMLButtonElement>('#back')!.onclick = () => { alive = false; unlisten(); back(); };
     const af = app.querySelector<HTMLFormElement>('#addform')!;

@@ -349,7 +349,7 @@ function renderMenu() {
       </div>
       <div class="err">${esc(errorMsg)}</div>
     </div>
-    ${a ? `<form class="card stack sipcard" id="sipform"><h3>🍺 Deine Schlücke pro Bier</h3>
+    ${a ? `<form class="card stack sipcard" id="sipform"><h3>Deine Schlücke pro Bier</h3>
       <p class="muted small-note" style="margin:0">Wie viele Schlücke brauchst du normalerweise für ein Bier (0,33 l)? Dann passen sich die Bots an: <b>Leicht</b> trinkt langsamer als du, <b>Mittel</b> etwa wie du, <b>Schwer</b> und <b>Profi</b> schneller. Online zählt der Schnitt aller am Tisch, die etwas angegeben haben. Leer lassen = Bots trinken wie bisher.</p>
       <div class="cform sipsrow"><label class="sipsin"><input id="sips" class="text" type="number" inputmode="numeric" min="${SIPS_PER_BEER_MIN}" max="${SIPS_PER_BEER_MAX}" step="1" placeholder="z. B. 8" value="${a.sipsPerBeer ?? ''}" aria-label="Schlücke pro Bier"><span>Schlücke</span></label><button class="btn primary joinbtn" type="submit">Speichern</button></div>
       <p class="muted small-note" style="margin:0">Hat nichts mit der Schluck-Prognose im Spiel zu tun – die rechnet weiter mit deinen echten Schlücken.</p></form>` : ''}
@@ -401,7 +401,7 @@ function renderOnline() {
   <div class="screen">${WALL}
     <div class="logo small">${LOGO}</div>
     <div class="card stack">
-      <h2>🍻 Online spielen</h2>
+      <h2>Online spielen</h2>
       <div class="acctbar">${avatarHtml(a.name, a.avatar, 'small', ownDeko(a))}<div class="who"><b>${esc(a.name)}</b></div></div>
       <button class="btn primary" id="create" type="button">➕ Neuen Raum erstellen</button>
       <div class="divider">offene Lobbys</div>
@@ -456,7 +456,7 @@ function renderOnline() {
 /** Echt-Bier an/aus (Online-Lobby und Solo). */
 function realSetting(s: RoomSettings, disabled = false) {
   return `<div class="setting"><div><b>Echt-Bier 🍺</b><small>${s.real
-    ? `Geschnippt wird im Spiel, getrunken in echt aus einer ${bottleLabel(s.bottle)}-Flasche – ohne Minispiel. Jeder Schluck so groß, wie du willst; danach einträgst du, wie viel du getrunken hast. Foto als Beweis optional. Bots trinken virtuell.`
+    ? `Geschnippt wird im Spiel, getrunken in echt aus einer ${bottleLabel(s.bottle)}-Flasche – ohne Minispiel. Jeder Schluck so groß, wie du willst; danach trägst du ein, wie viel du getrunken hast. Foto als Beweis optional. Bots trinken virtuell.`
     : 'Kein Brett zur Hand? Dann schnippt im Spiel und trinkt echtes Bier aus der Flasche.'}</small></div>
       ${segmented('real', [{ value: 'aus', label: 'Virtuell' }, { value: 'an', label: '🍺 Echt' }], s.real ? 'an' : 'aus', disabled)}</div>
     ${s.real ? `<div class="setting"><div><b>Flaschengröße 🍾</b><small>Mit welchen Flaschen spielt ihr? Alle am Tisch trinken aus derselben Größe.</small></div>
@@ -469,7 +469,7 @@ function sipNote(_s: RoomSettings) {
 
 function settingsCard(s: RoomSettings, editable: boolean) {
   return `<div class="card">
-    <h3>⚙️ Einstellungen ${editable ? '' : '<span class="tag">legt der Host fest</span>'}</h3>
+    <h3>Einstellungen ${editable ? '' : '<span class="tag">legt der Host fest</span>'}</h3>
     ${realSetting(s, !editable)}
     ${s.real ? '' : `<div class="setting"><div><b>Trink-Minispiele</b><small>Wie schwer die Geschicklichkeitsspiele beim Trinken sind</small></div>
       ${segmented('drinkDifficulty', DRINK_DIFFICULTIES.map((d) => ({ value: d, label: LEVEL_LABEL[d] })), s.drinkDifficulty, !editable)}</div>`}
@@ -552,8 +552,8 @@ function renderLobby(s: GameState) {
       ${amHost ? `<div class="botadd"><label class="field">🤖 Bot dazuholen${botFree ? '' : ' <small class="muted">– alles besetzt</small>'}</label>${segmented('addbot', BOT_LEVELS.map((l) => ({ value: l, label: LEVEL_LABEL[l] })), '', !botFree)}
         <p class="muted small-note" style="margin:0">Setzt sich auf die nächste freie ${v1 ? 'Seite' : 'Ecke'}. Mit Bots am Tisch zählt das Spiel wie ein Solo-Spiel (nicht für Rangliste und Stammtisch).</p></div>` : s.players.some((p) => p.bot && p.seat) ? '<p class="muted small-note" style="margin:0">🤖 Mit Bots am Tisch zählt das Spiel nicht für Rangliste und Stammtisch.</p>' : ''}
     </div>
-    ${tour ? `<div class="card stack center"><h2 style="margin:0">🏆 ${esc(tour)}</h2><p style="margin:0">${mine ? 'Du sitzt. Sobald dein Gegner da ist, geht es von selbst los.' : 'Du schaust zu. Das Spiel beginnt, sobald beide Gegner da sind.'}</p><p class="muted small-note" style="margin:0">Wer nach 5 Minuten nicht da ist, verliert kampflos.</p></div>` : ''}
-    <div class="card stack ${tour ? 'hidden' : ''}" id="invitecard"><h3>📣 Leute an den Tisch holen</h3>
+    ${tour ? `<div class="card stack center"><h2 style="margin:0">${esc(tour)}</h2><p style="margin:0">${mine ? 'Du sitzt. Sobald dein Gegner da ist, geht es von selbst los.' : 'Du schaust zu. Das Spiel beginnt, sobald beide Gegner da sind.'}</p><p class="muted small-note" style="margin:0">Wer nach 5 Minuten nicht da ist, verliert kampflos.</p></div>` : ''}
+    <div class="card stack ${tour ? 'hidden' : ''}" id="invitecard"><h3>Leute an den Tisch holen</h3>
       <label class="field">👥 Freunde</label><ul class="flist" id="lobbyfriends"><li class="muted">Lade…</li></ul>
       <label class="field">🍻 Stammtisch-Chat</label><div id="tischslot"></div>
       <div class="divider">oder per Link</div>
@@ -662,7 +662,7 @@ function renderSolo() {
     app.innerHTML = `
     <div class="screen">${WALL}
       <div class="card stack">
-        <h2>🤖 Solo gegen Bots</h2>
+        <h2>Solo gegen Bots</h2>
         <p class="muted" style="margin:0;font-size:14px">${cfg.mode === '1v1' ? 'Du gegen einen Bot – jeder spielt beide Ecken seines Teams.' : 'Du und ein Bot gegen zwei Bots.'} Solo-Spiele zählen nicht für die Rangliste.</p>
         <div class="setting"><div><b>Modus</b></div>${segmented('mode', [{ value: '2v2', label: '2 gegen 2' }, { value: '1v1', label: '1 gegen 1' }], cfg.mode)}</div>
         <div><label class="field">Deine Ecke – tippen zum Wechseln</label>
@@ -724,7 +724,7 @@ function renderSolo() {
 let lbTab: 'spieler' | 'tische' = 'spieler';
 async function renderLeaderboard() {
   const mine = currentAccount()?.tisch?.id;
-  app.innerHTML = `<div class="screen">${WALL}<div class="card"><h2>🏆 Rangliste</h2>
+  app.innerHTML = `<div class="screen">${WALL}<div class="card"><h2>Rangliste</h2>
     <div class="tabs" style="margin-bottom:12px"><button class="btn small ${lbTab === 'spieler' ? 'primary' : 'ghost'}" data-lb="spieler" type="button">🍺 Spieler</button>
       <button class="btn small ${lbTab === 'tische' ? 'primary' : 'ghost'}" data-lb="tische" type="button">🍻 Stammtische</button></div>
     <div id="lbbody" class="muted">Lade…</div>
@@ -763,7 +763,7 @@ async function renderLeaderboard() {
 // ---------------------------------------------------------------- Regeln
 function renderRules() {
   app.innerHTML = `<div class="screen">${WALL}<div class="card rules">
-  <h2>📜 Regeln</h2>
+  <h2>Regeln</h2>
   <h3>Aufbau</h3>
   <ul><li>Zwei Teams (Rot links, Blau rechts) mit je zwei Spielern an den Ecken.</li>
   <li>Vor jedem Tor („Leberknaller“, zwei Flaschen) liegen drei Felder: 1, 2 und 3 Punkte – die 3 ist am nächsten am Tor.</li></ul>
@@ -803,7 +803,7 @@ function renderRules() {
   <li><b>Ersatz-Bot:</b> Wer länger als 20 Sekunden offline ist, wird von einem Bot vertreten, bis er zurück ist.</li>
   <li><b>Tisch-Look:</b> Kneipe, Biergarten oder Wiesn – jeder am Tisch darf in der Lobby wechseln.</li>
   <li>Am Spielende gibt es drei Ranglisten: beste Treffer, beste Abwehr und bester Trinker (größter Schluck im Schnitt).</li></ul>
-  <h3>🍺 Echt-Bier</h3>
+  <h3>Echt-Bier</h3>
   <ul><li>Kein Brett zur Hand? In der Lobby oder beim Solo-Spiel <b>Echt-Bier</b> einschalten: Geschnippt wird im Spiel, getrunken wird <b>echtes Bier aus der Flasche</b> – ohne Minispiel. Die Gruppe wählt vorher die Flaschengröße: <b>0,2, 0,33 oder 0,5 l</b>.</li>
   <li>Du nimmst so viele echte Schlücke, wie du im Spiel trinken müsstest – <b>jeder so groß, wie du willst</b>, es gibt keine Grenze (die Schluckgröße-Einstellung gilt dann nur für Bots).</li>
   <li>Danach trägst du ein, <b>wie viel du getrunken hast</b> (ml eintippen oder Regler). Ist die Flasche leer geworden, sagst du, nach wie vielen Schlücken – den Rest trinkt dein Partner.</li>
@@ -816,7 +816,7 @@ function renderRules() {
   <ul><li>Online und Solo spielst du mit deinem <b>Konto</b> (Benutzername + Passwort). Name, Passwort und Profilbild änderst du unter ⚙️ – für ein neues Passwort brauchst du das aktuelle.</li>
   <li>Im Online-Menü siehst du alle <b>offenen Lobbys</b>. Als Host stellst du ein, ob deine Lobby <b>öffentlich</b> (in der Liste) oder <b>privat</b> (nur per Code, QR oder Einladung) ist.</li>
   <li>Über 👥 in der Kneipe fügst du <b>Freunde</b> hinzu und lädst sie aus der Lobby direkt ein.</li></ul>
-  <h3>🍻 Stammtische</h3>
+  <h3>Stammtische</h3>
   <ul><li>In der Kneipe gründest du einen <b>Stammtisch</b> (du bist dann der Wirt) oder fragst bei einem an – der Wirt bestätigt, wer dazukommt. Jeder sitzt an höchstens einem.</li>
   <li>Der Stammtisch hat einen eigenen <b>Chat</b>. In der Lobby lädst du mit einem Tipp den ganzen Stammtisch ein – die Einladung steht im Chat, wer online ist, bekommt sie direkt.</li>
   <li>${esc(TISCH_POINTS_TEXT)} Es gibt eine eigene <b>Stammtisch-Rangliste</b>.</li>
