@@ -23,6 +23,9 @@ import { blockDm, dmThread, dmUnread, dmView, readDm, sendDm } from './dms';
 import { cancelTurnier, createTurnier, joinTurnier, leaveTurnier, setLeberschussTourney, setTurnierNotify, startTurnierNow, sweepTurniere, turnierTicker, turniereView, watchTurnier } from './turnier';
 import { buyGuest, buyUpgrade, collect, serve, startShift, tresenView } from './tresen';
 import { bottle, brauView, brew, buyKessel, dump } from './brauerei';
+import { boerseView, kaufen, verkaufen } from './boerse';
+import { kellerView, leuchten } from './keller';
+import { fliegen, geist, kaufeRakete, rennStart, rennZiel, rennenView } from './weltraum';
 import { answerQuiz, forgetQuiz, quizView, settle as settleQuiz, startQuiz } from './quiz';
 import { answerHeist, hitBrawl, hitHunt, klauOpen, klauView, setBounty, setKlauEmit, startBrawl, startHeist, startHunt, sweep as sweepKlau, wantedList } from './klau';
 import { deleteSupport, inbox, isAdmin, adminId, markRead, mySupport, replySupport, sendSupport, supportNew, unread, unreadCount } from './support';
@@ -306,6 +309,20 @@ app.post('/api/brauerei/brew', json, api((req, a) => ({ view: brew(a, req.body ?
 app.post('/api/brauerei/bottle', json, api((req, a) => ({ ...bottle(a, req.body?.slot, req.body?.mode), me: meView(a) })));
 app.post('/api/brauerei/dump', json, api((req, a) => ({ view: dump(a, req.body?.slot), me: meView(a) })));
 app.post('/api/brauerei/kessel', json, api((_req, a) => ({ view: buyKessel(a), me: meView(a) })));
+// Kneipenbörse
+app.get('/api/boerse', api((_req, a) => boerseView(a)));
+app.post('/api/boerse/kaufen', json, api((req, a) => ({ view: kaufen(a, req.body?.id, req.body?.n), me: meView(a) })));
+app.post('/api/boerse/verkaufen', json, api((req, a) => ({ view: verkaufen(a, req.body?.id, req.body?.n), me: meView(a) })));
+// Keller
+app.get('/api/keller', api((_req, a) => kellerView(a)));
+app.post('/api/keller/leuchten', json, api((req, a) => ({ ...leuchten(a, req.body?.spot), me: meView(a) })));
+// Rakete (Mond, Mars) und Parkplatz-Rennen
+app.post('/api/rakete/kaufen', json, api((_req, a) => { kaufeRakete(a); return { me: meView(a) }; }));
+app.post('/api/rakete/fliegen', json, api((req, a) => { fliegen(a, req.body?.ort); return { me: meView(a) }; }));
+app.get('/api/rennen', api((_req, a) => rennenView(a)));
+app.post('/api/rennen/geist', json, api((req, a) => geist(a, req.body?.id)));
+app.post('/api/rennen/start', json, api((req, a) => ({ ...rennStart(a, req.body ?? {}), me: meView(a) })));
+app.post('/api/rennen/ziel', express.json({ limit: '200kb' }), api((req, a) => ({ ...rennZiel(a, req.body ?? {}), me: meView(a) })));
 
 // ---------------------------------------------------------------- Kneipenquiz
 app.get('/api/quiz', api((_req, a) => quizView(a)));
@@ -400,7 +417,7 @@ function presence(a: Account, on: boolean) {
 /** Seiten der App → was Freunde sehen. Spiele erkennt der Server selbst (Raum, Spieltisch, Poker). */
 const ROUTE_WO: Record<string, string> = {
   automaten: '🎰 an den Automaten', slots: '🎰 an den Automaten', blackjack: '🃏 beim Blackjack', roulette: '🎡 beim Roulette', pferde: '🏇 beim Pferderennen',
-  lotto: '🍀 beim Kneipen-Lotto', rubbel: '🎟️ beim Rubbeln', tresen: '🍺 am Zapfhahn', brauerei: '🛢️ in der Brauerei', quiz: '🧠 beim Kneipenquiz',
+  lotto: '🍀 beim Kneipen-Lotto', rubbel: '🎟️ beim Rubbeln', tresen: '🍺 am Zapfhahn', brauerei: '🛢️ in der Brauerei', boerse: '📈 an der Kneipenbörse', keller: '🔦 im Keller', rakete: '🚀 an der Rakete', parkplatz: '🏎️ auf dem Parkplatz', quiz: '🧠 beim Kneipenquiz',
   practice: '🍺 übt Leberschuss', drinks: '🍺 übt Trinkspiele', poker: '🃏 am Pokertisch', wettbuero: '🎟️ im Wettbüro', klau: '🦹 beim Klauen',
   turnier: '🏆 beim Turnier', tische: '🍻 am Stammtisch', nachrichten: '✉️ schreibt Nachrichten', shop: '🛒 im Korken-Shop', leaderboard: '🏆 schaut die Rangliste an',
 };

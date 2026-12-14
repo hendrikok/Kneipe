@@ -8,6 +8,7 @@ import { DAILY_BONUS, fmtKorken, numKorken, type Wanted } from '../shared/korken
 import { KK, WALL, avatarHtml, esc, keepScroll, ownDeko, scarf, tischChip, toast } from './ui';
 import { ticker, when } from './ticker';
 import { versionHtml } from './version';
+import { ortInfo } from '../shared/weltraum';
 
 export interface Spot {
   id: string;
@@ -54,6 +55,15 @@ export const KATEGORIEN: Kategorie[] = [
     spots: [
       { id: 'tresen', icon: '🍺', name: 'Zapfmeister', text: 'Zapf für deine Stammgäste · Trinkgeld, neue Gäste und Upgrades', status: 'live' },
       { id: 'brauerei', icon: '🛢️', name: 'Hausbrauerei', text: 'Eigenes Bier brauen · verkaufen oder an den Zapfhahn hängen', status: 'live' },
+      { id: 'boerse', icon: '📈', name: 'Kneipenbörse', text: 'Aktien auf Pils, Weizen, Korn & Co. · billig kaufen, teuer verkaufen', status: 'live' },
+      { id: 'keller', icon: '🔦', name: 'Keller', text: 'Jeden Tag ein neuer Raum · Schätze, Ratten und verschollene Stammgäste', status: 'live' },
+    ],
+  },
+  {
+    id: 'draussen', icon: '🌌', name: 'Draußen',
+    spots: [
+      { id: 'parkplatz', icon: '🏎️', name: 'Parkplatz', text: 'Rennen um den Block · gegen den Wirt oder die Geister deiner Freunde', status: 'live' },
+      { id: 'rakete', icon: '🚀', name: 'Raketenstartplatz', text: 'Eigene Rakete · mit der ganzen Kneipe zum Mond oder Mars', status: 'live' },
     ],
   },
   {
@@ -91,7 +101,7 @@ export const KNEIPE_LOGO = `<div class="brand"><span class="leber">KNEIPE</span>
 
 export interface KneipeActions {
   /** Zu einer Seite der App (login, account, friends, support, tische = Stammtische, menu = Leberschuss). */
-  go: (to: 'login' | 'account' | 'friends' | 'support' | 'tische' | 'menu' | 'shop' | 'dart' | 'billard' | 'kegeln' | 'automaten' | 'tresen' | 'quiz' | 'admin' | 'klau' | 'turnier' | 'maexchen' | 'werbinich' | 'nachrichten' | 'wettbuero' | 'lotto' | 'rubbel' | 'poker' | 'brauerei' | 'drogen') => void;
+  go: (to: 'login' | 'account' | 'friends' | 'support' | 'tische' | 'menu' | 'shop' | 'dart' | 'billard' | 'kegeln' | 'automaten' | 'tresen' | 'quiz' | 'admin' | 'klau' | 'turnier' | 'maexchen' | 'werbinich' | 'nachrichten' | 'wettbuero' | 'lotto' | 'rubbel' | 'poker' | 'brauerei' | 'drogen' | 'boerse' | 'keller' | 'rakete' | 'parkplatz') => void;
   /** Tagesbonus abholen. */
   bonus: () => void;
   /** „Bald verfügbar“ anklicken (nur Betreiber). */
@@ -124,7 +134,7 @@ export function renderKneipe(app: HTMLElement, a: AccountView | null, act: Kneip
   const open = openKats();
   app.innerHTML = `
   <div class="screen">${WALL}
-    <div class="logo">${KNEIPE_LOGO}${scarf('★ Komm rein, setz dich ★')}<p class="tagline">Spiele, Freunde und ein Bier – alles an einem Tresen</p></div>
+    <div class="logo">${KNEIPE_LOGO}${scarf('★ Komm rein, setz dich ★')}<p class="tagline">${a?.ort && a.ort !== 'erde' ? `${ortInfo(a.ort).icon} Filiale auf dem ${ortInfo(a.ort).name} – gleiches Bier, weniger Schwerkraft` : 'Spiele, Freunde und ein Bier – alles an einem Tresen'}</p></div>
     <div class="card stack">${acct}</div>
     <div class="card stack pokerbox hidden" id="pokerspot"></div>
     <div class="card stack wantedcard hidden" id="wanted"></div>

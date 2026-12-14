@@ -1949,3 +1949,128 @@ html.kater-heroin #app { animation: heroinkater .12s linear infinite; }
 .kegeltafel td span.k9 { color: var(--amber-2); font-weight: 700; }
 .kegeltafel td span.k0 { opacity: .55; }
 .kegeltafel tr.turn th { color: var(--amber-2); }
+
+/* ---------------------------------------------------------------- Kneipenbörse */
+.aktie .kurs { font-family: var(--pixel); font-size: 24px; color: var(--amber-2); }
+.aktie .kurs small { font-size: 16px; }
+.up { color: var(--ok); }
+.down { color: var(--rot); }
+.spark { width: 100%; height: 44px; display: block; background: rgba(0,0,0,.25); border-radius: 4px; }
+.bnews { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.bnews li { padding: 4px 8px; background: rgba(0,0,0,.25); border-left: 3px solid var(--amber); }
+
+/* ---------------------------------------------------------------- Keller */
+.kellerraum { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px; border-radius: 6px; overflow: hidden;
+  background: repeating-linear-gradient(0deg, #1b1612 0 22px, #120e0b 22px 24px), #141010; --lx: 50%; --ly: 40%; touch-action: manipulation; }
+.kecke { position: relative; z-index: 1; min-height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px 4px;
+  border: 2px dashed rgba(255,210,122,.25); border-radius: 6px; background: rgba(0,0,0,.35); color: var(--text); cursor: pointer; font-size: 12px; text-align: center; }
+.kecke .kfund { font-size: 30px; line-height: 1; }
+.kecke:disabled { cursor: default; }
+.kecke.offen { z-index: 3; border-style: solid; background: rgba(40,30,20,.92); }
+.kecke.offen.f-ratte { border-color: var(--rot); }
+.kecke.offen.f-schatz, .kecke.offen.f-gast { border-color: var(--amber); box-shadow: 0 0 14px var(--glow); }
+.kecke.neu { animation: kfundPop .5s ease-out; }
+@keyframes kfundPop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+/* Dunkelheit mit Taschenlampen-Kegel */
+.klicht { position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: radial-gradient(circle 95px at var(--lx) var(--ly), rgba(255,240,200,.06) 0, rgba(0,0,0,.35) 55%, rgba(0,0,0,.9) 100%); }
+.kellerraum.aus .klicht { background: rgba(0,0,0,.75); }
+
+/* ---------------------------------------------------------------- Rakete */
+.ortnow { display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: rgba(0,0,0,.3); border-radius: 6px; }
+.ortnow .oicon { font-size: 40px; }
+.ortnow b { display: block; font-size: 22px; }
+.bigrakete { font-size: 90px; line-height: 1; animation: rWobble 2.4s ease-in-out infinite; }
+@keyframes rWobble { 50% { transform: translateY(-8px) rotate(-4deg); } }
+.raketenstart { position: fixed; inset: 0; z-index: 2000; overflow: hidden; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at 50% 120%, #26386b, #05060c 70%); animation: rFade .4s ease-out; }
+.raketenstart.weg { animation: rFadeOut .7s ease-in forwards; }
+@keyframes rFade { from { opacity: 0; } }
+@keyframes rFadeOut { to { opacity: 0; } }
+.rsterne { position: absolute; inset: -50% 0 0; background-image:
+  radial-gradient(1.5px 1.5px at 20px 30px, #fff, transparent), radial-gradient(1px 1px at 120px 80px, #fff, transparent),
+  radial-gradient(2px 2px at 60px 150px, #cfe3ff, transparent), radial-gradient(1px 1px at 170px 190px, #fff, transparent);
+  background-size: 200px 200px; }
+.raketenstart.los .rsterne { animation: rSterne .45s linear infinite; }
+@keyframes rSterne { to { transform: translateY(200px); } }
+.rrakete { position: absolute; bottom: 12%; left: 50%; font-size: 90px; transform: translateX(-50%) rotate(-45deg); transition: bottom 1.8s ease-in; }
+.raketenstart.los .rrakete { bottom: 46%; animation: rShake .12s linear infinite; }
+.raketenstart.da .rrakete { bottom: 120%; transition: bottom .9s ease-in; }
+@keyframes rShake { 50% { margin-left: 3px; } }
+.rplanet { position: absolute; top: -30%; left: 50%; font-size: 220px; transform: translateX(-50%); opacity: 0; transition: top 1.2s ease-out, opacity 1.2s; }
+.raketenstart.da .rplanet { top: 30%; opacity: 1; }
+.rcount { position: relative; z-index: 2; margin-top: 50vh; font-family: var(--font); font-size: 34px; color: #ffd27a; text-shadow: 0 3px 0 #000; text-align: center; padding: 0 20px; }
+
+/* ---------------------------------------------------------------- Parkplatz-Rennen */
+.rcard { width: 100%; max-width: 560px; }
+.rhud { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 15px; }
+.rbahn { display: flex; justify-content: center; width: 100%; }
+.rcanvas { display: block; border-radius: 6px; box-shadow: 0 0 0 2px var(--ink), 0 6px 0 2px var(--ink); }
+.rctl { display: grid; grid-template-columns: 1fr .8fr 1fr; gap: 10px; }
+.rctl .btn { font-size: 28px; padding: 16px 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+.rctl .btn.down { filter: brightness(1.4); transform: translateY(3px); }
+.rliste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.rliste li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: rgba(0,0,0,.25); border-radius: 6px; }
+.rliste li.ich { outline: 1px solid var(--amber); }
+.rliste .rplatz { width: 1.8em; text-align: right; color: var(--muted); }
+.rliste .ri { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.rergebnis.won h2 { color: var(--amber-2); }
+
+/* ---------------------------------------------------------------- Weltraum-Kneipe: Mond und Mars (nur Aussehen) */
+html.ort-mond {
+  --bg: #06070c; --ink: #020306; --panel: rgba(16, 18, 26, 0.94); --panel-2: #171a24; --panel-3: #1f2330;
+  --frame: #6f7889; --frame-hi: #b3bccd; --line: rgba(200, 215, 255, 0.16); --text: #eef2ff; --muted: #a2abc0;
+  --amber: #d7e0f2; --amber-2: #ffffff; --glow: rgba(190, 210, 255, 0.4);
+}
+html.ort-mond body {
+  background:
+    radial-gradient(ellipse 9px 12px at calc(82% - 8px) calc(9% - 6px), #4f9d4a 0 70%, transparent 100%),
+    radial-gradient(ellipse 11px 7px at calc(82% + 9px) calc(9% + 8px), #5aa94f 0 70%, transparent 100%),
+    radial-gradient(circle at 82% 9%, #7fc4ff 0 26px, #2a7fd4 34px, rgba(40, 110, 200, 0.25) 36px, transparent 60px),
+    radial-gradient(1.5px 1.5px at 30px 40px, #fff, transparent), radial-gradient(1px 1px at 140px 90px, #dfe8ff, transparent),
+    radial-gradient(1px 1px at 80px 170px, #fff, transparent), radial-gradient(2px 2px at 190px 140px, #fff, transparent),
+    radial-gradient(ellipse 60% 14% at 25% 100%, #4a4d55, transparent 70%), radial-gradient(ellipse 50% 12% at 80% 100%, #3d4048, transparent 70%),
+    linear-gradient(to top, #34373e 0 9%, transparent 9%),
+    var(--bg);
+  background-size: auto, auto, auto, 220px 220px, 220px 220px, 220px 220px, 220px 220px, auto, auto, auto, auto;
+}
+html.ort-mars {
+  --bg: #2a0e07; --ink: #120502; --panel: rgba(42, 14, 8, 0.94); --panel-2: #3a160b; --panel-3: #4a1d0f;
+  --frame: #a5482a; --frame-hi: #e07c4c; --line: rgba(255, 170, 120, 0.18); --text: #ffeadc; --muted: #e0a487;
+  --amber: #ff8a4c; --amber-2: #ffc29a; --glow: rgba(255, 120, 60, 0.45);
+}
+html.ort-mars body {
+  background:
+    radial-gradient(circle at 18% 12%, #d9c3b0 0 7px, transparent 9px), radial-gradient(circle at 26% 7%, #b89f8b 0 4px, transparent 6px),
+    radial-gradient(1px 1px at 50px 60px, rgba(255, 230, 210, 0.7), transparent), radial-gradient(1px 1px at 160px 30px, rgba(255, 230, 210, 0.6), transparent),
+    radial-gradient(ellipse 70% 18% at 20% 102%, #8a3418, transparent 70%), radial-gradient(ellipse 60% 16% at 85% 102%, #7a2c13, transparent 70%),
+    linear-gradient(to bottom, #6b2a16 0%, #3a1309 45%, #2a0e07 100%);
+  background-size: auto, auto, 240px 240px, 240px 240px, auto, auto, auto;
+}
+html.ort-mond .wall .stk { filter: grayscale(.85) brightness(.9); }
+html.ort-mars .wall .stk { filter: sepia(.6) hue-rotate(-15deg) saturate(1.3); }
+html.ort-mond .btn.primary { color: #10131c; }
+html.ort-mond .btn.primary, html.ort-mond .btn.primary:active:not(:disabled) { box-shadow: 0 0 0 3px var(--ink), 0 0 0 5px var(--amber-2), 0 7px 0 5px #39404f, 0 0 30px var(--glow); }
+html.ort-mond .btn.primary:hover:not(:disabled) { background: #eef3ff; box-shadow: 0 0 0 3px var(--ink), 0 0 0 5px #fff, 0 7px 0 5px #39404f, 0 0 38px var(--glow); }
+html.ort-mars .btn.primary { color: #2a0b03; }
+html.ort-mars .btn.primary, html.ort-mars .btn.primary:active:not(:disabled) { box-shadow: 0 0 0 3px var(--ink), 0 0 0 5px var(--amber-2), 0 7px 0 5px #6b2406, 0 0 30px var(--glow); }
+html.ort-mars .btn.primary:hover:not(:disabled) { background: #ffa06b; box-shadow: 0 0 0 3px var(--ink), 0 0 0 5px #ffe2cf, 0 7px 0 5px #6b2406, 0 0 38px var(--glow); }
+html.ort-mond .brand .leber, html.ort-mond .brand .schuss { text-shadow: -3px 0 0 rgba(120, 160, 255, 0.6), 3px 0 0 rgba(200, 230, 255, 0.45), 0 0 22px var(--glow), 0 5px 0 #1a1d26; }
+html.ort-mars .brand .leber, html.ort-mars .brand .schuss { text-shadow: -3px 0 0 rgba(255, 79, 40, 0.7), 3px 0 0 rgba(255, 200, 120, 0.45), 0 0 22px var(--glow), 0 5px 0 #3a1005; }
+/* Lichterkette → Positionslichter der Station */
+html.ort-mond .screen::before {
+  background:
+    radial-gradient(circle at 18px 15px, #ffffff 0 3px, transparent 4px) 0 0 / 96px 30px repeat-x,
+    radial-gradient(circle at 50px 19px, #7fb8ff 0 3px, transparent 4px) 0 0 / 96px 30px repeat-x,
+    radial-gradient(circle at 82px 15px, #ff5a5a 0 3px, transparent 4px) 0 0 / 96px 30px repeat-x,
+    linear-gradient(to bottom, transparent 9px, #8a93a5 9px 11px, transparent 11px);
+  filter: drop-shadow(0 0 5px rgba(180, 210, 255, 0.9));
+}
+html.ort-mars .screen::before {
+  background:
+    radial-gradient(circle at 18px 15px, #ffb46b 0 4px, transparent 5px) 0 0 / 96px 30px repeat-x,
+    radial-gradient(circle at 50px 19px, #ff5a2a 0 4px, transparent 5px) 0 0 / 96px 30px repeat-x,
+    radial-gradient(circle at 82px 15px, #fff0d8 0 4px, transparent 5px) 0 0 / 96px 30px repeat-x,
+    linear-gradient(to bottom, transparent 9px, #3a1005 9px 11px, transparent 11px);
+  filter: drop-shadow(0 0 5px rgba(255, 140, 80, 0.9));
+}

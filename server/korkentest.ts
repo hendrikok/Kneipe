@@ -1072,5 +1072,99 @@ happy.setHappyOverride(false);
   check('Drogen: wieder angeschaltet → geht wieder', (dz.rausch?.koks ?? 0) > Date.now() && !hz.drogenAus());
 }
 
+
+// ---------- Kneipenbörse ----------
+{
+  const bo = await import('./boerse');
+  const { kaufPreis, verkaufErloes } = await import('../shared/boerse');
+  bo.resetBoerse();
+  bo.setKurs('pils', 20);
+  const b = await fresh('Boersianer');
+  b.korken = 1000;
+  const v1 = bo.kaufen(b, 'pils', 10);
+  check('Börse: Kauf kostet Kurs × Stück + 2 % Gebühr', b.korken === 1000 - kaufPreis(20, 10) && v1.depot.pils?.n === 10, { korken: b.korken });
+  check('Börse: Kaufen treibt den Kurs hoch', v1.kurse.pils > 20, v1.kurse.pils);
+  let err = '';
+  try { bo.verkaufen(b, 'pils', 11); } catch (e) { err = (e as Error).message; }
+  check('Börse: mehr verkaufen als man hat → Fehler', /nicht/.test(err), err);
+  const k = v1.kurse.pils, vor = b.korken;
+  const v2 = bo.verkaufen(b, 'pils', 10);
+  check('Börse: Verkauf bringt Kurs × Stück − 2 % Gebühr, Depot leer', b.korken === vor + verkaufErloes(k, 10) && !v2.depot.pils, { korken: b.korken });
+  check('Börse: sofort kaufen und verkaufen lohnt sich nicht', b.korken < 1000, b.korken);
+  let err2 = '';
+  try { bo.kaufen(b, 'sekt', 0); } catch (e) { err2 = (e as Error).message; }
+  check('Börse: 0 Stück → Fehler', !!err2);
+  bo.resetBoerse(Date.now() - 10 * 120_000);
+  const v3 = bo.boerseView(b);
+  check('Börse: verpasste Kurse werden nachgeholt (10 Takte)', v3.verlauf.pils.length >= 10 && Object.values(v3.kurse).every((x) => x > 0), v3.verlauf.pils.length);
+}
+
+// ---------- Keller ----------
+{
+  const ke = await import('./keller');
+  const { KELLER_LAMPE } = await import('../shared/keller');
+  const k = await fresh('Kellerkind');
+  const v1 = ke.kellerView(k), v1b = ke.kellerView(k);
+  check('Keller: derselbe Raum beim Neuladen', JSON.stringify(v1) === JSON.stringify(v1b) && v1.lampe === KELLER_LAMPE);
+  const r = ke.leuchten(k, 0);
+  check('Keller: Hinleuchten zeigt den Fund und kostet eine Batterie', !!r.view.ecken[0].fund && r.view.lampe === KELLER_LAMPE - 1, r.fund);
+  let err = '';
+  try { ke.leuchten(k, 0); } catch (e) { err = (e as Error).message; }
+  check('Keller: dieselbe Ecke zweimal → Fehler', /schon/.test(err), err);
+  ke.leuchten(k, 1); ke.leuchten(k, 2);
+  let leer = '';
+  try { ke.leuchten(k, 3); } catch (e) { leer = (e as Error).message; }
+  check('Keller: nach 3 Batterien ist Schluss für heute', /Batterien/.test(leer), leer);
+  // Viele Konten: irgendwo liegt ein Stammgast – gefunden heißt Stammgast am Tresen, kaufen geht nicht
+  let gast: string | null = null;
+  for (let i = 0; i < 40 && !gast; i++) {
+    const x = await fresh();
+    const p = ke.kellerView(x);
+    for (let j = 0; j < 6 && !gast; j++) {
+      try { const f = ke.leuchten(x, j); if (f.fund.art === 'gast') { gast = f.fund.gast!; check('Keller: gefundener Gast sitzt am Tresen', x.tresen.guests.includes(gast) && f.view.found.includes(gast)); } } catch { break; }
+    }
+    void p;
+  }
+  check('Keller: in 40 Kellern taucht ein verschollener Stammgast auf', !!gast);
+  const { buyGuest } = await import('./tresen');
+  let kauf = '';
+  try { buyGuest(k, 'braumeister'); } catch (e) { kauf = (e as Error).message; }
+  check('Keller: verschollene Stammgäste kann man nicht kaufen', /verschollen/.test(kauf), kauf);
+}
+
+// ---------- Rakete und Rennen ----------
+{
+  const w = await import('./weltraum');
+  const { RAKETE_PREIS } = await import('../shared/weltraum');
+  const { wirtFahrt, replay, pack, code, MAX_TICKS } = await import('../shared/rennen');
+  const r = await fresh('Raumfahrer');
+  let ohne = '';
+  try { w.fliegen(r, 'mond'); } catch (e) { ohne = (e as Error).message; }
+  check('Rakete: ohne Rakete kein Flug', /Rakete/.test(ohne), ohne);
+  r.korken = RAKETE_PREIS + 50;
+  w.kaufeRakete(r);
+  w.fliegen(r, 'mars');
+  check('Rakete: kaufen kostet ' + RAKETE_PREIS + ', Flug zum Mars ändert nur den Ort', r.korken === 50 && acct.view(r).ort === 'mars' && acct.view(r).rakete === true);
+  // Wirt: leicht langsamer als schwer, alle kommen an
+  const tl = w.wirtZeit('leicht'), tm = w.wirtZeit('mittel'), ts = w.wirtZeit('schwer');
+  check('Rennen: der Wirt kommt an, schwer ist schneller als mittel, mittel schneller als leicht', ts > 0 && ts < tm && tm < tl, { tl, tm, ts });
+  // Mit der Fahrt des schweren Wirts gegen den leichten Wirt: gewonnen (Zeitkontrolle: Start liegt lange zurück)
+  r.korken = 100;
+  const st = w.rennStart(r, { gegner: 'leicht', stake: 10 }, Date.now() - 120_000);
+  check('Rennen: Einsatz wird beim Start abgebucht', r.korken === 90);
+  const e = w.rennZiel(r, { id: st.id, runs: wirtFahrt('schwer') });
+  check('Rennen: schneller als der Wirt → doppelter Einsatz und Bestzeit', e.won && r.korken === 110 && e.neu && r.rennen?.best === ts, e);
+  // Zu schnell abgegeben (vor der echten Fahrzeit) → abgelehnt
+  const st2 = w.rennStart(r, { gegner: 'mittel', stake: 0 });
+  let schnell = '';
+  try { w.rennZiel(r, { id: st2.id, runs: wirtFahrt('schwer') }); } catch (x) { schnell = (x as Error).message; }
+  check('Rennen: schneller abgegeben als gefahren werden kann → abgelehnt', /So schnell/.test(schnell), schnell);
+  // Nur geradeaus: kommt nie an
+  const gerade = pack(Array(MAX_TICKS).fill(code(0, false)));
+  check('Rennen: nur geradeaus fahren → nicht angekommen', replay(gerade) === 0);
+  const g = w.geist(r, r.id);
+  check('Rennen: eigener Geist lässt sich laden', g.ticks === ts && g.runs.length > 0);
+}
+
 resetTables();
 process.exit(fail ? 1 : 0);

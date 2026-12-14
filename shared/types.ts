@@ -457,6 +457,9 @@ export interface AccountView {
   bonusReady: boolean;
   /** Selbst angegeben: so viele Schlücke braucht man normalerweise für ein Bier (0,33 l). null = keine Angabe. */
   sipsPerBeer: number | null;
+  /** Eigene Rakete gekauft, und wo die Kneipe gerade steht (nur Aussehen). */
+  rakete?: boolean;
+  ort?: import('./weltraum').Ort;
   /** Hinterzimmer: was gerade wirkt und bis wann (Zeitstempel). */
   rausch?: Partial<Record<import("./korken").DrogeId, number>>;
   /** Diebstähle gegen mich (oder meinen Stammtisch), bei denen noch eine Schlägerei geht. */

@@ -96,9 +96,10 @@ export function renderTresen(app: HTMLElement, back: () => void): () => void {
         <button class="btn" id="collect" type="button" ${v.pending ? '' : 'disabled'}>💰 Abholen: ${fmtKorken(v.pending)}</button></div>` : ''}
       <div class="card stack"><h3>👥 Stammgäste</h3><div class="shoplist">${GUESTS.map((x) => {
         const have = v!.guests.includes(x.id);
+        if (x.keller && !have) return `<div class="shopitem"><span class="sicon">❓</span><div class="sbody"><b>Verschollener Stammgast</b><small>${esc(x.keller)}</small></div><div class="sbuy"><span class="tag">🔦 im Keller suchen</span></div></div>`;
         return `<div class="shopitem ${have ? 'have' : ''}"><span class="sicon">${x.icon}</span><div class="sbody"><b>${esc(x.name)}</b><small>${esc(x.text)}</small>
           <small class="muted">Trinkt ${x.drinks.map((d) => DRINK_NAME[d]).join(', ')} · bis ${x.tip} Korken Trinkgeld${x.picky ? ' · wählerisch' : ''}</small></div>
-          <div class="sbuy">${have ? '<span class="tag">Stammgast ✓</span>' : `<button class="btn small primary" data-guest="${x.id}" type="button" ${a.korken < x.price ? 'disabled' : ''}>Holen · ${fmtKorken(x.price)}</button>`}</div></div>`;
+          <div class="sbuy">${have ? '<span class="tag">Stammgast ✓</span>' : x.keller ? '<span class="tag">🔦 im Keller verschollen</span>' : `<button class="btn small primary" data-guest="${x.id}" type="button" ${a.korken < x.price ? 'disabled' : ''}>Holen · ${fmtKorken(x.price)}</button>`}</div></div>`;
       }).join('')}</div></div>
       <div class="card stack"><h3>🔧 Upgrades</h3><div class="shoplist">${UPGRADES.map((u) => {
         const l = lvl(u.id);

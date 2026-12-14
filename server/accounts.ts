@@ -9,6 +9,8 @@ import { promisify } from 'node:util';
 import zlib from 'node:zlib';
 import { BOTTLE_UNLOCK, Brew, BREWS, CORK_UNLOCK, Look, SHOP_BOTTLES, SHOP_CORKS, TITLES, activeTitle, emptyStats, reached, seasonOf, titleText } from '../shared/looks';
 import { AccountView, FriendInfo, FriendsView, NAME_MAX, NAME_MIN, PASS_MAX, PASS_MIN, PlayerStats, SIPS_PER_BEER_MAX, SIPS_PER_BEER_MIN, SeatStats, TischTag, checkName } from '../shared/types';
+import type { AktieId } from '../shared/boerse';
+import type { Ort } from '../shared/weltraum';
 import { DAILY_BONUS, SLOT_SKINS, START_KORKEN, SlotSkin, dayKey, type BrauView, type DrogeId, KATER_MS } from '../shared/korken';
 
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
@@ -57,6 +59,14 @@ export interface Account {
   sipsPerBeer?: number | null;
   /** Hinterzimmer: bis wann welche Droge wirkt (Zeitstempel). */
   rausch?: Partial<Record<DrogeId, number>>;
+  /** Kneipenbörse: Stück und Einstandspreis je Aktie. */
+  boerse?: Partial<Record<AktieId, { n: number; cost: number }>>;
+  /** Keller: Tag, angeleuchtete Ecken, gefundene Stammgäste (und welche es am Tagesanfang schon waren). */
+  keller?: { day: string; open: number[]; found: string[]; foundAtStart: string[] };
+  /** Eigene Rakete: wo die Kneipe gerade steht. */
+  rakete?: { ort: Ort; fluege: number };
+  /** Parkplatz-Rennen: Bestzeit (Ticks), die Fahrt dazu (für den Geist), wo gefahren. */
+  rennen?: { best: number; runs: [number, number][]; ort: Ort; at: number };
 }
 
 let accounts: Record<string, Account> = {};
@@ -310,7 +320,7 @@ export function resetProgress(a: Account) {
   Object.assign(a, {
     all: emptyStats(a.name), online: emptyStats(a.name), cork: 'pils', bottle: 'pils', title: null,
     korken: START_KORKEN, items: [], deko: false, slotSkin: 'klassik', eco: { bonusDay: '', day: '', staked: 0, dart: 0 },
-    tresen: { guests: ['erwin'], up: {}, collected: Date.now() }, brau: undefined,
+    tresen: { guests: ['erwin'], up: {}, collected: Date.now() }, brau: undefined, boerse: undefined, keller: undefined, rakete: undefined,
   });
   save(true);
 }
@@ -397,6 +407,7 @@ export function view(a: Account): AccountView {
     id: a.id, name: a.name, avatar: avatarUrl(a), all: a.all, online: a.online, cork: a.cork, bottle: a.bottle, title: a.title,
     korken: a.korken, items: a.items, deko: dekoOf(a), slotSkin: a.slotSkin, bonusReady: a.eco.bonusDay !== dayKey(),
     sipsPerBeer: a.sipsPerBeer ?? null, rausch: rauschView(a),
+    rakete: !!a.rakete, ort: a.rakete?.ort ?? 'erde',
   };
 }
 

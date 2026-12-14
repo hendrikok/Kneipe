@@ -286,7 +286,8 @@ export interface TableInfo { /** Läuft schon – man kann nur noch zuschauen. *
 // ---------------------------------------------------------------- Tresen
 export type Drink = 'pils' | 'weizen' | 'radler';
 export const DRINK_NAME: Record<Drink, string> = { pils: 'Pils', weizen: 'Weizen', radler: 'Radler' };
-export interface Guest { id: string; icon: string; name: string; text: string; drinks: Drink[]; tip: number; price: number; /** Mindest-Qualität, sonst gibt es nichts. */ picky?: number }
+export interface Guest { id: string; icon: string; name: string; text: string; drinks: Drink[]; tip: number; price: number; /** Mindest-Qualität, sonst gibt es nichts. */ picky?: number;
+  /** Verschollen im Keller: nicht zu kaufen, nur zu finden (Text = Hinweis). */ keller?: string }
 export const GUESTS: Guest[] = [
   { id: 'erwin', icon: '🧔', name: 'Erwin', text: 'Trinkt seit 30 Jahren Pils. Immer.', drinks: ['pils'], tip: 2, price: 0 },
   { id: 'gabi', icon: '👩‍🦰', name: 'Gabi', text: 'Radler nach der Radtour – mit Trinkgeld.', drinks: ['radler', 'pils'], tip: 3, price: 150 },
@@ -294,6 +295,12 @@ export const GUESTS: Guest[] = [
   { id: 'doris', icon: '👵', name: 'Doris', text: 'Trinkt alles und gibt gern.', drinks: ['pils', 'weizen', 'radler'], tip: 5, price: 500 },
   { id: 'kalle', icon: '🧑‍🎤', name: 'Kalle', text: 'Bandprobe vorbei, Durst groß – Pils oder Radler.', drinks: ['pils', 'radler'], tip: 7, price: 800 },
   { id: 'prof', icon: '🧐', name: 'Der Professor', text: 'Großzügig – aber nur für ein perfektes Weizen oder Pils.', drinks: ['weizen', 'pils'], tip: 10, price: 1200, picky: 0.75 },
+  // Verschollen im Keller – nur mit der Taschenlampe zu finden
+  { id: 'heinz', icon: '👴', name: 'Opa Heinz', text: 'Seit 1987 im Weinkeller verschollen. Hat viel nachzuholen.', drinks: ['pils', 'weizen'], tip: 9, price: 0, keller: 'Soll irgendwo zwischen den Weinflaschen sitzen.' },
+  { id: 'ralf', icon: '🐀', name: 'Ratten-Ralf', text: 'Kein Mensch, aber zahlt pünktlich. Meistens in Krümeln, manchmal in Korken.', drinks: ['radler'], tip: 7, price: 0, keller: 'Man hört ihn nachts unter den Bierkisten.' },
+  { id: 'klaus', icon: '🧑‍✈️', name: 'Kapitän Klaus', text: 'Kam mit dem Ruderboot durch den Gully. Trinkt wie ein Seemann.', drinks: ['pils', 'radler'], tip: 11, price: 0, keller: 'Irgendwo unten riecht es nach Meer.' },
+  { id: 'gespenst', icon: '👻', name: 'Das Kellergespenst', text: 'Das Bier läuft durch es hindurch. Gibt trotzdem großzügig.', drinks: ['weizen', 'radler'], tip: 13, price: 0, picky: 0.6, keller: 'Spukt angeblich in den alten Gewölben.' },
+  { id: 'braumeister', icon: '🧙', name: 'Der alte Braumeister', text: 'Hat 40 Jahre im Keller gebraut. Merkt jeden Fehler beim Zapfen.', drinks: ['weizen', 'pils'], tip: 16, price: 0, picky: 0.8, keller: 'Der Letzte, der ihn sah, war im Fasslager.' },
 ];
 export interface Upgrade { id: string; icon: string; name: string; levels: { price: number; text: string }[] }
 export const UPGRADES: Upgrade[] = [

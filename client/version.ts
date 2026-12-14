@@ -7,6 +7,10 @@ export interface VersionNote { v: string; date: string; changes: string[] }
 export const VERSIONS: VersionNote[] = [
   {
     v: '1.2', date: '11.12.2026', changes: [
+      '📈 Neu am Tresen: Kneipenbörse – Aktien auf Pils, Weizen, Radler, Korn, Sekt und Kakao. Kurse für alle, mit Nachrichten; was gezapft wird, steigt',
+      '🔦 Neu am Tresen: Keller – jeden Tag ein neuer Raum, 3 Batterien für die Taschenlampe. Korken, Fässer, Ratten, Schätze und 5 verschollene Stammgäste für den Zapfmeister',
+      '🚀 Neue Kategorie Draußen: Raketenstartplatz – eigene Rakete kaufen und mit der ganzen Kneipe zum Mond oder Mars fliegen (nur das Aussehen ändert sich)',
+      '🏎️ Parkplatz: Rennen um den Block gegen den Wirt (mit Einsatz) oder gegen den Geist deiner Freunde – auf dem Mond im Mondauto, auf dem Mars im Rover',
       '🎳 Neu: Kegelbahn – „In die Vollen“ mit neun Kegeln, bis 4 auf der Bahn, online oder gegen Bots. Schieben in drei Tipps: Startstelle, Richtung, Kraft. Alle Neune und Kranz (12 Punkte)!',
       '🚬 Neu im Hinterzimmer: „Unter der Theke“ – Koks, Marihuana und Heroin, rein virtuell und nur für Korken',
       '❄️ Koks: 10 Minuten blinkt und leuchtet die ganze Kneipe',

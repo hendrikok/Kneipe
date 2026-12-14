@@ -9,6 +9,7 @@ import { Account, AuthError, addKorken, saveAccounts, takeKorken } from './accou
 import { happyFactor } from './happyhour';
 import { rng } from './casino';
 import { tapExtra } from './brauerei';
+import { boerseZapf } from './boerse';
 
 interface Shift { id: string; orders: Order[]; served: number[]; tips: number; started: number; lastServe: number }
 const shifts = new Map<string, Shift>();
@@ -38,6 +39,7 @@ export function collect(a: Account) {
 export function buyGuest(a: Account, id: unknown) {
   const g = GUESTS.find((x) => x.id === id);
   if (!g) throw new AuthError('Diesen Gast gibt es nicht.');
+  if (g.keller) throw new AuthError(`${g.name} ist im Keller verschollen – den musst du finden. 🔦`);
   if (a.tresen.guests.includes(g.id)) throw new AuthError(`${g.name} ist schon Stammgast.`);
   takeKorken(a, g.price, `Neuer Stammgast: ${g.name}`);
   a.tresen.guests.push(g.id);
@@ -80,6 +82,8 @@ export function serve(a: Account, shiftId: unknown, orderId: unknown, quality: u
   if (!Number.isFinite(q)) throw new AuthError('Ungültiges Bier.');
   s.lastServe = Date.now();
   s.served.push(o.id);
+  // Kneipenbörse: was gezapft wird, ist gefragt
+  boerseZapf(o.drink);
   const g = GUESTS.find((x) => x.id === o.guest)!;
   const base = tipFor(g, q, a.tresen.up.glaeser ?? 0) * happyFactor();
   // Hausbier am Zapfhahn: mehr Trinkgeld
