@@ -3,7 +3,7 @@ import { cornerOf, corkPoints, defaultCorkPos, inCornerZone, onRedField, roundSc
 import { FLIP_FULL, chaosPhysics, rollFlip, simulate } from '../shared/physics';
 import {
   CHAOS_IDS, CHAOS_INFO, Chaos, H, RoomInfo, SLOWMO_RATE, SeatStats, THEME_LABEL, W, emptySeatStats,
-  Announcement, BOT_LEVELS, BotLevel, MAX_SPEED, CHAT_MAX_LEN, CHOKE_SIP, CLOCKWISE, ChatMsg, Cork, DEFAULT_SETTINGS, DRINK_TIMEOUT_MS, BOTTLE_ML, PROOF_MAX, ProofMsg, REAL_DRINK_TIMEOUT_MS, VOTE_MS, VoteView, FAIL_LOG, GameState, Hand, MATE,
+  Announcement, BOT_LEVELS, BotLevel, MAX_SPEED, CHAT_MAX_LEN, CHOKE_SIP, ChatMsg, Cork, DEFAULT_SETTINGS, DRINK_TIMEOUT_MS, BOTTLE_ML, PROOF_MAX, ProofMsg, REAL_DRINK_TIMEOUT_MS, VOTE_MS, VoteView, FAIL_LOG, GameState, Hand, MATE,
   MAX_BONUS_PER_ROUND, MAX_SIP, MINIGAMES, MINIGAME_TITLE, MiniGameId, OMER_MS, OmerWindow, Phase, RoomSettings, RoundResult,
   REACTIONS, SEATS, SIP_FAILS, Seat, ShotAnimation, SipFail, TEAMS, TEAM_LABEL, Team, Turn, cleanSettings, orderFrom, promilleWobble, sipShare, otherTeam, seatTeam,
 } from '../shared/types';
@@ -107,7 +107,7 @@ export class Room {
   log: string[] = [];
   private announcements: Announcement[] = [];
   private annId = 0;
-  /** Wer in Runde 1 anfängt; danach wandert der Anfang im Uhrzeigersinn weiter. */
+  /** Wer in Runde 1 anfängt; danach beginnt jede Runde der Nächste aus der Reihenfolge von Runde 1 (schräg gegenüber, Kollege, …). */
   firstStarter: Seat | null = null;
   chat: ChatMsg[] = [];
   rematchVotes: string[] = [];
@@ -556,7 +556,7 @@ export class Room {
     if (this.phase !== 'chooseStarter' || !p.seat || seatTeam(p.seat) !== this.starterChooserTeam) throw new GameError('Dein Team darf nicht wählen.');
     if (!SEATS.includes(seat)) throw new GameError('Ungültiger Platz.');
     this.firstStarter = seat;
-    this.addLog(`${this.nameOf(seat)} fängt an. Danach beginnt jede Runde der Nächste im Uhrzeigersinn.`);
+    this.addLog(`${this.nameOf(seat)} fängt an. Danach beginnt jede Runde der Nächste in derselben Reihenfolge wie beim Schnippen.`);
     this.startRound();
   }
 
@@ -576,10 +576,9 @@ export class Room {
     });
     this.turnIndex = 0;
     this.bonusCount = 0;
-    // Anfang wandert jede Runde im Uhrzeigersinn weiter
-    let starter = this.firstStarter ?? this.order[0] ?? 'rot1';
-    for (let i = 1; i < this.round; i++) starter = CLOCKWISE[starter];
-    this.order = orderFrom(starter);
+    // Anfang wandert wie die Reihenfolge innerhalb einer Runde: Starter, schräg gegenüber, Kollege, wieder schräg gegenüber
+    const first = this.firstStarter ?? this.order[0] ?? 'rot1';
+    this.order = orderFrom(orderFrom(first)[(this.round - 1) % 4]);
     this.addLog(`— Runde ${this.round} — Reihenfolge: ${this.order.map((s) => this.nameOf(s)).join(' → ')}`);
     this.announce(`Runde ${this.round}`, 'gold', `${this.nameOf(this.order[0])} beginnt`, true);
     this.chaos = this.settings.chaos ? drawChaos(this.chaos?.id) : null;

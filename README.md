@@ -257,7 +257,7 @@ Der Kern des Kronkorkens bleibt in Teamfarbe. Jede der beiden Flaschen eines Leb
 
 - **Start:** Ein zufälliger Spieler versteckt einen Kronkorken in einer Hand, das andere Team rät. Wer richtig liegt, bestimmt, welcher Spieler anfängt.
 - **Reihenfolge:** Starter, dann der diagonal Gegenüber, dann der Teamkollege des Starters, zuletzt der Übrige.
-- **Anfang wechselt:** Jede neue Runde beginnt der Nächste im Uhrzeigersinn (Rot 1 → Blau 1 → Blau 2 → Rot 2 → Rot 1 …). Der Rest der Reihenfolge ergibt sich wieder wie oben.
+- **Anfang wechselt:** Jede neue Runde beginnt der Nächste aus der Reihenfolge der ersten Runde, also wie beim Schnippen: Starter, schräg gegenüber, Teamkollege des Starters, wieder schräg gegenüber (z. B. Rot 1 → Blau 2 → Rot 2 → Blau 1 → Rot 1 …). Der Rest der Reihenfolge ergibt sich wieder wie oben.
 - **Schnippen:** Den Korken auf der eigenen Ecke verschieben, dann irgendwo hinziehen und loslassen (Schleuder). Je weiter man zieht, desto fester der Schuss.
 - **Punkte:** Feld 1, 2 oder 3 im gegnerischen Feld. Eine kleine Berührung reicht, es zählt immer das höhere Feld.
 - **Jeder Korken im Feld zählt – egal wem er gehört:** Die Felder vor dem Tor eines Teams zählen immer für das andere Team. Bleibt dein eigener Korken in deinem eigenen Feld liegen (z. B. nach dem Abwehren), bekommen die Gegner diese Punkte. Ansage: „🎁 Eigenes Feld!“.

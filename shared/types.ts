@@ -17,8 +17,6 @@ export const TEAM_LABEL: Record<Team, string> = { rot: 'Rot', blau: 'Blau' };
 export const DIAGONAL: Record<Seat, Seat> = { rot1: 'blau2', blau2: 'rot1', rot2: 'blau1', blau1: 'rot2' };
 /** Teamkollege. */
 export const MATE: Record<Seat, Seat> = { rot1: 'rot2', rot2: 'rot1', blau1: 'blau2', blau2: 'blau1' };
-/** Nächster Platz im Uhrzeigersinn: oben links → oben rechts → unten rechts → unten links. */
-export const CLOCKWISE: Record<Seat, Seat> = { rot1: 'blau1', blau1: 'blau2', blau2: 'rot2', rot2: 'rot1' };
 
 /** Reihenfolge einer Runde: Starter, diagonal Gegenüber, Teamkollege des Starters, der Übrige. */
 export const orderFrom = (s: Seat): Seat[] => [s, DIAGONAL[s], MATE[s], MATE[DIAGONAL[s]]];

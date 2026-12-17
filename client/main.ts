@@ -771,7 +771,7 @@ function renderRules() {
   <ul><li>Ein Spieler versteckt einen Kronkorken in einer Hand, das andere Team rät.</li>
   <li>Wer richtig liegt, bestimmt, welcher Spieler anfängt.</li>
   <li>Danach: der diagonal Gegenüber, dann der Teamkollege des Starters, zuletzt der Übrige.</li>
-  <li>Jede neue Runde fängt der Nächste im Uhrzeigersinn an (Rot 1 → Blau 1 → Blau 2 → Rot 2 …).</li></ul>
+  <li>Jede neue Runde fängt der Nächste in derselben Reihenfolge an: schräg gegenüber, dann der Teamkollege, dann wieder schräg gegenüber (Rot 1 → Blau 2 → Rot 2 → Blau 1 …).</li></ul>
   <h3>Schnippen</h3>
   <ul><li>Jeder hat seinen Kronkorken auf seiner abgerundeten Ecke und darf ihn dort verschieben.</li>
   <li>Ziel: das Feld des anderen Teams. Berührt der Korken ein Feld nur mit einer Ecke, zählt es. Es zählt immer das höhere Feld.</li>

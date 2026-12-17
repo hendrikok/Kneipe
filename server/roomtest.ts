@@ -1,7 +1,7 @@
 // Regeltests direkt an der Spiellogik (Teil von npm test)
 import { ZONES, centroid, corkGift, corkPoints, defaultCorkPos, inCornerZone, onRedField as onRedFieldT, roundScore } from '../shared/geometry';
 import { FLIP_CHANCE, rollFlip, simulate } from '../shared/physics';
-import { BotLevel, CLOCKWISE, Cork, cleanSettings, DECEL, DEFAULT_SETTINGS, GOAL_X, MAX_SPEED, SEATS, Seat, seatTeam, sipForecast, emptySeatStats } from '../shared/types';
+import { BotLevel, Cork, cleanSettings, DECEL, DEFAULT_SETTINGS, GOAL_X, MAX_SPEED, SEATS, Seat, seatTeam, sipForecast, emptySeatStats } from '../shared/types';
 // Flip-Korken ist zufällig: in den Tests aus, außer wo er gezielt geprüft wird
 DEFAULT_SETTINGS.flip = false;
 import { botOmer, chooseShot } from './ai';
@@ -18,8 +18,7 @@ TIMING.roundEndPause = 0;
 
 /** Nächste Runde starten, aber mit demselben Anfänger (für Tests, die eine feste Reihenfolge brauchen). */
 function sameStarterRound(room: Room) {
-  const ccw = (Object.keys(CLOCKWISE) as Seat[]).find((k) => CLOCKWISE[k] === room.order[0])!;
-  room.firstStarter = ccw;
+  room.firstStarter = room.order[0];
   room.round = 0;
   (room as any).startRound();
 }
@@ -74,7 +73,7 @@ const center = (team: 'rot' | 'blau', i: number) => centroid(ZONES[team][i].poly
     (room as any).startRound();
     starters.push(room.order[0]);
   }
-  check('Anfang wandert jede Runde im Uhrzeigersinn', starters.join() === 'rot1,blau1,blau2,rot2,rot1', starters);
+  check('Anfang wandert wie die Reihenfolge: schräg gegenüber, Kollege, schräg gegenüber', starters.join() === 'rot1,blau2,rot2,blau1,rot1', starters);
   check('Auch rotiert: Starter, Diagonale, Kollege, Rest', orderOk(room), room.order);
   room.dispose();
 }

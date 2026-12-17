@@ -7,6 +7,7 @@ export interface VersionNote { v: string; date: string; changes: string[] }
 export const VERSIONS: VersionNote[] = [
   {
     v: '1.3', date: '14.12.2026', changes: [
+      '🍺 Leberschuss: Wer die nächste Runde anfängt, wechselt jetzt wie die Reihenfolge beim Schnippen – schräg gegenüber, dann der Teamkollege, dann wieder schräg gegenüber (statt im Uhrzeigersinn)',
       '🎨 Aufgeräumter Look: Leberschuss bleibt die große Kachel, die anderen Bereiche stehen als Zeilen darunter. Überschriften ohne Emojis, überall eckige Pixel-Kästen. Neue Töne: Korken klimpern ins Glas, der Wirt läutet die Tresenglocke, die Stammgäste klopfen auf den Tisch',
       '🌦️ Wetter für alle: Sonne, Regen, Gewitter, Schnee, Nebel oder Hitze – wechselt alle 3 Stunden. Bewegt die Kneipenbörse und macht den Parkplatz nass oder glatt',
       '🐈 Kneipenkatze Korki läuft ab und zu durchs Bild – antippen und streicheln bringt Korken (3-mal am Tag)',
